@@ -1,0 +1,159 @@
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+
+:root {
+  --color-gray-100: #f2f2f2;
+  --color-gray-200: #ebebeb;
+  --color-gray-300: #e6e6e6;
+  --color-gray-400: #eaeaea;
+  --color-gray-500: #c9c9c9;
+  --color-gray-600: #a8a8a8;
+  --color-gray-700: #8f8f8f;
+  --color-gray-800: #7d7d7d;
+  --color-gray-900: #4d4d4d;
+  --color-gray-1000: #171717;
+
+  --geist-background-100: #ffffff;
+  --geist-background-200: #fafafa;
+
+  --geist-gray-100: #f2f2f2;
+  --geist-gray-200: #ebebeb;
+  --geist-gray-300: #e6e6e6;
+  --geist-gray-400: #eaeaea;
+  --geist-gray-500: #c9c9c9;
+  --geist-gray-600: #a8a8a8;
+  --geist-gray-700: #8f8f8f;
+  --geist-gray-800: #7d7d7d;
+  --geist-gray-900: #4d4d4d;
+  --geist-gray-1000: #171717;
+
+  --geist-gray-alpha-100: #0000000d;
+  --geist-gray-alpha-200: #00000015;
+  --geist-gray-alpha-300: #0000001a;
+  --geist-gray-alpha-400: #00000014;
+  --geist-gray-alpha-500: #00000036;
+  --geist-gray-alpha-600: #0000003d;
+  --geist-gray-alpha-700: #00000070;
+  --geist-gray-alpha-800: #00000082;
+  --geist-gray-alpha-900: #000000b3;
+  --geist-gray-alpha-1000: #000000e8;
+
+  --geist-blue-100: #f0f7ff;
+  --geist-blue-200: #e9f4ff;
+  --geist-blue-300: #dfefff;
+  --geist-blue-400: #cae7ff;
+  --geist-blue-500: #94ccff;
+  --geist-blue-600: #48aeff;
+  --geist-blue-700: #006bff;
+  --geist-blue-800: #0059ec;
+  --geist-blue-900: #005ff2;
+  --geist-blue-1000: #002359;
+
+  --geist-red-100: #ffeeef;
+  --geist-red-200: #ffe8ea;
+  --geist-red-300: #ffe3e4;
+  --geist-red-400: #ffd7d6;
+  --geist-red-500: #ffb1b3;
+  --geist-red-600: #ff676d;
+  --geist-red-700: #fc0035;
+  --geist-red-800: #ea001d;
+  --geist-red-900: #d8001b;
+  --geist-red-1000: #47000c;
+
+  --geist-amber-100: #fff6de;
+  --geist-amber-200: #fff4cf;
+  --geist-amber-300: #fff1c1;
+  --geist-amber-400: #ffdc73;
+  --geist-amber-500: #ffc543;
+  --geist-amber-600: #ffa600;
+  --geist-amber-700: #ffae00;
+  --geist-amber-800: #ff9300;
+  --geist-amber-900: #aa4d00;
+  --geist-amber-1000: #561900;
+
+  --geist-green-100: #ecfdec;
+  --geist-green-200: #e5fce7;
+  --geist-green-300: #d3fad1;
+  --geist-green-400: #b9f5bc;
+  --geist-green-500: #82eb8d;
+  --geist-green-600: #4ce15e;
+  --geist-green-700: #28a948;
+  --geist-green-800: #279141;
+  --geist-green-900: #107d32;
+  --geist-green-1000: #003a00;
+
+  --geist-teal-100: #defffb;
+  --geist-teal-200: #ddfef6;
+  --geist-teal-300: #ccf9f1;
+  --geist-teal-400: #b1f7ec;
+  --geist-teal-500: #52f0db;
+  --geist-teal-600: #00e3c4;
+  --geist-teal-700: #00ac96;
+  --geist-teal-800: #00927f;
+  --geist-teal-900: #007f70;
+  --geist-teal-1000: #003f34;
+
+  --geist-purple-100: #faf0ff;
+  --geist-purple-200: #f9f0ff;
+  --geist-purple-300: #f6e8ff;
+  --geist-purple-400: #f2d9ff;
+  --geist-purple-500: #dfa7ff;
+  --geist-purple-600: #c979ff;
+  --geist-purple-700: #a000f8;
+  --geist-purple-800: #8500d1;
+  --geist-purple-900: #7d00cc;
+  --geist-purple-1000: #2f004e;
+
+  --geist-pink-100: #ffe8f6;
+  --geist-pink-200: #ffe8f3;
+  --geist-pink-300: #ffdfeb;
+  --geist-pink-400: #ffd3e1;
+  --geist-pink-500: #fdb3cc;
+  --geist-pink-600: #f97ea7;
+  --geist-pink-700: #f22782;
+  --geist-pink-800: #e4106e;
+  --geist-pink-900: #c41562;
+  --geist-pink-1000: #460523;
+
+  --geist-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #006bff;
+}
+
+* {
+  border-color: var(--color-border);
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--color-background-body);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--geist-focus-ring);
+}
+
+@keyframes astryx-ping {
+  75%,
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@qhxh/types": ["../../packages/types/src/index.ts"],
+      "@qhxh/utils": ["../../packages/utils/src/index.ts"],
+      "@qhxh/config": ["../../packages/config/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*"]
+}
