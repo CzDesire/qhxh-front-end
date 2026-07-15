@@ -1,8 +1,8 @@
 import type { ScoreBoardCaseDto, TestimonialDto } from '@qhxh/types';
 import { ScoreBoardPreview } from './ScoreBoardPreview';
 import { TestimonialCard } from './TestimonialCard';
-import { Carousel } from './Carousel';
-import { Grid, Heading, Stack } from '@qhxh/ui';
+import { Grid, Heading, Stack, Text, Token } from '@qhxh/ui';
+import { ScrollReveal } from './ScrollReveal';
 
 interface ScoreBoardTestimonialsSectionProps {
   scoreCases: ScoreBoardCaseDto[];
@@ -16,25 +16,46 @@ export function ScoreBoardTestimonialsSection({
   return (
     <section
       style={{
-        backgroundColor: 'var(--color-background-surface)',
+        backgroundColor: 'var(--color-background-body)',
         paddingBlock: 'calc(var(--spacing-12) + var(--spacing-8))',
       }}
     >
-      <div style={{ maxWidth: 1152, margin: '0 auto', paddingInline: 'var(--spacing-6)' }}>
-        <Grid columns={{ minWidth: 320, max: 2 }} gap={8}>
-          <ScoreBoardPreview cases={scoreCases} />
+      <div style={{ maxWidth: 1200, margin: '0 auto', paddingInline: 'var(--spacing-6)' }}>
+        <Stack gap={10}>
+          <Stack gap={10}>
+            <ScrollReveal hAlign="center" style={{ textAlign: 'center' }}>
+              <Stack gap={3} hAlign="center">
+                <Token label="学员评价" size="sm" color="blue" />
+                <Heading
+                  level={2}
+                  justify="center"
+                  style={{ fontSize: 'clamp(32px, 4vw, 48px)', letterSpacing: '-0.03em' }}
+                >
+                  学员的真实提分故事
+                </Heading>
+                <Text
+                  type="body"
+                  size="lg"
+                  color="secondary"
+                  justify="center"
+                  style={{ maxWidth: 560 }}
+                >
+                  每一份好评背后，都是老师与学生共同努力的成果
+                </Text>
+              </Stack>
+            </ScrollReveal>
 
-          {testimonials.length > 0 && (
-            <Stack gap={5} style={{ height: '100%' }}>
-              <Heading level={3}>学员评价</Heading>
-              <Carousel aria-label="学员评价轮播" autoPlay interval={8000} gap={4}>
-                {testimonials.map((testimonial) => (
-                  <TestimonialCard key={testimonial.id} testimonial={testimonial} />
-                ))}
-              </Carousel>
-            </Stack>
-          )}
-        </Grid>
+            <Grid columns={{ minWidth: 300, max: 3 }} gap={5}>
+              {testimonials.slice(0, 3).map((testimonial, idx) => (
+                <ScrollReveal key={testimonial.id} delay={idx * 120}>
+                  <TestimonialCard testimonial={testimonial} />
+                </ScrollReveal>
+              ))}
+            </Grid>
+          </Stack>
+
+          <ScoreBoardPreview cases={scoreCases} />
+        </Stack>
       </div>
     </section>
   );

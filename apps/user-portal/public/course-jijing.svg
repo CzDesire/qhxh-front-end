@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4a044e"/>
+      <stop offset="100%" stop-color="#c026d3"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#g)"/>
+  <polygon points="220,380 260,260 340,260 380,380" fill="rgba(255,255,255,0.08)"/>
+  <polygon points="420,380 460,220 540,220 580,380" fill="rgba(255,255,255,0.06)"/>
+  <text x="60" y="440" fill="rgba(255,255,255,0.25)" font-family="Geist Sans, sans-serif" font-size="24" font-weight="600">机经预测</text>
+</svg>

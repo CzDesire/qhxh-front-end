@@ -206,6 +206,34 @@ Before writing or migrating any UI, run the CLI discovery commands:
 
 ---
 
+## Starting the development servers
+
+When asked to start the frontend pages, bind to `--host 0.0.0.0` by default so the dev server is reachable over the public network (公网), and map each portal to its fixed port:
+
+| Portal           | Default port |
+| ---------------- | ------------ |
+| `user-portal`    | `8080`       |
+| `teacher-portal` | `8081`       |
+| `admin-portal`   | `8082`       |
+
+For example, start the user portal with:
+
+```bash
+pnpm dev:user -- --host 0.0.0.0 --port 8080
+```
+
+Then access it via the server's public IP or domain:
+
+```
+http://<SERVER_PUBLIC_IP>:8080/
+```
+
+> In this environment the server's public IP is `47.110.140.47` and its internal IP is `172.19.13.25`. Use the public IP (or a bound domain) for external access, not the internal IP.
+
+If only one portal is being started, still use the port assigned above so teammates can rely on the convention.
+
+---
+
 ## Rules for Astryx-based UI
 
 1. **No raw `<div>` for layout.** Use Astryx layout components (`AppShell`, `Layout`, `LayoutPanel`, `View`, `Stack`, `Inline`) for spacing and structure.

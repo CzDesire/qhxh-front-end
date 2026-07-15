@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#g)"/>
+  <circle cx="650" cy="120" r="80" fill="rgba(255,255,255,0.08)"/>
+  <circle cx="150" cy="400" r="120" fill="rgba(255,255,255,0.05)"/>
+  <text x="60" y="440" fill="rgba(255,255,255,0.25)" font-family="Geist Sans, sans-serif" font-size="24" font-weight="600">公开课</text>
+</svg>

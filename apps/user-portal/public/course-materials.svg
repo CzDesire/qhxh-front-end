@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#374151"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#g)"/>
+  <rect x="140" y="120" width="160" height="200" rx="8" fill="rgba(255,255,255,0.08)"/>
+  <rect x="340" y="160" width="160" height="200" rx="8" fill="rgba(255,255,255,0.06)"/>
+  <rect x="540" y="200" width="140" height="180" rx="8" fill="rgba(255,255,255,0.05)"/>
+  <text x="60" y="440" fill="rgba(255,255,255,0.25)" font-family="Geist Sans, sans-serif" font-size="24" font-weight="600">教辅资料</text>
+</svg>

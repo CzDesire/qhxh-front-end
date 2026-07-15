@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { ProtectedRoute } from '@qhxh/auth';
 import { Thinking } from '@qhxh/ui';
 import { AuthLayout } from '../layouts/AuthLayout';
+import { LandingLayout } from '../layouts/LandingLayout';
 import { MainLayout } from '../layouts/MainLayout';
 
 const LoginPage = lazy(() => import('../pages/LoginPage'));
@@ -37,9 +38,8 @@ export function AppRouter() {
           ),
         },
         {
-          element: <MainLayout />,
+          element: <LandingLayout />,
           children: [
-            // 公开页面（访客可浏览）
             {
               path: '/',
               element: (
@@ -48,6 +48,12 @@ export function AppRouter() {
                 </Suspense>
               ),
             },
+          ],
+        },
+        {
+          element: <MainLayout />,
+          children: [
+            // 公开页面（访客可浏览）
             {
               path: '/ielts',
               element: (

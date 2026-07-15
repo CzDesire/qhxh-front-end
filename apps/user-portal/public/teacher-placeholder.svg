@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="480" viewBox="0 0 360 480">
+  <rect width="360" height="480" fill="#1a1a1a"/>
+  <circle cx="180" cy="170" r="70" fill="#333"/>
+  <path d="M80 420 Q180 340 280 420" stroke="#333" stroke-width="44" stroke-linecap="round" fill="none"/>
+  <text x="180" y="460" text-anchor="middle" fill="#555" font-family="Geist Sans, sans-serif" font-size="16">Teacher</text>
+</svg>

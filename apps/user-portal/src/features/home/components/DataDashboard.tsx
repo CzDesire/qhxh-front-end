@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Grid, Heading, Stack, Text } from '@qhxh/ui';
+import { Heading, Stack, Text } from '@qhxh/ui';
+import { ScrollReveal } from './ScrollReveal';
 
 const STATS = [
   { value: '12,000+', label: '累计学员' },
@@ -19,7 +20,7 @@ export function DataDashboard() {
       ([entry]) => {
         if (entry.isIntersecting) setVisible(true);
       },
-      { threshold: 0.2 },
+      { threshold: 0.1 },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -33,38 +34,27 @@ export function DataDashboard() {
         paddingBlock: 'calc(var(--spacing-12) + var(--spacing-8))',
       }}
     >
-      <div style={{ maxWidth: 1024, margin: '0 auto', paddingInline: 'var(--spacing-6)' }}>
-        <Stack gap={3} hAlign="center" style={{ marginBottom: 'var(--spacing-12)' }}>
-          <Heading
-            level={2}
-            justify="center"
-            style={{
-              transform: visible ? 'translateY(0)' : 'translateY(24px)',
-              opacity: visible ? 1 : 0,
-              transition: 'all 700ms cubic-bezier(0.175, 0.885, 0.32, 1.1)',
-            }}
-          >
+      <div style={{ maxWidth: 1200, margin: '0 auto', paddingInline: 'var(--spacing-6)' }}>
+        <ScrollReveal
+          hAlign="center"
+          style={{ marginBottom: 'var(--spacing-12)', textAlign: 'center' }}
+        >
+          <Text type="label" size="sm" color="accent" weight="semibold">
             数据见证成长
-          </Heading>
-          <Text
-            type="body"
-            size="lg"
-            color="secondary"
-            justify="center"
-            style={{
-              transform: visible ? 'translateY(0)' : 'translateY(24px)',
-              opacity: visible ? 1 : 0,
-              transition: 'all 700ms cubic-bezier(0.175, 0.885, 0.32, 1.1) 120ms',
-            }}
-          >
-            每一份努力，都在这里被记录与放大
           </Text>
-        </Stack>
+          <Heading level={2} justify="center">
+            用数字说话
+          </Heading>
+        </ScrollReveal>
 
-        <Grid
-          columns={4}
-          gap={0}
-          style={{ borderRadius: 'var(--radius-element)', overflow: 'hidden' }}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            borderTop: '1px solid var(--color-border)',
+            borderBottom: '1px solid var(--color-border)',
+          }}
+          className="stat-grid"
         >
           {STATS.map((stat, idx) => (
             <Stack
@@ -73,15 +63,22 @@ export function DataDashboard() {
               vAlign="center"
               gap={2}
               style={{
-                backgroundColor: 'var(--color-background-surface)',
-                border: '1px solid var(--color-border)',
                 paddingBlock: 'var(--spacing-10)',
+                borderRight: idx < STATS.length - 1 ? '1px solid var(--color-border)' : 'none',
                 transform: visible ? 'translateY(0)' : 'translateY(24px)',
                 opacity: visible ? 1 : 0,
                 transition: `all 700ms cubic-bezier(0.175, 0.885, 0.32, 1.1) ${200 + idx * 100}ms`,
               }}
+              className="stat-cell"
             >
-              <Heading level={2} justify="center">
+              <Heading
+                level={2}
+                justify="center"
+                style={{
+                  fontSize: 'clamp(32px, 4vw, 48px)',
+                  letterSpacing: '-0.03em',
+                }}
+              >
                 {stat.value}
               </Heading>
               <Text type="label" color="secondary">
@@ -89,8 +86,35 @@ export function DataDashboard() {
               </Text>
             </Stack>
           ))}
-        </Grid>
+        </div>
       </div>
+
+      <style>{`
+        @media (max-width: 960px) {
+          .stat-grid {
+            grid-template-columns: repeat(2, 1fr) !important;
+          }
+          .stat-cell:nth-child(2) {
+            border-right: none !important;
+          }
+          .stat-cell:nth-child(1),
+          .stat-cell:nth-child(2) {
+            border-bottom: 1px solid var(--color-border);
+          }
+        }
+        @media (max-width: 600px) {
+          .stat-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .stat-cell {
+            border-right: none !important;
+            border-bottom: 1px solid var(--color-border);
+          }
+          .stat-cell:last-child {
+            border-bottom: none;
+          }
+        }
+      `}</style>
     </section>
   );
 }

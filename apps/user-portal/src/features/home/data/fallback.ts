@@ -5,8 +5,7 @@ export const FALLBACK_CAROUSEL: CarouselDto[] = [
     id: 1,
     title: '启汇曦和 · 开启高效学习之旅',
     subtitle: '雅思 / A-Level 全科辅导，名师一对一规划',
-    imageUrl:
-      'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2670&auto=format&fit=crop',
+    imageUrl: '/hero-fallback.svg',
     linkUrl: '/courses/open',
     buttonText: '浏览公开课',
     sortOrder: 1,
@@ -16,8 +15,7 @@ export const FALLBACK_CAROUSEL: CarouselDto[] = [
     id: 2,
     title: '雅思 / A-Level 全科辅导',
     subtitle: '真题演练 + AI 批改，让提分有迹可循',
-    imageUrl:
-      'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?q=80&w=2670&auto=format&fit=crop',
+    imageUrl: '/hero-fallback.svg',
     linkUrl: '/ielts',
     buttonText: '开始练习',
     sortOrder: 2,
@@ -27,8 +25,7 @@ export const FALLBACK_CAROUSEL: CarouselDto[] = [
     id: 3,
     title: '名师团队 一对一规划',
     subtitle: '行业深耕，陪伴每一位学生抵达目标',
-    imageUrl:
-      'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=2670&auto=format&fit=crop',
+    imageUrl: '/hero-fallback.svg',
     linkUrl: '/#teachers',
     buttonText: '了解名师',
     sortOrder: 3,
