@@ -5,3 +5,5 @@ export * from './domain';
 export * from './question';
 export * from './vocabulary';
 export * from './alevel';
+export * from './ielts';
+export * from './teacher';

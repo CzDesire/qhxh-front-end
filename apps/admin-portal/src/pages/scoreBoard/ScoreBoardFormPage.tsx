@@ -2,26 +2,30 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Button,
-  Card,
   Grid,
   NumberInput,
   Selector,
   Stack,
-  Text,
   TextArea,
   TextInput,
 } from '@qhxh/ui';
-import { ArrowLeft } from 'lucide-react';
 import type { ScoreBoardCaseDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
+import { FormPageShell } from '../../features/content/components/FormPageShell';
 
-const EXAM_TYPES = ['ielts', 'alevel'] as const;
+const EXAM_OPTIONS = [
+  { value: 'ielts', label: '雅思' },
+  { value: 'alevel', label: 'A-Level' },
+];
 
 const DEFAULT_VALUES: Partial<ScoreBoardCaseDto> = {
   studentName: '',
   beforeScore: 0,
   afterScore: 0,
   examType: 'ielts',
+  subject: '',
+  testDate: '',
+  comment: '',
   description: '',
 };
 
@@ -39,7 +43,10 @@ export default function ScoreBoardFormPage() {
     }
   }, [isEdit, id, list.data]);
 
-  const handleChange = <K extends keyof ScoreBoardCaseDto>(key: K, value: ScoreBoardCaseDto[K]) => {
+  const handleChange = <K extends keyof ScoreBoardCaseDto>(
+    key: K,
+    value: ScoreBoardCaseDto[K],
+  ) => {
     setValues((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -56,78 +63,84 @@ export default function ScoreBoardFormPage() {
   const isSubmitting = create.isPending || update.isPending;
 
   return (
-    <Stack gap={6} style={{ maxWidth: '42rem', marginInline: 'auto' }} padding={0}>
-      <Stack direction="horizontal" gap={3} vAlign="center">
-        <Button
-          label="Back"
-          icon={<ArrowLeft size={16} />}
-          variant="secondary"
-          size="sm"
-          isIconOnly
-          onClick={() => navigate('/content/score-board')}
-        />
-        <Text type="display-2" as="h1">
-          {isEdit ? 'Edit Score Board Case' : 'Add Score Board Case'}
-        </Text>
-      </Stack>
-
-      <Card padding={6}>
-        <form onSubmit={handleSubmit}>
-          <Stack gap={4}>
+    <FormPageShell
+      title={isEdit ? '编辑提分案例' : '新建提分案例'}
+      onBack={() => navigate('/content/score-board')}
+    >
+      <form onSubmit={handleSubmit}>
+        <Stack gap={4}>
+          <TextInput
+            label="学生名"
+            value={values.studentName || ''}
+            onChange={(value) => handleChange('studentName', value)}
+            placeholder="可匿名化，2–20 字"
+            isRequired
+          />
+          <Grid columns={2} gap={4}>
+            <Selector
+              label="考试类型"
+              options={EXAM_OPTIONS.map((o) => o.value)}
+              value={values.examType || 'ielts'}
+              onChange={(value) =>
+                handleChange('examType', value as ScoreBoardCaseDto['examType'])
+              }
+            />
             <TextInput
-              label="Student Name"
-              value={values.studentName || ''}
-              onChange={(value) => handleChange('studentName', value)}
-              placeholder="Enter student name"
+              label="科目"
+              value={values.subject || ''}
+              onChange={(value) => handleChange('subject', value)}
+              placeholder="IELTS 总分 / A-Level Math"
+            />
+          </Grid>
+          <Grid columns={2} gap={4}>
+            <NumberInput
+              label="提分前"
+              value={values.beforeScore ?? null}
+              onChange={(value) => handleChange('beforeScore', value)}
               isRequired
             />
-
-            <Grid columns={2} gap={4}>
-              <NumberInput
-                label="Before Score"
-                value={values.beforeScore ?? null}
-                onChange={(value) => handleChange('beforeScore', value)}
-              />
-              <NumberInput
-                label="After Score"
-                value={values.afterScore ?? null}
-                onChange={(value) => handleChange('afterScore', value)}
-              />
-            </Grid>
-
-            <Selector
-              label="Exam Type"
-              options={[...EXAM_TYPES]}
-              value={values.examType || 'ielts'}
-              onChange={(value) => handleChange('examType', value as ScoreBoardCaseDto['examType'])}
+            <NumberInput
+              label="提分后"
+              value={values.afterScore ?? null}
+              onChange={(value) => handleChange('afterScore', value)}
+              isRequired
             />
-
-            <TextArea
-              label="Description"
-              value={values.description || ''}
-              onChange={(value) => handleChange('description', value)}
-              placeholder="Enter description"
-              rows={4}
+          </Grid>
+          <TextInput
+            label="考试日期"
+            value={values.testDate || ''}
+            onChange={(value) => handleChange('testDate', value)}
+            placeholder="YYYY-MM-DD"
+          />
+          <TextArea
+            label="学员短评"
+            value={values.comment || ''}
+            onChange={(value) => handleChange('comment', value)}
+            rows={3}
+          />
+          <TextArea
+            label="补充描述"
+            value={values.description || ''}
+            onChange={(value) => handleChange('description', value)}
+            rows={3}
+          />
+          <Stack direction="horizontal" gap={3} justify="end">
+            <Button
+              type="button"
+              label="取消"
+              variant="secondary"
+              onClick={() => navigate('/content/score-board')}
             />
-
-            <Stack direction="horizontal" gap={3} justify="end">
-              <Button
-                type="button"
-                label="Cancel"
-                variant="secondary"
-                onClick={() => navigate('/content/score-board')}
-              />
-              <Button
-                type="submit"
-                label={isSubmitting ? 'Saving...' : 'Save'}
-                variant="primary"
-                isDisabled={isSubmitting}
-                isLoading={isSubmitting}
-              />
-            </Stack>
+            <Button
+              type="submit"
+              label={isSubmitting ? '保存中…' : '保存'}
+              variant="primary"
+              isDisabled={isSubmitting}
+              isLoading={isSubmitting}
+            />
           </Stack>
-        </form>
-      </Card>
-    </Stack>
+        </Stack>
+      </form>
+    </FormPageShell>
   );
 }

@@ -6,23 +6,65 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  Legend,
 } from 'recharts';
 
-interface LineChartProps {
-  data: { name: string; value: number }[];
+interface SeriesConfig {
+  key: string;
+  label?: string;
   color?: string;
 }
 
-export function LineChart({ data, color = 'var(--color-accent)' }: LineChartProps) {
+interface LineChartProps {
+  data: Record<string, string | number>[];
+  /** 单序列兼容字段 */
+  xKey?: string;
+  yKey?: string;
+  color?: string;
+  series?: SeriesConfig[];
+  height?: number;
+}
+
+const SERIES_COLORS = [
+  'var(--color-accent)',
+  'var(--color-text-primary)',
+  'var(--geist-green-700, #28a948)',
+  'var(--geist-amber-700, #ffae00)',
+];
+
+export function LineChart({
+  data,
+  xKey = 'name',
+  yKey = 'value',
+  color = 'var(--color-accent)',
+  series,
+  height = 240,
+}: LineChartProps) {
+  const lines =
+    series && series.length > 0
+      ? series
+      : [{ key: yKey, label: yKey, color }];
+
   return (
-    <div style={{ height: 240, width: '100%' }}>
+    <div style={{ height, width: '100%' }}>
       <ResponsiveContainer width="100%" height="100%">
         <ReLineChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-400)" />
-          <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-          <YAxis tick={{ fontSize: 12 }} />
+          <XAxis dataKey={xKey} tick={{ fontSize: 12 }} />
+          <YAxis tick={{ fontSize: 12 }} domain={[0, 9]} />
           <Tooltip />
-          <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2} dot={false} />
+          {lines.length > 1 && <Legend />}
+          {lines.map((s, idx) => (
+            <Line
+              key={s.key}
+              type="monotone"
+              dataKey={s.key}
+              name={s.label || s.key}
+              stroke={s.color || SERIES_COLORS[idx % SERIES_COLORS.length]}
+              strokeWidth={2}
+              dot={false}
+            />
+          ))}
         </ReLineChart>
       </ResponsiveContainer>
     </div>

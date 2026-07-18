@@ -12,6 +12,10 @@ import {
 interface BarChartProps {
   data: { name: string; value: number }[];
   colors?: string[];
+  height?: number;
+  /** 兼容别名：yKey 非 value 时映射 */
+  xKey?: string;
+  yKey?: string;
 }
 
 const DEFAULT_COLORS = [
@@ -22,17 +26,31 @@ const DEFAULT_COLORS = [
   '#a000f8',
 ];
 
-export function BarChart({ data, colors = DEFAULT_COLORS }: BarChartProps) {
+export function BarChart({
+  data,
+  colors = DEFAULT_COLORS,
+  height = 240,
+  xKey = 'name',
+  yKey = 'value',
+}: BarChartProps) {
+  const normalized = data.map((row) => {
+    const r = row as Record<string, string | number>;
+    return {
+      name: String(r[xKey] ?? r.name ?? ''),
+      value: Number(r[yKey] ?? r.value ?? 0),
+    };
+  });
+
   return (
-    <div style={{ height: 240, width: '100%' }}>
+    <div style={{ height, width: '100%' }}>
       <ResponsiveContainer width="100%" height="100%">
-        <ReBarChart data={data}>
+        <ReBarChart data={normalized}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-400)" />
           <XAxis dataKey="name" tick={{ fontSize: 12 }} />
           <YAxis tick={{ fontSize: 12 }} />
           <Tooltip />
           <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-            {data.map((_, index) => (
+            {normalized.map((_, index) => (
               <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
             ))}
           </Bar>

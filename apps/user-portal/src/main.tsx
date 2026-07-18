@@ -8,11 +8,19 @@ configureApiAuth();
 
 async function enableMocking() {
   if (import.meta.env.MODE !== 'development') return;
-  const { worker } = await import('./mocks/browser');
-  return worker.start();
+  try {
+    const { worker } = await import('./mocks/browser');
+    await worker.start({
+      onUnhandledRequest: 'bypass',
+      serviceWorker: { url: '/mockServiceWorker.js' },
+    });
+  } catch (error) {
+    // MSW 未初始化时不应阻塞页面渲染
+    console.warn('[msw] mock worker failed to start, continue without mocks', error);
+  }
 }
 
-enableMocking().then(() => {
+enableMocking().finally(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <App />

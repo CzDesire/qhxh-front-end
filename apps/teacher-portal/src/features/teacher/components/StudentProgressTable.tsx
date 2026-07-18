@@ -1,112 +1,119 @@
-import { useState } from 'react';
-import { Button, Dialog, EmptyState, Stack, Table, Text } from '@qhxh/ui';
-import { Eye, Download } from 'lucide-react';
-import { proportional, pixel } from '@astryxdesign/core';
+import { Badge, EmptyState, Stack, Table, Text } from '@qhxh/ui';
+import { proportional } from '@astryxdesign/core';
 import type { TableColumn } from '@astryxdesign/core';
+import type { StudentProgressDto } from '@qhxh/types';
+import {
+  PROGRESS_STATUS_LABEL,
+  PROGRESS_STATUS_VARIANT,
+  progressStatusOf,
+} from '../utils/progress';
+import { formatDateTime, percent } from '../utils/format';
 
-export interface StudentProgress {
-  id: number;
-  name: string;
-  className: string;
-  completedExercises: number;
-  averageScore: number;
-  lastActiveAt: string;
-}
-
-type Row = StudentProgress & Record<string, unknown>;
+type Row = StudentProgressDto & Record<string, unknown>;
 
 interface StudentProgressTableProps {
-  data: StudentProgress[];
+  data: StudentProgressDto[];
   loading?: boolean;
-  onView?: (student: StudentProgress) => void;
-  onExport?: () => void;
+  onView?: (student: StudentProgressDto) => void;
 }
 
-export function StudentProgressTable({
-  data,
-  loading,
-  onView,
-  onExport,
-}: StudentProgressTableProps) {
-  const [viewing, setViewing] = useState<StudentProgress | null>(null);
-
+export function StudentProgressTable({ data, loading, onView }: StudentProgressTableProps) {
   const columns: TableColumn<Row>[] = [
-    { key: 'name', header: '姓名', width: proportional(1) },
-    { key: 'className', header: '班级', width: proportional(1) },
-    { key: 'completedExercises', header: '完成练习数', width: proportional(1) },
-    { key: 'averageScore', header: '平均分', width: proportional(1) },
-    { key: 'lastActiveAt', header: '最近活跃', width: proportional(1) },
     {
-      key: 'actions',
-      header: '操作',
-      width: pixel(96),
+      key: 'studentName',
+      header: '学员',
+      width: proportional(1),
+      renderCell: (row) => row.studentName,
+    },
+    {
+      key: 'practiceCount',
+      header: '练习次数',
+      width: proportional(1),
+      renderCell: (row) => row.practiceCount,
+    },
+    {
+      key: 'accuracy',
+      header: '正确率',
+      width: proportional(1),
       renderCell: (row) =>
-        onView ? (
-          <Button
-            label="查看"
-            icon={<Eye size={16} />}
-            variant="ghost"
-            size="sm"
-            isIconOnly
-            onClick={() => {
-              setViewing(row);
-              onView(row);
-            }}
+        row.practiceCount > 0 ? percent(row.accuracy) : '-',
+    },
+    {
+      key: 'lastActiveAt',
+      header: '最近活跃',
+      width: proportional(1.2),
+      renderCell: (row) => formatDateTime(row.lastActiveAt),
+    },
+    {
+      key: 'status',
+      header: '状态',
+      width: proportional(1),
+      renderCell: (row) => {
+        const status = row.status || progressStatusOf(row.accuracy, row.practiceCount);
+        return (
+          <Badge
+            label={PROGRESS_STATUS_LABEL[status]}
+            variant={PROGRESS_STATUS_VARIANT[status]}
           />
-        ) : null,
+        );
+      },
     },
   ];
 
-  const rows: Row[] = data.map((item) => item as Row);
+  if (onView) {
+    columns.push({
+      key: 'actions',
+      header: '操作',
+      width: proportional(0.8),
+      renderCell: (row) => (
+        <button
+          type="button"
+          onClick={() => onView(row)}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: 'var(--color-blue-700, #006bff)',
+            cursor: 'pointer',
+            padding: 0,
+            font: 'inherit',
+          }}
+        >
+          查看
+        </button>
+      ),
+    });
+  }
 
   return (
-    <Stack gap={3} padding={0}>
-      <Stack direction="horizontal" gap={2} justify="end">
-        {onExport && (
-          <Button
-            label="导出"
-            icon={<Download size={16} />}
-            variant="secondary"
-            size="sm"
-            onClick={onExport}
-          />
-        )}
-      </Stack>
-      <div
-        style={{
-          border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius-md)',
-          backgroundColor: 'var(--color-background-100)',
-        }}
-      >
-        <Table<Row>
-          data={rows}
-          columns={columns}
-          idKey="id"
-          emptyState={
-            loading ? (
-              <EmptyState title="加载中..." isCompact />
-            ) : (
-              <EmptyState title="暂无数据" isCompact />
-            )
-          }
-        />
-      </div>
-
-      <Dialog isOpen={viewing !== null} onOpenChange={() => setViewing(null)} purpose="info">
-        <Stack gap={4} padding={4}>
-          <Text type="large">{viewing?.name}</Text>
-          <Stack gap={1}>
-            <Text type="body">班级：{viewing?.className}</Text>
-            <Text type="body">完成练习数：{viewing?.completedExercises}</Text>
-            <Text type="body">平均分：{viewing?.averageScore}</Text>
-            <Text type="body">最近活跃：{viewing?.lastActiveAt}</Text>
-          </Stack>
-          <Stack direction="horizontal" gap={2} justify="end">
-            <Button label="关闭" variant="secondary" onClick={() => setViewing(null)} />
-          </Stack>
+    <div
+      style={{
+        border: '1px solid var(--color-border)',
+        borderRadius: 'var(--radius-md)',
+        backgroundColor: 'var(--color-background-100)',
+      }}
+    >
+      <Table<Row>
+        data={data as Row[]}
+        columns={columns}
+        idKey="studentId"
+        emptyState={
+          loading ? (
+            <EmptyState title="Thinking · 深度思考中" isCompact />
+          ) : (
+            <EmptyState
+              title="暂无绑定学员，请联系管理员排课或分配"
+              isCompact
+            />
+          )
+        }
+      />
+      {!loading && data.length > 0 ? (
+        <Stack padding={3}>
+          <Text type="supporting" color="secondary">
+            正确率 ≥85% 优秀 · 60–84% 良好 · &lt;60% 需关注
+          </Text>
         </Stack>
-      </Dialog>
-    </Stack>
+      ) : null}
+    </div>
   );
 }

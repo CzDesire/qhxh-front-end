@@ -6,7 +6,7 @@ import { Button, Card, CheckboxInput, Stack, Text, TextInput } from '@qhxh/ui';
 export default function LoginPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const setUser = usePermissionStore((s) => s.setUser);
   const setPermissions = usePermissionStore((s) => s.setPermissions);
   const setMenus = usePermissionStore((s) => s.setMenus);
@@ -40,10 +40,17 @@ export default function LoginPage() {
     setError('');
     try {
       await login({ username, password, code, uuid }, rememberMe);
-      const [info] = await Promise.all([authService.getInfo(), authService.getRouters()]);
+      const info = await authService.getInfo();
+      const roles = (info.roles || []) as string[];
+      if (!roles.includes('teacher')) {
+        setError('当前账号不是教师，请使用教师账号登录');
+        await logout();
+        refreshCaptcha();
+        return;
+      }
       setUser(info);
       setPermissions(info.permissions);
-      setMenus([]); // 后续接入菜单转换器与动态路由
+      setMenus([]);
       const returnUrl = searchParams.get('return_url') || '/';
       navigate(returnUrl, { replace: true });
     } catch (err) {

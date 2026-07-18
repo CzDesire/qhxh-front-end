@@ -1,18 +1,15 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { LionIcon } from './LionIcon';
+import { UserNavActions } from '../../profile/components/UserNavActions';
+import { BRAND_NAME, NAV_LINKS, isNavLinkActive } from '../../../layouts/navConfig';
 
 interface HeroNavProps {
   visible?: boolean;
 }
 
-const NAV_LINKS = [
-  { label: '首页', to: '/' },
-  { label: '课程中心', to: '/courses' },
-  { label: '真题库', to: '/ielts' },
-  { label: '提分榜', to: '/score-board' },
-];
-
 export function HeroNav({ visible = true }: HeroNavProps) {
+  const { pathname } = useLocation();
+
   return (
     <nav
       style={{
@@ -44,7 +41,7 @@ export function HeroNav({ visible = true }: HeroNavProps) {
         }}
       >
         <LionIcon size={22} color="#fff" />
-        <span>启汇曦和</span>
+        <span>{BRAND_NAME}</span>
       </Link>
 
       <div
@@ -54,27 +51,33 @@ export function HeroNav({ visible = true }: HeroNavProps) {
           gap: 'clamp(var(--spacing-4), 2vw, var(--spacing-8))',
         }}
       >
-        {NAV_LINKS.map((link) => (
-          <Link
-            key={link.to}
-            to={link.to}
-            style={{
-              color: 'rgba(255, 255, 255, 0.78)',
-              textDecoration: 'none',
-              fontSize: 14,
-              fontWeight: 500,
-              transition: 'color 200ms var(--ease-standard)',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = '#fff';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = 'rgba(255, 255, 255, 0.78)';
-            }}
-          >
-            {link.label}
-          </Link>
-        ))}
+        {NAV_LINKS.map((link) => {
+          const isActive = isNavLinkActive(link, pathname);
+
+          return (
+            <Link
+              key={link.to}
+              to={link.to}
+              style={{
+                color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.78)',
+                textDecoration: 'none',
+                fontSize: 14,
+                fontWeight: isActive ? 600 : 500,
+                transition: 'color 200ms var(--ease-standard)',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = '#fff';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = isActive ? '#fff' : 'rgba(255, 255, 255, 0.78)';
+              }}
+            >
+              {link.label}
+            </Link>
+          );
+        })}
+
+        <UserNavActions variant="dark" />
       </div>
     </nav>
   );

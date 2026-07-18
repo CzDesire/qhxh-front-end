@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>真题库 UI 改版视觉稿 · 启汇曦和</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link href="https://cdn.jsdelivr.net/npm/geist@1.3.1/dist/fonts/geist-sans/style.min.css" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --ink: #171717;
+      --ink-2: #4d4d4d;
+      --ink-3: #8f8f8f;
+      --line: #eaeaea;
+      --line-strong: #e6e6e6;
+      --muted: #f2f2f2;
+      --blue: #006bff;
+      --blue-soft: #f0f7ff;
+      --blue-mid: #e9f4ff;
+      --green: #28a948;
+      --green-soft: #ecfdec;
+      --amber: #ffae00;
+      --amber-soft: #fff6de;
+      --purple: #a000f8;
+      --purple-soft: #faf0ff;
+      --teal: #00ac96;
+      --teal-soft: #defffb;
+      --red: #fc0035;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.04);
+      --shadow-md: 0 8px 24px rgba(0,0,0,.06), 0 2px 6px rgba(0,0,0,.04);
+      --shadow-hover: 0 12px 32px rgba(0,0,0,.08), 0 2px 8px rgba(0,107,255,.08);
+      --font: "Geist Sans", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --max: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    a { color: inherit; text-decoration: none; }
+
+    /* —— top chrome —— */
+    .site-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255,255,255,.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .site-header-inner {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 600; font-size: 14px; letter-spacing: -0.01em;
+    }
+    .brand-mark {
+      width: 22px; height: 22px; border-radius: 6px;
+      background: linear-gradient(135deg, #006bff, #48aeff);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+    }
+    .nav { display: flex; gap: 4px; }
+    .nav a {
+      padding: 8px 12px; border-radius: 999px;
+      font-size: 14px; color: var(--ink-2); font-weight: 500;
+    }
+    .nav a.active { color: var(--blue); background: var(--blue-soft); }
+    .nav a:hover { background: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface);
+      display: grid; place-items: center; color: var(--ink-2);
+    }
+
+    /* —— mock switcher —— */
+    .mock-bar {
+      position: sticky; top: 56px; z-index: 35;
+      background: #0a0a0a; color: #fff;
+    }
+    .mock-bar-inner {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap;
+    }
+    .mock-bar h1 {
+      margin: 0; font-size: 13px; font-weight: 500;
+      color: rgba(255,255,255,.72); letter-spacing: .02em;
+    }
+    .mock-bar h1 strong { color: #fff; font-weight: 600; }
+    .tabs { display: flex; gap: 6px; background: rgba(255,255,255,.08); padding: 4px; border-radius: 10px; }
+    .tab {
+      padding: 7px 14px; border-radius: 8px;
+      font-size: 13px; font-weight: 500; color: rgba(255,255,255,.7);
+      transition: .15s ease;
+    }
+    .tab.active { background: #fff; color: #0a0a0a; }
+    .tab:hover:not(.active) { color: #fff; }
+    .hint { font-size: 12px; color: rgba(255,255,255,.45); }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .wrap {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 28px 24px 80px;
+    }
+
+    /* —— shared atoms —— */
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--blue);
+    }
+    .eyebrow::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--blue);
+    }
+    h2.page-title {
+      margin: 8px 0 0;
+      font-size: 28px; font-weight: 650; letter-spacing: -0.03em;
+      line-height: 1.2;
+    }
+    .page-sub {
+      margin: 8px 0 0;
+      font-size: 15px; color: var(--ink-2);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 40px; padding: 0 16px; border-radius: 8px;
+      font-size: 14px; font-weight: 550;
+      transition: transform .12s ease, background .15s ease, box-shadow .15s ease, border-color .15s ease;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn-primary { background: var(--blue); color: #fff; box-shadow: 0 1px 2px rgba(0,107,255,.25); }
+    .btn-primary:hover { background: #0059ec; }
+    .btn-secondary {
+      background: var(--surface); color: var(--ink);
+      border: 1px solid var(--line-strong);
+    }
+    .btn-secondary:hover { background: var(--muted); border-color: #d4d4d4; }
+    .btn-ghost { background: transparent; color: var(--ink-2); }
+    .btn-ghost:hover { background: var(--muted); color: var(--ink); }
+    .btn-lg { height: 44px; padding: 0 18px; font-size: 14px; border-radius: 10px; }
+    .btn-sm { height: 32px; padding: 0 12px; font-size: 13px; border-radius: 7px; }
+    .btn-block { width: 100%; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* —— PAGE 1: IELTS HOME —— */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.35fr .9fr;
+      gap: 16px;
+      margin-top: 24px;
+    }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; }
+    }
+
+    .hero-main {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      padding: 28px 28px 24px;
+      background:
+        radial-gradient(1200px 400px at -10% -40%, rgba(0,107,255,.16), transparent 55%),
+        radial-gradient(800px 360px at 110% 120%, rgba(0,172,150,.12), transparent 50%),
+        linear-gradient(160deg, #0b1220 0%, #121a2b 55%, #0e1624 100%);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.06);
+      min-height: 240px;
+    }
+    .hero-main::after {
+      content: "";
+      position: absolute; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: .5; pointer-events: none;
+    }
+    .hero-main > * { position: relative; z-index: 1; }
+    .hero-kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 10px 4px 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.1);
+      font-size: 12px; font-weight: 500; color: rgba(255,255,255,.82);
+    }
+    .hero-kicker .dot {
+      width: 18px; height: 18px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: rgba(40,169,72,.25); color: #82eb8d; font-size: 10px;
+    }
+    .hero-title {
+      margin: 16px 0 0;
+      font-size: 26px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.25;
+    }
+    .hero-title span { color: #94ccff; }
+    .hero-meta {
+      margin-top: 10px;
+      display: flex; flex-wrap: wrap; gap: 12px 18px;
+      font-size: 13px; color: rgba(255,255,255,.62);
+    }
+    .hero-meta b { color: rgba(255,255,255,.92); font-weight: 550; }
+    .hero-actions {
+      margin-top: 22px;
+      display: flex; flex-wrap: wrap; gap: 10px;
+    }
+    .hero-actions .btn-primary {
+      background: #fff; color: #0b1220;
+      box-shadow: 0 4px 16px rgba(0,0,0,.2);
+    }
+    .hero-actions .btn-primary:hover { background: #f2f2f2; }
+    .hero-actions .btn-secondary {
+      background: rgba(255,255,255,.08);
+      border-color: rgba(255,255,255,.14);
+      color: #fff;
+    }
+    .hero-actions .btn-secondary:hover { background: rgba(255,255,255,.14); }
+
+    .hero-side {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 12px;
+    }
+    .stat-tile {
+      padding: 18px 18px 16px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 112px;
+      transition: box-shadow .2s ease, border-color .2s ease;
+    }
+    .stat-tile:hover { box-shadow: var(--shadow-md); border-color: #ddd; }
+    .stat-label {
+      font-size: 13px; color: var(--ink-2); font-weight: 500;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .stat-value {
+      font-size: 32px; font-weight: 650; letter-spacing: -0.04em;
+      line-height: 1; margin-top: 8px;
+    }
+    .stat-foot { margin-top: 10px; font-size: 12px; color: var(--ink-3); }
+    .stat-value.accent { color: var(--blue); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 550;
+    }
+    .pill-up { background: var(--green-soft); color: var(--green); }
+    .pill-fire { background: var(--amber-soft); color: #aa4d00; }
+
+    /* subjects */
+    .section { margin-top: 36px; }
+    .section-head {
+      display: flex; align-items: end; justify-content: space-between;
+      gap: 16px; margin-bottom: 14px;
+    }
+    .section-head h3 {
+      margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.02em;
+    }
+    .section-head p { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+
+    .subject-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 800px) {
+      .subject-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .subject-card {
+      position: relative;
+      padding: 16px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+    .subject-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+      border-color: transparent;
+    }
+    .subject-card .top-bar {
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .subject-card.listening .top-bar { background: linear-gradient(90deg, #006bff, #48aeff); }
+    .subject-card.reading .top-bar { background: linear-gradient(90deg, #00ac96, #52f0db); }
+    .subject-card.writing .top-bar { background: linear-gradient(90deg, #a000f8, #c979ff); }
+    .subject-card.speaking .top-bar { background: linear-gradient(90deg, #ffae00, #ffc543); }
+
+    .subject-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: grid; place-items: center;
+      font-size: 18px;
+    }
+    .listening .subject-icon { background: var(--blue-soft); color: var(--blue); }
+    .reading .subject-icon { background: var(--teal-soft); color: var(--teal); }
+    .writing .subject-icon { background: var(--purple-soft); color: var(--purple); }
+    .speaking .subject-icon { background: var(--amber-soft); color: #aa4d00; }
+
+    .subject-name {
+      margin-top: 14px;
+      font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+    }
+    .subject-desc {
+      margin-top: 4px;
+      font-size: 12px; color: var(--ink-3);
+    }
+    .subject-progress {
+      margin-top: 14px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .progress-track {
+      flex: 1; height: 6px; border-radius: 999px; background: var(--muted);
+      overflow: hidden;
+    }
+    .progress-fill { height: 100%; border-radius: 999px; }
+    .listening .progress-fill { background: var(--blue); width: 72%; }
+    .reading .progress-fill { background: var(--teal); width: 45%; }
+    .writing .progress-fill { background: var(--purple); width: 28%; }
+    .speaking .progress-fill { background: var(--amber); width: 15%; }
+    .progress-label { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; min-width: 32px; text-align: right; }
+
+    /* feature groups */
+    .feature-groups {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .feature-groups { grid-template-columns: 1fr; }
+    }
+    .feature-group {
+      padding: 16px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .feature-group-label {
+      font-size: 11px; font-weight: 600; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--ink-3);
+      margin-bottom: 10px;
+    }
+    .feature-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px; border-radius: 10px;
+      transition: background .15s ease;
+      cursor: pointer;
+      width: 100%; text-align: left;
+    }
+    .feature-item:hover { background: var(--muted); }
+    .feature-item + .feature-item { margin-top: 2px; }
+    .feature-ico {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: grid; place-items: center;
+      background: var(--muted); flex-shrink: 0;
+      color: var(--ink);
+    }
+    .feature-item.primary .feature-ico { background: var(--blue-soft); color: var(--blue); }
+    .feature-item.locked .feature-ico { opacity: .7; }
+    .feature-text { flex: 1; min-width: 0; }
+    .feature-text strong {
+      display: block; font-size: 14px; font-weight: 600;
+    }
+    .feature-text span {
+      display: block; font-size: 12px; color: var(--ink-3); margin-top: 1px;
+    }
+    .lock {
+      font-size: 11px; color: var(--ink-3);
+      padding: 2px 8px; border-radius: 999px; background: var(--muted);
+    }
+
+    /* —— PAGE 2: PRACTICE LIST —— */
+    .list-hero {
+      margin-top: 20px;
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 20px; flex-wrap: wrap;
+    }
+    .list-stats {
+      display: flex; gap: 20px; flex-wrap: wrap;
+    }
+    .mini-stat {
+      min-width: 88px;
+    }
+    .mini-stat .l { font-size: 12px; color: var(--ink-3); }
+    .mini-stat .v {
+      margin-top: 2px;
+      font-size: 22px; font-weight: 650; letter-spacing: -0.03em;
+    }
+    .mini-stat .v.blue { color: var(--blue); }
+
+    .toolbar {
+      margin-top: 22px;
+      padding: 14px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .toolbar-row {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      height: 32px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-size: 13px; font-weight: 500; color: var(--ink-2);
+      transition: .15s ease;
+    }
+    .chip:hover { border-color: #ccc; background: var(--muted); }
+    .chip.active {
+      background: var(--ink); color: #fff; border-color: var(--ink);
+    }
+    .chip.subject-all.active { background: var(--ink); }
+    .chip.subject-l.active { background: var(--blue); border-color: var(--blue); }
+    .chip.subject-r.active { background: var(--teal); border-color: var(--teal); }
+    .chip.subject-w.active { background: var(--purple); border-color: var(--purple); }
+    .chip.subject-s.active { background: #aa4d00; border-color: #aa4d00; }
+
+    .search {
+      flex: 1; min-width: 200px;
+      height: 36px; padding: 0 12px 0 36px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238f8f8f' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E") 12px center no-repeat;
+      font-size: 13px; color: var(--ink);
+      outline: none;
+    }
+    .search:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0,107,255,.12); background-color: #fff; }
+    .search::placeholder { color: var(--ink-3); }
+
+    .view-toggle {
+      display: flex; padding: 3px; border-radius: 8px;
+      background: var(--muted); border: 1px solid var(--line);
+    }
+    .view-toggle button {
+      width: 32px; height: 28px; border-radius: 6px;
+      display: grid; place-items: center; color: var(--ink-3);
+    }
+    .view-toggle button.active { background: #fff; color: var(--ink); box-shadow: var(--shadow-sm); }
+
+    .rec-strip {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 800px) {
+      .rec-strip { grid-template-columns: 1fr; }
+    }
+    .rec-card {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .rec-card.continue {
+      background: linear-gradient(135deg, var(--blue-soft), #fff 60%);
+      border-color: #cae7ff;
+    }
+    .rec-card.free {
+      background: linear-gradient(135deg, var(--green-soft), #fff 60%);
+      border-color: #b9f5bc;
+    }
+    .rec-badge {
+      font-size: 11px; font-weight: 650; letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .rec-card.continue .rec-badge { color: var(--blue); }
+    .rec-card.free .rec-badge { color: var(--green); }
+    .rec-title { font-size: 14px; font-weight: 600; margin-top: 2px; }
+    .rec-sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+    .rec-card .btn { margin-left: auto; flex-shrink: 0; }
+
+    .year-block { margin-top: 28px; }
+    .year-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .year-head h3 {
+      margin: 0; font-size: 15px; font-weight: 600;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .year-head h3 .count {
+      font-size: 12px; font-weight: 500; color: var(--ink-3);
+      background: var(--muted); padding: 2px 8px; border-radius: 999px;
+    }
+
+    .set-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .set-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .set-grid { grid-template-columns: 1fr; }
+    }
+
+    .set-card {
+      position: relative;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      padding: 0;
+    }
+    .set-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+      border-color: transparent;
+    }
+    .set-cover {
+      height: 72px;
+      position: relative;
+      padding: 14px 16px;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      color: #fff;
+    }
+    .set-cover.c1 {
+      background:
+        radial-gradient(circle at 90% 20%, rgba(255,255,255,.18), transparent 40%),
+        linear-gradient(135deg, #0b3d91 0%, #006bff 55%, #48aeff 100%);
+    }
+    .set-cover.c2 {
+      background:
+        radial-gradient(circle at 90% 20%, rgba(255,255,255,.15), transparent 40%),
+        linear-gradient(135deg, #005f5a 0%, #00ac96 55%, #52f0db 100%);
+    }
+    .set-cover.c3 {
+      background:
+        radial-gradient(circle at 90% 20%, rgba(255,255,255,.15), transparent 40%),
+        linear-gradient(135deg, #4a0080 0%, #a000f8 55%, #c979ff 100%);
+    }
+    .set-cover.c4 {
+      background:
+        radial-gradient(circle at 90% 20%, rgba(255,255,255,.12), transparent 40%),
+        linear-gradient(135deg, #1a1a1a 0%, #3d3d3d 55%, #6b6b6b 100%);
+    }
+    .set-cover .month {
+      font-size: 11px; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; opacity: .85;
+    }
+    .set-cover .date {
+      margin-top: 4px;
+      font-size: 18px; font-weight: 650; letter-spacing: -0.02em;
+    }
+    .set-cover .score-badge {
+      min-width: 44px; height: 44px; border-radius: 12px;
+      background: rgba(255,255,255,.16);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,.2);
+      display: grid; place-content: center;
+      font-size: 16px; font-weight: 700; letter-spacing: -0.02em;
+    }
+    .set-cover .lock-badge {
+      padding: 4px 8px; border-radius: 999px;
+      background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.15);
+      font-size: 11px; font-weight: 550;
+    }
+
+    .set-body { padding: 14px 16px 16px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .set-meta {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 12px; color: var(--ink-3);
+    }
+    .tag {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 550;
+      background: var(--muted); color: var(--ink-2);
+    }
+    .tag.free { background: var(--green-soft); color: var(--green); }
+    .tag.vip { background: var(--amber-soft); color: #aa4d00; }
+
+    .subjects-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .sub-dot {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 8px 4px; border-radius: 8px;
+      background: var(--bg);
+      font-size: 10px; color: var(--ink-3); font-weight: 500;
+    }
+    .sub-dot .circle {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid var(--line-strong);
+      display: grid; place-items: center;
+      font-size: 10px;
+    }
+    .sub-dot.done .circle {
+      border-color: var(--green); background: var(--green);
+      color: #fff;
+    }
+    .sub-dot.doing .circle {
+      border-color: var(--amber); background: var(--amber-soft);
+      color: #aa4d00;
+      box-shadow: 0 0 0 3px rgba(255,174,0,.15);
+    }
+    .sub-dot.done { color: var(--green); }
+    .sub-dot.doing { color: #aa4d00; }
+
+    .set-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-top: auto;
+    }
+    .stars { color: #ffae00; font-size: 12px; letter-spacing: 1px; }
+    .stars .dim { color: #e6e6e6; }
+    .status {
+      font-size: 11px; font-weight: 550;
+      padding: 3px 8px; border-radius: 999px;
+    }
+    .status.done { background: var(--green-soft); color: var(--green); }
+    .status.doing { background: var(--amber-soft); color: #aa4d00; }
+    .status.todo { background: var(--muted); color: var(--ink-3); }
+
+    .set-cta {
+      margin-top: 4px;
+    }
+    .set-cta .btn { width: 100%; }
+
+    .footer-note {
+      margin-top: 40px;
+      padding: 16px 18px;
+      border-radius: var(--radius);
+      border: 1px dashed var(--line-strong);
+      background: var(--surface);
+      font-size: 13px; color: var(--ink-2);
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .footer-note strong { color: var(--ink); }
+    .footer-note code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: var(--muted);
+      padding: 1px 6px; border-radius: 4px;
+    }
+
+    /* micro icons via css */
+    .ico { width: 18px; height: 18px; display: inline-block; }
+  </style>
+</head>
+<body>
+  <!-- App chrome (matches product) -->
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        Qi Hui Xi He
+      </div>
+      <nav class="nav">
+        <a href="#">雅思</a>
+        <a class="active" href="#">真题库</a>
+        <a href="#">A-Level</a>
+        <a href="#">课程</a>
+        <a href="#">资料</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn" aria-label="account">👤</button>
+        <button class="btn btn-sm btn-secondary">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Visual draft switcher -->
+  <div class="mock-bar">
+    <div class="mock-bar-inner">
+      <h1><strong>真题库 UI 视觉稿</strong> · 非生产代码 · 供评审</h1>
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-page="home" type="button">① 雅思首页 /ielts</button>
+        <button class="tab" data-page="list" type="button">② 真题列表 /ielts/practice</button>
+      </div>
+      <span class="hint">Geist Light · P0 改版方向</span>
+    </div>
+  </div>
+
+  <!-- ===================== PAGE 1 ===================== -->
+  <main id="page-home" class="page active">
+    <div class="wrap">
+      <div class="eyebrow">IELTS Practice Hub</div>
+      <h2 class="page-title">雅思真题库</h2>
+      <p class="page-sub">从继续上次练习开始，听说读写全科覆盖 · AI 批改与错题复盘闭环</p>
+
+      <section class="hero">
+        <div class="hero-main">
+          <div class="hero-kicker">
+            <span class="dot">▶</span>
+            上次做到 · 2 天前
+          </div>
+          <h3 class="hero-title">
+            继续 <span>2024-02-03</span> 阅读<br />
+            已完成 2/4 科 · 预计再 45 分钟
+          </h3>
+          <div class="hero-meta">
+            <span>场次 <b>A 类 · 中国大陆</b></span>
+            <span>进度 <b>听力 ✓ · 阅读 进行中</b></span>
+            <span>难度 <b>★★★★☆</b></span>
+          </div>
+          <div class="hero-actions">
+            <button class="btn btn-lg btn-primary">继续练习 →</button>
+            <button class="btn btn-lg btn-secondary">开始完整模考</button>
+            <button class="btn btn-lg btn-secondary">分科练习 ▾</button>
+          </div>
+        </div>
+
+        <div class="hero-side">
+          <div class="stat-tile">
+            <div class="stat-label">
+              预估总分
+              <span class="pill pill-up">↑ 0.5</span>
+            </div>
+            <div class="stat-value accent">7.0</div>
+            <div class="stat-foot">近 30 天 · 基于 6 次模考</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">
+              连续打卡
+              <span class="pill pill-fire">🔥 streak</span>
+            </div>
+            <div class="stat-value">5<span style="font-size:16px;font-weight:500;color:var(--ink-3)"> 天</span></div>
+            <div class="stat-foot">今日已练 1 次 · 本周 3 次</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h3>分科快速入口</h3>
+            <p>按科目切入，本周进度一目了然</p>
+          </div>
+          <button class="btn btn-sm btn-ghost">查看全部套题 →</button>
+        </div>
+        <div class="subject-grid">
+          <button class="subject-card listening" type="button">
+            <span class="top-bar"></span>
+            <div class="subject-icon">🎧</div>
+            <div class="subject-name">听力 Listening</div>
+            <div class="subject-desc">40 题 · 约 30 分钟</div>
+            <div class="subject-progress">
+              <div class="progress-track"><div class="progress-fill"></div></div>
+              <span class="progress-label">72%</span>
+            </div>
+          </button>
+          <button class="subject-card reading" type="button">
+            <span class="top-bar"></span>
+            <div class="subject-icon">📖</div>
+            <div class="subject-name">阅读 Reading</div>
+            <div class="subject-desc">40 题 · 约 60 分钟</div>
+            <div class="subject-progress">
+              <div class="progress-track"><div class="progress-fill"></div></div>
+              <span class="progress-label">45%</span>
+            </div>
+          </button>
+          <button class="subject-card writing" type="button">
+            <span class="top-bar"></span>
+            <div class="subject-icon">✏️</div>
+            <div class="subject-name">写作 Writing</div>
+            <div class="subject-desc">Task 1+2 · AI 评分</div>
+            <div class="subject-progress">
+              <div class="progress-track"><div class="progress-fill"></div></div>
+              <span class="progress-label">28%</span>
+            </div>
+          </button>
+          <button class="subject-card speaking" type="button">
+            <span class="top-bar"></span>
+            <div class="subject-icon">🎙️</div>
+            <div class="subject-name">口语 Speaking</div>
+            <div class="subject-desc">Part 1–3 · AI 模拟</div>
+            <div class="subject-progress">
+              <div class="progress-track"><div class="progress-fill"></div></div>
+              <span class="progress-label">15%</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h3>学习工具</h3>
+            <p>核心练习 / 智能提升 / 复盘报告，分组不再抢戏</p>
+          </div>
+        </div>
+        <div class="feature-groups">
+          <div class="feature-group">
+            <div class="feature-group-label">核心练习</div>
+            <button class="feature-item primary" type="button">
+              <span class="feature-ico">📚</span>
+              <span class="feature-text">
+                <strong>真题练习</strong>
+                <span>历年套题 · 完整模考 / 分科</span>
+              </span>
+            </button>
+            <button class="feature-item" type="button">
+              <span class="feature-ico">🗂️</span>
+              <span class="feature-text">
+                <strong>机经浏览</strong>
+                <span>最新考试回忆与高频话题</span>
+              </span>
+            </button>
+            <button class="feature-item" type="button">
+              <span class="feature-ico">🔤</span>
+              <span class="feature-text">
+                <strong>背单词</strong>
+                <span>艾宾浩斯复习计划</span>
+              </span>
+            </button>
+          </div>
+          <div class="feature-group">
+            <div class="feature-group-label">智能提升</div>
+            <button class="feature-item locked" type="button">
+              <span class="feature-ico">🤖</span>
+              <span class="feature-text">
+                <strong>AI 智能练习</strong>
+                <span>对话式专项突破</span>
+              </span>
+              <span class="lock">会员</span>
+            </button>
+            <button class="feature-item locked" type="button">
+              <span class="feature-ico">✨</span>
+              <span class="feature-text">
+                <strong>AI 定向复习</strong>
+                <span>基于弱项智能推荐</span>
+              </span>
+              <span class="lock">会员</span>
+            </button>
+          </div>
+          <div class="feature-group">
+            <div class="feature-group-label">复盘报告</div>
+            <button class="feature-item locked" type="button">
+              <span class="feature-ico">❗</span>
+              <span class="feature-text">
+                <strong>错题集</strong>
+                <span>重做与掌握标记</span>
+              </span>
+              <span class="lock">会员</span>
+            </button>
+            <button class="feature-item locked" type="button">
+              <span class="feature-ico">📈</span>
+              <span class="feature-text">
+                <strong>学习报告</strong>
+                <span>趋势与知识点分析</span>
+              </span>
+              <span class="lock">会员</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="footer-note">
+        <span>💡</span>
+        <div>
+          <strong>评审要点 · 首页</strong><br />
+          ① 主路径是「继续上次 / 完整模考」，不是 7 个同权入口<br />
+          ② 四科带<strong>科目色 + 本周进度条</strong>，和首页课程区完成度对齐<br />
+          ③ 功能入口<strong>分组</strong>（核心 / 智能 / 复盘），会员锁更轻量
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================== PAGE 2 ===================== -->
+  <main id="page-list" class="page">
+    <div class="wrap">
+      <div class="list-hero">
+        <div>
+          <div class="eyebrow">Exam Library</div>
+          <h2 class="page-title">雅思真题练习</h2>
+          <p class="page-sub">筛选套题、查看四科进度，开始分科练习或完整模考</p>
+        </div>
+        <div class="list-stats">
+          <div class="mini-stat">
+            <div class="l">总套数</div>
+            <div class="v">8</div>
+          </div>
+          <div class="mini-stat">
+            <div class="l">本周练习</div>
+            <div class="v">3</div>
+          </div>
+          <div class="mini-stat">
+            <div class="l">平均得分</div>
+            <div class="v blue">6.8</div>
+          </div>
+          <div class="mini-stat">
+            <div class="l">连续天数</div>
+            <div class="v">5</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="chips" aria-label="年份">
+            <button class="chip active" type="button">全部年份</button>
+            <button class="chip" type="button">2024</button>
+            <button class="chip" type="button">2023</button>
+          </div>
+          <input class="search" type="search" placeholder="搜索考试日期或关键词" />
+          <div class="view-toggle" aria-label="视图">
+            <button class="active" type="button" title="网格">▦</button>
+            <button type="button" title="表格">☰</button>
+          </div>
+        </div>
+        <div class="toolbar-row">
+          <div class="chips" aria-label="科目">
+            <button class="chip subject-all active" type="button">全部</button>
+            <button class="chip subject-l" type="button">🎧 听力</button>
+            <button class="chip subject-r" type="button">📖 阅读</button>
+            <button class="chip subject-w" type="button">✏️ 写作</button>
+            <button class="chip subject-s" type="button">🎙️ 口语</button>
+          </div>
+          <div class="chips" style="margin-left:auto">
+            <button class="chip" type="button">全部月份 ▾</button>
+            <button class="chip" type="button">难度 ▾</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rec-strip">
+        <div class="rec-card continue">
+          <div>
+            <div class="rec-badge">Continue · 继续上次</div>
+            <div class="rec-title">2024-02-03（周六）· 阅读 Part 2</div>
+            <div class="rec-sub">A 类 · 中国大陆 · 已完成听力，阅读进行中</div>
+          </div>
+          <button class="btn btn-primary btn-sm">继续 →</button>
+        </div>
+        <div class="rec-card free">
+          <div>
+            <div class="rec-badge">Free · 免费可练</div>
+            <div class="rec-title">3 套免费真题 · 无需会员</div>
+            <div class="rec-sub">适合新用户体验完整流程</div>
+          </div>
+          <button class="btn btn-secondary btn-sm">去看看</button>
+        </div>
+      </div>
+
+      <div class="year-block">
+        <div class="year-head">
+          <h3>2024 年 <span class="count">5 套</span></h3>
+          <button class="btn btn-sm btn-ghost">按最新排序</button>
+        </div>
+        <div class="set-grid">
+          <!-- card 1 completed -->
+          <button class="set-card" type="button">
+            <div class="set-cover c1">
+              <div>
+                <div class="month">January · 周六</div>
+                <div class="date">2024-01-13</div>
+              </div>
+              <div class="score-badge">7.0</div>
+            </div>
+            <div class="set-body">
+              <div class="set-meta">
+                <span class="tag free">免费</span>
+                <span>A 类 · 中国大陆</span>
+              </div>
+              <div class="subjects-row">
+                <div class="sub-dot done"><span class="circle">✓</span>听力</div>
+                <div class="sub-dot done"><span class="circle">✓</span>阅读</div>
+                <div class="sub-dot done"><span class="circle">✓</span>写作</div>
+                <div class="sub-dot done"><span class="circle">✓</span>口语</div>
+              </div>
+              <div class="set-foot">
+                <span class="stars">★★★★<span class="dim">☆</span></span>
+                <span class="status done">已完成</span>
+              </div>
+              <div class="set-cta"><span class="btn btn-secondary btn-sm btn-block">查看报告</span></div>
+            </div>
+          </button>
+
+          <!-- card 2 in progress -->
+          <button class="set-card" type="button">
+            <div class="set-cover c2">
+              <div>
+                <div class="month">February · 周六</div>
+                <div class="date">2024-02-03</div>
+              </div>
+              <div class="score-badge" style="font-size:12px;font-weight:600">2/4</div>
+            </div>
+            <div class="set-body">
+              <div class="set-meta">
+                <span class="tag free">免费</span>
+                <span>A 类 · 中国大陆</span>
+              </div>
+              <div class="subjects-row">
+                <div class="sub-dot done"><span class="circle">✓</span>听力</div>
+                <div class="sub-dot doing"><span class="circle">●</span>阅读</div>
+                <div class="sub-dot"><span class="circle"></span>写作</div>
+                <div class="sub-dot"><span class="circle"></span>口语</div>
+              </div>
+              <div class="set-foot">
+                <span class="stars">★★★★<span class="dim">☆</span></span>
+                <span class="status doing">进行中</span>
+              </div>
+              <div class="set-cta"><span class="btn btn-primary btn-sm btn-block">继续练习</span></div>
+            </div>
+          </button>
+
+          <!-- card 3 free todo -->
+          <button class="set-card" type="button">
+            <div class="set-cover c3">
+              <div>
+                <div class="month">March · 周六</div>
+                <div class="date">2024-03-09</div>
+              </div>
+              <span class="lock-badge">FREE</span>
+            </div>
+            <div class="set-body">
+              <div class="set-meta">
+                <span class="tag free">免费</span>
+                <span>A 类 · 中国大陆</span>
+              </div>
+              <div class="subjects-row">
+                <div class="sub-dot"><span class="circle"></span>听力</div>
+                <div class="sub-dot"><span class="circle"></span>阅读</div>
+                <div class="sub-dot"><span class="circle"></span>写作</div>
+                <div class="sub-dot"><span class="circle"></span>口语</div>
+              </div>
+              <div class="set-foot">
+                <span class="stars">★★★<span class="dim">☆☆</span></span>
+                <span class="status todo">未开始</span>
+              </div>
+              <div class="set-cta"><span class="btn btn-primary btn-sm btn-block">开始练习</span></div>
+            </div>
+          </button>
+
+          <!-- card 4 vip -->
+          <button class="set-card" type="button">
+            <div class="set-cover c4">
+              <div>
+                <div class="month">April · 周六</div>
+                <div class="date">2024-04-13</div>
+              </div>
+              <span class="lock-badge">🔒 会员</span>
+            </div>
+            <div class="set-body">
+              <div class="set-meta">
+                <span class="tag vip">会员</span>
+                <span>A 类 · 中国大陆</span>
+              </div>
+              <div class="subjects-row">
+                <div class="sub-dot"><span class="circle"></span>听力</div>
+                <div class="sub-dot"><span class="circle"></span>阅读</div>
+                <div class="sub-dot"><span class="circle"></span>写作</div>
+                <div class="sub-dot"><span class="circle"></span>口语</div>
+              </div>
+              <div class="set-foot">
+                <span class="stars">★★★★★</span>
+                <span class="status todo">未开始</span>
+              </div>
+              <div class="set-cta"><span class="btn btn-primary btn-sm btn-block">开始练习</span></div>
+            </div>
+          </button>
+
+          <!-- card 5 -->
+          <button class="set-card" type="button">
+            <div class="set-cover c1" style="background:linear-gradient(135deg,#1a3a5c,#006bff 60%,#94ccff)">
+              <div>
+                <div class="month">May · 周六</div>
+                <div class="date">2024-05-18</div>
+              </div>
+              <span class="lock-badge">🔒 会员</span>
+            </div>
+            <div class="set-body">
+              <div class="set-meta">
+                <span class="tag vip">会员</span>
+                <span>A 类 · 亚太</span>
+              </div>
+              <div class="subjects-row">
+                <div class="sub-dot"><span class="circle"></span>听力</div>
+                <div class="sub-dot"><span class="circle"></span>阅读</div>
+                <div class="sub-dot"><span class="circle"></span>写作</div>
+                <div class="sub-dot"><span class="circle"></span>口语</div>
+              </div>
+              <div class="set-foot">
+                <span class="stars">★★★★<span class="dim">☆</span></span>
+                <span class="status todo">未开始</span>
+              </div>
+              <div class="set-cta"><span class="btn btn-primary btn-sm btn-block">开始练习</span></div>
+            </div>
+          </button>
+
+          <!-- card 6 -->
+          <button class="set-card" type="button">
+            <div class="set-cover c2" style="background:linear-gradient(135deg,#0d332e,#00ac96 55%,#b1f7ec)">
+              <div>
+                <div class="month">placeholder</div>
+                <div class="date">更多套题…</div>
+              </div>
+            </div>
+            <div class="set-body">
+              <div class="set-meta">
+                <span class="tag">2023</span>
+                <span>滚动加载 / 分页</span>
+              </div>
+              <div style="font-size:13px;color:var(--ink-3);line-height:1.55">
+                可按年分组展示，参考 IELTS Online Tests 的「年 → 月」结构，增强题库规模感。
+              </div>
+              <div class="set-cta"><span class="btn btn-secondary btn-sm btn-block">展开 2023</span></div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        <span>💡</span>
+        <div>
+          <strong>评审要点 · 列表</strong><br />
+          ① 套题卡 = <strong>封面色条 + 分数/进度 + 四科圆点 + CTA</strong>，告别纯文字白卡<br />
+          ② 筛选改为 <strong>Chip / Pill</strong>，替代原生 select，更像产品<br />
+          ③ 顶部「继续上次 / 免费套题」推荐条，减少「不知道从哪开始」<br />
+          ④ 可选：按年份分组（P2），当前 mock 已示意 2024 区块
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const tabs = document.querySelectorAll('.tab');
+    const pages = {
+      home: document.getElementById('page-home'),
+      list: document.getElementById('page-list'),
+    };
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        Object.values(pages).forEach((p) => p.classList.remove('active'));
+        pages[tab.dataset.page].classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // demo chip toggle
+    document.querySelectorAll('.chips').forEach((group) => {
+      group.addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip || !group.contains(chip)) return;
+        // only toggle within subject/year groups that look exclusive
+        if (chip.className.includes('subject') || group.getAttribute('aria-label') === '年份') {
+          group.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

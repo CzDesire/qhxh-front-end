@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, Stack, Text, TextArea, TextInput } from '@qhxh/ui';
-import { ArrowLeft } from 'lucide-react';
+import { Button, Grid, NumberInput, Stack, TextArea, TextInput } from '@qhxh/ui';
 import type { TeacherDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
+import { FormPageShell } from '../../features/content/components/FormPageShell';
 
 const DEFAULT_VALUES: Partial<TeacherDto> = {
   name: '',
   avatar: '',
   title: '',
   introduction: '',
+  subjects: [],
+  displayOrder: 0,
 };
 
 export default function TeacherFormPage() {
@@ -18,11 +20,15 @@ export default function TeacherFormPage() {
   const isEdit = Boolean(id);
   const { list, create, update } = useContentCrud<TeacherDto>('teachers');
   const [values, setValues] = useState<Partial<TeacherDto>>(DEFAULT_VALUES);
+  const [subjectsText, setSubjectsText] = useState('');
 
   useEffect(() => {
     if (isEdit && list.data) {
       const row = list.data.find((item) => item.id === Number(id));
-      setValues(row || DEFAULT_VALUES);
+      if (row) {
+        setValues(row);
+        setSubjectsText(row.subjects?.join(', ') || '');
+      }
     }
   }, [isEdit, id, list.data]);
 
@@ -32,10 +38,17 @@ export default function TeacherFormPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const payload = {
+      ...values,
+      subjects: subjectsText
+        .split(/[,，]/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    };
     if (isEdit) {
-      await update.mutateAsync({ id: Number(id), payload: values });
+      await update.mutateAsync({ id: Number(id), payload });
     } else {
-      await create.mutateAsync(values);
+      await create.mutateAsync(payload);
     }
     navigate('/content/teachers');
   };
@@ -43,72 +56,71 @@ export default function TeacherFormPage() {
   const isSubmitting = create.isPending || update.isPending;
 
   return (
-    <Stack gap={6} style={{ maxWidth: '42rem', marginInline: 'auto' }} padding={0}>
-      <Stack direction="horizontal" gap={3} vAlign="center">
-        <Button
-          label="Back"
-          icon={<ArrowLeft size={16} />}
-          variant="secondary"
-          size="sm"
-          isIconOnly
-          onClick={() => navigate('/content/teachers')}
-        />
-        <Text type="display-2" as="h1">
-          {isEdit ? 'Edit Teacher' : 'Add Teacher'}
-        </Text>
-      </Stack>
-
-      <Card padding={6}>
-        <form onSubmit={handleSubmit}>
-          <Stack gap={4}>
-            <TextInput
-              label="Name"
-              value={values.name || ''}
-              onChange={(value) => handleChange('name', value)}
-              placeholder="Enter name"
-              isRequired
+    <FormPageShell
+      title={isEdit ? '编辑名师' : '新建名师'}
+      onBack={() => navigate('/content/teachers')}
+    >
+      <form onSubmit={handleSubmit}>
+        <Stack gap={4}>
+          <TextInput
+            label="姓名"
+            value={values.name || ''}
+            onChange={(value) => handleChange('name', value)}
+            placeholder="2–20 字"
+            isRequired
+          />
+          <TextInput
+            label="头像 URL"
+            value={values.avatar || ''}
+            onChange={(value) => handleChange('avatar', value)}
+            placeholder="可选"
+          />
+          <TextInput
+            label="职称"
+            value={values.title || ''}
+            onChange={(value) => handleChange('title', value)}
+            placeholder="如：雅思听力 / 口语主讲"
+            isRequired
+          />
+          <TextInput
+            label="授课科目"
+            value={subjectsText}
+            onChange={setSubjectsText}
+            placeholder="逗号分隔，如 IELTS 听力, A-Level Math"
+            isRequired
+          />
+          <Grid columns={2} gap={4}>
+            <NumberInput
+              label="展示排序"
+              value={values.displayOrder ?? null}
+              onChange={(value) => handleChange('displayOrder', value)}
             />
-
-            <TextInput
-              label="Avatar URL"
-              value={values.avatar || ''}
-              onChange={(value) => handleChange('avatar', value)}
-              placeholder="Enter avatar URL"
+          </Grid>
+          <TextArea
+            label="简介"
+            value={values.introduction || ''}
+            onChange={(value) => handleChange('introduction', value)}
+            placeholder="10–500 字"
+            rows={4}
+            isRequired
+          />
+          <Stack direction="horizontal" gap={3} justify="end">
+            <Button
+              type="button"
+              label="取消"
+              variant="secondary"
+              onClick={() => navigate('/content/teachers')}
             />
-
-            <TextInput
-              label="Title"
-              value={values.title || ''}
-              onChange={(value) => handleChange('title', value)}
-              placeholder="Enter title"
+            <Button
+              type="submit"
+              label={isSubmitting ? '保存中…' : '保存'}
+              variant="primary"
+              isDisabled={isSubmitting}
+              isLoading={isSubmitting}
             />
-
-            <TextArea
-              label="Introduction"
-              value={values.introduction || ''}
-              onChange={(value) => handleChange('introduction', value)}
-              placeholder="Enter introduction"
-              rows={4}
-            />
-
-            <Stack direction="horizontal" gap={3} justify="end">
-              <Button
-                type="button"
-                label="Cancel"
-                variant="secondary"
-                onClick={() => navigate('/content/teachers')}
-              />
-              <Button
-                type="submit"
-                label={isSubmitting ? 'Saving...' : 'Save'}
-                variant="primary"
-                isDisabled={isSubmitting}
-                isLoading={isSubmitting}
-              />
-            </Stack>
           </Stack>
-        </form>
-      </Card>
-    </Stack>
+        </Stack>
+      </form>
+    </FormPageShell>
   );
 }

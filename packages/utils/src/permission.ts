@@ -1,5 +1,6 @@
 export function matchPermission(userPermissions: string[], required: string): boolean {
-  if (userPermissions.includes('*')) return true;
+  // 超级权限：`*` 或 `*:*:*`
+  if (userPermissions.includes('*') || userPermissions.includes('*:*:*')) return true;
   if (userPermissions.includes(required)) return true;
 
   const parts = required.split(':');

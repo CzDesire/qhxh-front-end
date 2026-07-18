@@ -1,75 +1,60 @@
 import { useState } from 'react';
-import { Stack, Text, TextInput } from '@qhxh/ui';
+import { Selector, Stack, TextInput } from '@qhxh/ui';
 import { Search } from 'lucide-react';
-import {
-  StudentProgressTable,
-  type StudentProgress,
-} from '../../features/teacher/components/StudentProgressTable';
+import { PageHeader } from '../../features/teacher/components/PageHeader';
+import { StudentProgressTable } from '../../features/teacher/components/StudentProgressTable';
+import { useStudentProgress } from '../../features/teacher/hooks/useStudents';
 
-function exportToCSV(data: StudentProgress[]) {
-  const header = ['姓名', '班级', '完成练习数', '平均分', '最近活跃'];
-  const rows = data.map((row) => [
-    row.name,
-    row.className,
-    String(row.completedExercises),
-    String(row.averageScore),
-    row.lastActiveAt,
-  ]);
-  const csv = [header, ...rows].map((r) => r.join(',')).join('\n');
-  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = '学生进度.csv';
-  link.click();
-}
+const TIME_LABELS = ['近 7 天', '近 30 天', '本学期'] as const;
+const TIME_VALUE: Record<(typeof TIME_LABELS)[number], string> = {
+  '近 7 天': '7d',
+  '近 30 天': '30d',
+  本学期: 'semester',
+};
+const TIME_LABEL: Record<string, (typeof TIME_LABELS)[number]> = {
+  '7d': '近 7 天',
+  '30d': '近 30 天',
+  semester: '本学期',
+};
 
 export default function ProgressPage() {
   const [search, setSearch] = useState('');
-  const [data] = useState<StudentProgress[]>([
-    {
-      id: 1,
-      name: '张三',
-      className: '雅思冲刺班',
-      completedExercises: 42,
-      averageScore: 7.2,
-      lastActiveAt: '2026-07-06 18:30',
-    },
-    {
-      id: 2,
-      name: '李四',
-      className: 'A-Level 数学班',
-      completedExercises: 35,
-      averageScore: 85,
-      lastActiveAt: '2026-07-05 21:00',
-    },
-  ]);
+  const [timeRange, setTimeRange] = useState('30d');
+  const { data, isLoading } = useStudentProgress(timeRange);
 
-  const filtered = data.filter(
-    (row) => row.name.includes(search) || row.className.includes(search),
+  const filtered = (data || []).filter((row) =>
+    row.studentName.toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
     <Stack gap={4} padding={0}>
-      <Text type="display-2" as="h1">
-        学生进度
-      </Text>
-      <TextInput
-        label="搜索学生或班级"
-        isLabelHidden
-        placeholder="搜索学生或班级"
-        value={search}
-        onChange={setSearch}
-        startIcon={<Search size={16} />}
-        style={{ maxWidth: 384 }}
+      <PageHeader
+        title="学生进度"
+        description="名下学员练习概况，定位需关注学员"
       />
-      <StudentProgressTable
-        data={filtered}
-        onView={(row) => {
-          // eslint-disable-next-line no-console
-          console.log('view student', row);
-        }}
-        onExport={() => exportToCSV(filtered)}
-      />
+
+      <Stack direction="horizontal" gap={3} vAlign="center" wrap="wrap">
+        <TextInput
+          label="搜索"
+          isLabelHidden
+          placeholder="搜索学员姓名"
+          value={search}
+          onChange={setSearch}
+          startIcon={<Search size={16} />}
+          style={{ maxWidth: 320 }}
+        />
+        <Selector
+          label="时间范围"
+          isLabelHidden
+          options={[...TIME_LABELS]}
+          value={TIME_LABEL[timeRange] || '近 30 天'}
+          onChange={(label) =>
+            setTimeRange(TIME_VALUE[label as keyof typeof TIME_VALUE] || '30d')
+          }
+        />
+      </Stack>
+
+      <StudentProgressTable data={filtered} loading={isLoading} />
     </Stack>
   );
 }

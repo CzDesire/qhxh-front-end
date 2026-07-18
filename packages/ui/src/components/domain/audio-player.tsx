@@ -1,89 +1,167 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 import { Howl } from 'howler';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { Play, Pause } from 'lucide-react';
+import { Play, Pause, Volume2 } from 'lucide-react';
+
+const RATES = [0.5, 0.75, 1, 1.25, 1.5] as const;
 
 interface AudioPlayerProps {
   src: string;
+  fallbackSrc?: string;
+  initialSeek?: number;
+  onProgress?: (seconds: number) => void;
   style?: React.CSSProperties;
 }
 
-export function AudioPlayer({ src, style }: AudioPlayerProps) {
+function formatTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export function AudioPlayer({ src, fallbackSrc, initialSeek = 0, onProgress, style }: AudioPlayerProps) {
   const howlRef = useRef<Howl | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [rateIndex, setRateIndex] = useState(2);
+  const trackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    howlRef.current = new Howl({
-      src: [src],
+    const sources = fallbackSrc ? [src, fallbackSrc] : [src];
+    const howl = new Howl({
+      src: sources,
       html5: true,
+      onload: () => {
+        setDuration(howl.duration() || 0);
+        if (initialSeek > 0) {
+          howl.seek(initialSeek);
+        }
+      },
       onend: () => setPlaying(false),
     });
+    howlRef.current = howl;
+    howl.rate(RATES[rateIndex]);
+
     return () => {
-      howlRef.current?.unload();
+      howl.unload();
+      howlRef.current = null;
     };
-  }, [src]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recreate only when source changes
+  }, [src, fallbackSrc]);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      if (howlRef.current) {
-        const seek = howlRef.current.seek() || 0;
-        const duration = howlRef.current.duration() || 1;
-        setProgress((seek / duration) * 100);
-      }
-    }, 500);
-    return () => clearInterval(id);
-  }, []);
+    howlRef.current?.rate(RATES[rateIndex]);
+  }, [rateIndex]);
 
-  const toggle = () => {
-    if (!howlRef.current) return;
-    if (playing) howlRef.current.pause();
-    else howlRef.current.play();
-    setPlaying(!playing);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const howl = howlRef.current;
+      if (!howl) return;
+      const seek = (howl.seek() as number) || 0;
+      const dur = howl.duration() || 1;
+      setProgress((seek / dur) * 100);
+      setDuration(dur);
+      onProgress?.(seek);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [onProgress]);
+
+  const toggle = useCallback(() => {
+    const howl = howlRef.current;
+    if (!howl) return;
+    if (playing) {
+      howl.pause();
+      setPlaying(false);
+    } else {
+      howl.play();
+      setPlaying(true);
+    }
+  }, [playing]);
+
+  const handleSeek = (event: React.MouseEvent<HTMLDivElement>) => {
+    const howl = howlRef.current;
+    const track = trackRef.current;
+    if (!howl || !track) return;
+    const rect = track.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    const dur = howl.duration() || 0;
+    howl.seek(ratio * dur);
+    setProgress(ratio * 100);
   };
+
+  const cycleRate = () => {
+    setRateIndex((prev) => (prev + 1) % RATES.length);
+  };
+
+  const currentSeconds = duration > 0 ? (progress / 100) * duration : 0;
 
   return (
     <Card padding={3} style={style}>
-      <Stack direction="horizontal" gap={3} vAlign="center">
-        <Button
-          variant="secondary"
-          size="md"
-          isIconOnly
-          label={playing ? '暂停' : '播放'}
-          onClick={toggle}
-          icon={
-            playing ? (
-              <Pause style={{ width: 16, height: 16 }} />
-            ) : (
-              <Play style={{ width: 16, height: 16 }} />
-            )
-          }
-        />
-        <div
-          style={{
-            flex: 1,
-            height: 8,
-            overflow: 'hidden',
-            borderRadius: '9999px',
-            backgroundColor: 'var(--color-gray-200)',
-          }}
-        >
-          <div
-            style={{
-              height: '100%',
-              borderRadius: '9999px',
-              backgroundColor: 'var(--color-text-primary)',
-              transition: 'width 200ms cubic-bezier(0.175, 0.885, 0.32, 1.1)',
-              width: `${progress}%`,
-            }}
+      <Stack gap={3}>
+        <Stack direction="horizontal" gap={3} vAlign="center">
+          <Button
+            variant="secondary"
+            size="md"
+            isIconOnly
+            label={playing ? '暂停' : '播放'}
+            onClick={toggle}
+            icon={
+              playing ? (
+                <Pause style={{ width: 16, height: 16 }} />
+              ) : (
+                <Play style={{ width: 16, height: 16 }} />
+              )
+            }
           />
-        </div>
-        <Text type="supporting" style={{ width: 40, textAlign: 'end' }}>
-          {Math.round(progress)}%
-        </Text>
+          <div
+            ref={trackRef}
+            role="slider"
+            aria-label="播放进度"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress)}
+            tabIndex={0}
+            onClick={handleSeek}
+            style={{
+              flex: 1,
+              height: 8,
+              overflow: 'hidden',
+              borderRadius: '9999px',
+              backgroundColor: 'var(--color-gray-200)',
+              cursor: 'pointer',
+            }}
+          >
+            <div
+              style={{
+                height: '100%',
+                borderRadius: '9999px',
+                backgroundColor: 'var(--color-text-primary)',
+                transition: 'width 200ms cubic-bezier(0.175, 0.885, 0.32, 1.1)',
+                width: `${progress}%`,
+              }}
+            />
+          </div>
+          <Text type="supporting" style={{ minWidth: 88, textAlign: 'end', fontVariantNumeric: 'tabular-nums' }}>
+            {formatTime(currentSeconds)} / {formatTime(duration)}
+          </Text>
+        </Stack>
+        <Stack direction="horizontal" gap={2} vAlign="center" hAlign="between">
+          <Stack direction="horizontal" gap={2} vAlign="center">
+            <Volume2 size={14} color="var(--color-text-secondary)" />
+            <Text type="supporting">音频播放</Text>
+          </Stack>
+          <Button
+            variant="ghost"
+            size="sm"
+            label={`${RATES[rateIndex]}x`}
+            onClick={cycleRate}
+          />
+        </Stack>
       </Stack>
     </Card>
   );

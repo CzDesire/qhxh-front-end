@@ -1,10 +1,18 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Stack, Text, TextInput } from '@qhxh/ui';
-import { Plus, Search } from 'lucide-react';
+import { Badge, Stack, TextInput } from '@qhxh/ui';
+import { Search } from 'lucide-react';
 import type { MaterialDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
+import { PageHeader } from '../../features/content/components/PageHeader';
+
+function formatSize(bytes: number) {
+  if (!bytes) return '-';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
 
 export default function MaterialListPage() {
   const navigate = useNavigate();
@@ -17,21 +25,16 @@ export default function MaterialListPage() {
 
   return (
     <Stack gap={4} padding={0}>
-      <Stack direction="horizontal" gap={4} vAlign="center" justify="between">
-        <Text type="display-2" as="h1">
-          Material Management
-        </Text>
-        <Button
-          label="Add"
-          icon={<Plus size={16} />}
-          onClick={() => navigate('/content/materials/new')}
-        />
-      </Stack>
+      <PageHeader
+        title="教辅资料管理"
+        description="PDF / 音视频 / 图片资料"
+        onCreate={() => navigate('/content/materials/new')}
+      />
 
       <TextInput
-        label="Search by title"
+        label="按标题搜索"
         isLabelHidden
-        placeholder="Search by title"
+        placeholder="按标题搜索"
         value={search}
         onChange={setSearch}
         startIcon={<Search size={16} />}
@@ -44,15 +47,21 @@ export default function MaterialListPage() {
         onEdit={(row) => navigate(`/content/materials/${row.id}/edit`)}
         onDelete={(id) => remove.mutateAsync(id)}
         columns={[
-          { key: 'id', header: 'ID', render: (row) => row.id },
-          { key: 'title', header: 'Title', render: (row) => row.title },
-          { key: 'type', header: 'Type', render: (row) => row.fileType },
+          { key: 'title', header: '标题', render: (row) => row.title },
+          { key: 'type', header: '类型', render: (row) => row.fileType },
+          { key: 'subject', header: '科目', render: (row) => row.subject || '-' },
+          { key: 'size', header: '大小', render: (row) => formatSize(row.size) },
+          { key: 'downloads', header: '下载次数', render: (row) => row.downloadCount },
           {
-            key: 'size',
-            header: 'Size',
-            render: (row) => `${(row.size / 1024 / 1024).toFixed(2)} MB`,
+            key: 'status',
+            header: '状态',
+            render: (row) => (
+              <Badge
+                label={row.status === false ? '下线' : '上线'}
+                variant={row.status === false ? 'neutral' : 'success'}
+              />
+            ),
           },
-          { key: 'downloads', header: 'Downloads', render: (row) => row.downloadCount },
         ]}
       />
     </Stack>

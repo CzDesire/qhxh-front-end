@@ -1,11 +1,12 @@
 import { Suspense, lazy, useMemo } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
-import { ProtectedRoute } from '@qhxh/auth';
+import { ProtectedRoute, RoleRoute } from '@qhxh/auth';
 import { Thinking } from '@qhxh/ui';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { TeacherLayout } from '../layouts/TeacherLayout';
 
 const LoginPage = lazy(() => import('../pages/LoginPage'));
+const ForbiddenPage = lazy(() => import('../pages/ForbiddenPage'));
 const DashboardPage = lazy(() => import('../pages/DashboardPage'));
 const ClassroomPage = lazy(() => import('../pages/classroom/ClassroomPage'));
 const GradingListPage = lazy(() => import('../pages/grading/GradingListPage'));
@@ -13,8 +14,15 @@ const GradingDetailPage = lazy(() => import('../pages/grading/GradingDetailPage'
 const SchedulePage = lazy(() => import('../pages/schedule/SchedulePage'));
 const HomeworkListPage = lazy(() => import('../pages/homework/HomeworkListPage'));
 const HomeworkFormPage = lazy(() => import('../pages/homework/HomeworkFormPage'));
+const HomeworkSubmissionsPage = lazy(
+  () => import('../pages/homework/HomeworkSubmissionsPage'),
+);
 const ProgressPage = lazy(() => import('../pages/progress/ProgressPage'));
 const NotesPage = lazy(() => import('../pages/notes/NotesPage'));
+
+function SuspensePage({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<Thinking variant="page" />}>{children}</Suspense>;
+}
 
 export function AppRouter() {
   const router = useMemo(
@@ -24,97 +32,118 @@ export function AppRouter() {
           path: '/login',
           element: (
             <AuthLayout>
-              <Suspense fallback={<Thinking variant="page" />}>
+              <SuspensePage>
                 <LoginPage />
-              </Suspense>
+              </SuspensePage>
             </AuthLayout>
+          ),
+        },
+        {
+          path: '/403',
+          element: (
+            <SuspensePage>
+              <ForbiddenPage />
+            </SuspensePage>
           ),
         },
         {
           element: <ProtectedRoute />,
           children: [
             {
-              element: <TeacherLayout />,
+              element: <RoleRoute roles={['teacher']} />,
               children: [
                 {
-                  path: '/',
-                  element: (
-                    <Suspense fallback={<Thinking variant="page" />}>
-                      <DashboardPage />
-                    </Suspense>
-                  ),
-                },
-                {
-                  path: '/classroom',
-                  element: (
-                    <Suspense fallback={<Thinking variant="page" />}>
-                      <ClassroomPage />
-                    </Suspense>
-                  ),
-                },
-                {
-                  path: '/grading',
-                  element: (
-                    <Suspense fallback={<Thinking variant="page" />}>
-                      <GradingListPage />
-                    </Suspense>
-                  ),
-                },
-                {
-                  path: '/grading/:id',
-                  element: (
-                    <Suspense fallback={<Thinking variant="page" />}>
-                      <GradingDetailPage />
-                    </Suspense>
-                  ),
-                },
-                {
-                  path: '/schedule',
-                  element: (
-                    <Suspense fallback={<Thinking variant="page" />}>
-                      <SchedulePage />
-                    </Suspense>
-                  ),
-                },
-                {
-                  path: '/homework',
-                  element: (
-                    <Suspense fallback={<Thinking variant="page" />}>
-                      <HomeworkListPage />
-                    </Suspense>
-                  ),
-                },
-                {
-                  path: '/homework/new',
-                  element: (
-                    <Suspense fallback={<Thinking variant="page" />}>
-                      <HomeworkFormPage />
-                    </Suspense>
-                  ),
-                },
-                {
-                  path: '/homework/:id/edit',
-                  element: (
-                    <Suspense fallback={<Thinking variant="page" />}>
-                      <HomeworkFormPage />
-                    </Suspense>
-                  ),
-                },
-                {
-                  path: '/progress',
-                  element: (
-                    <Suspense fallback={<Thinking variant="page" />}>
-                      <ProgressPage />
-                    </Suspense>
-                  ),
-                },
-                {
-                  path: '/notes',
-                  element: (
-                    <Suspense fallback={<Thinking variant="page" />}>
-                      <NotesPage />
-                    </Suspense>
-                  ),
+                  element: <TeacherLayout />,
+                  children: [
+                    {
+                      path: '/',
+                      element: (
+                        <SuspensePage>
+                          <DashboardPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/schedule',
+                      element: (
+                        <SuspensePage>
+                          <SchedulePage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/homework',
+                      element: (
+                        <SuspensePage>
+                          <HomeworkListPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/homework/new',
+                      element: (
+                        <SuspensePage>
+                          <HomeworkFormPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/homework/:id/edit',
+                      element: (
+                        <SuspensePage>
+                          <HomeworkFormPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/homework/:id/submissions',
+                      element: (
+                        <SuspensePage>
+                          <HomeworkSubmissionsPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/grading',
+                      element: (
+                        <SuspensePage>
+                          <GradingListPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/grading/:id',
+                      element: (
+                        <SuspensePage>
+                          <GradingDetailPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/progress',
+                      element: (
+                        <SuspensePage>
+                          <ProgressPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/classroom',
+                      element: (
+                        <SuspensePage>
+                          <ClassroomPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/notes',
+                      element: (
+                        <SuspensePage>
+                          <NotesPage />
+                        </SuspensePage>
+                      ),
+                    },
+                  ],
                 },
               ],
             },

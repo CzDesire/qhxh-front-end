@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Stack, Text, TextInput } from '@qhxh/ui';
-import { Plus, Search } from 'lucide-react';
+import { Stack, TextInput } from '@qhxh/ui';
+import { Search } from 'lucide-react';
 import type { TeacherDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
+import { PageHeader } from '../../features/content/components/PageHeader';
 
 export default function TeacherListPage() {
   const navigate = useNavigate();
@@ -17,21 +18,16 @@ export default function TeacherListPage() {
 
   return (
     <Stack gap={4} padding={0}>
-      <Stack direction="horizontal" gap={4} vAlign="center" justify="between">
-        <Text type="display-2" as="h1">
-          Teacher Management
-        </Text>
-        <Button
-          label="Add"
-          icon={<Plus size={16} />}
-          onClick={() => navigate('/content/teachers/new')}
-        />
-      </Stack>
+      <PageHeader
+        title="名师团队管理"
+        description="首页名师区展示内容"
+        onCreate={() => navigate('/content/teachers/new')}
+      />
 
       <TextInput
-        label="Search by name"
+        label="按姓名搜索"
         isLabelHidden
-        placeholder="Search by name"
+        placeholder="按姓名搜索"
         value={search}
         onChange={setSearch}
         startIcon={<Search size={16} />}
@@ -44,36 +40,40 @@ export default function TeacherListPage() {
         onEdit={(row) => navigate(`/content/teachers/${row.id}/edit`)}
         onDelete={(id) => remove.mutateAsync(id)}
         columns={[
-          { key: 'id', header: 'ID', render: (row) => row.id },
-          { key: 'name', header: 'Name', render: (row) => row.name },
           {
             key: 'avatar',
-            header: 'Avatar',
+            header: '头像',
             render: (row) =>
               row.avatar ? (
                 <img
                   src={row.avatar}
                   alt=""
-                  style={{
-                    height: 40,
-                    width: 40,
-                    borderRadius: '50%',
-                    objectFit: 'cover',
-                  }}
+                  style={{ height: 40, width: 40, borderRadius: '50%', objectFit: 'cover' }}
                 />
               ) : (
                 '-'
               ),
           },
-          { key: 'title', header: 'Title', render: (row) => row.title || '-' },
+          { key: 'name', header: '姓名', render: (row) => row.name },
+          { key: 'title', header: '职称', render: (row) => row.title || '-' },
+          {
+            key: 'subjects',
+            header: '科目',
+            render: (row) => row.subjects?.join('、') || '-',
+          },
+          {
+            key: 'order',
+            header: '排序',
+            render: (row) => row.displayOrder ?? '-',
+          },
           {
             key: 'intro',
-            header: 'Introduction',
+            header: '简介',
             render: (row) => (
               <span
                 style={{
                   display: 'inline-block',
-                  maxWidth: 320,
+                  maxWidth: 240,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',

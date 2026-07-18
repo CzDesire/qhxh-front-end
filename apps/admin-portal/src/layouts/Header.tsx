@@ -10,10 +10,12 @@ export function Header() {
   return (
     <TopNav
       label="Admin header"
-      heading={<TopNavHeading heading="管理后台" headingHref="/" as={RouterLink} />}
+      heading={
+        <TopNavHeading heading="启汇曦和 · 管理后台" headingHref="/" as={RouterLink} />
+      }
       endContent={
         <Button
-          label="Sign Out"
+          label="退出"
           variant="ghost"
           size="sm"
           icon={<LogOut size={16} />}

@@ -6,9 +6,18 @@ type ThinkingVariant = 'page' | 'button' | 'inline';
 interface ThinkingProps {
   variant?: ThinkingVariant;
   style?: React.CSSProperties;
+  /**
+   * 展示文案。默认「Thinking · 深度思考中」仅适合 AI 流式场景；
+   * 路由懒加载 / 列表请求请传「加载中…」，避免用户误以为模型在推理。
+   */
+  label?: string;
 }
 
-export function Thinking({ variant = 'inline', style }: ThinkingProps) {
+export function Thinking({
+  variant = 'inline',
+  style,
+  label = 'Thinking · 深度思考中',
+}: ThinkingProps) {
   const isPage = variant === 'page';
 
   return (
@@ -57,7 +66,7 @@ export function Thinking({ variant = 'inline', style }: ThinkingProps) {
         />
       </span>
       <Text type={isPage ? 'large' : 'label'} color="secondary">
-        Thinking · 深度思考中
+        {label}
       </Text>
     </Stack>
   );

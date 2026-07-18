@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, CheckboxInput, Grid, NumberInput, Stack, Text, TextInput } from '@qhxh/ui';
-import { ArrowLeft } from 'lucide-react';
+import { Button, CheckboxInput, Grid, NumberInput, Stack, TextInput } from '@qhxh/ui';
 import type { CarouselDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
+import { FormPageShell } from '../../features/content/components/FormPageShell';
 
 const DEFAULT_VALUES: Partial<CarouselDto> = {
   title: '',
+  subtitle: '',
   imageUrl: '',
   linkUrl: '',
+  buttonText: '',
   sortOrder: 0,
   isEnabled: true,
 };
@@ -44,84 +46,82 @@ export default function CarouselFormPage() {
   const isSubmitting = create.isPending || update.isPending;
 
   return (
-    <Stack gap={6} style={{ maxWidth: '42rem', marginInline: 'auto' }} padding={0}>
-      <Stack direction="horizontal" gap={3} vAlign="center">
-        <Button
-          label="Back"
-          icon={<ArrowLeft size={16} />}
-          variant="secondary"
-          size="sm"
-          isIconOnly
-          onClick={() => navigate('/content/carousel')}
-        />
-        <Text type="display-2" as="h1">
-          {isEdit ? 'Edit Carousel' : 'Add Carousel'}
-        </Text>
-      </Stack>
-
-      <Card padding={6}>
-        <form onSubmit={handleSubmit}>
-          <Stack gap={4}>
+    <FormPageShell
+      title={isEdit ? '编辑轮播图' : '新建轮播图'}
+      onBack={() => navigate('/content/carousel')}
+    >
+      <form onSubmit={handleSubmit}>
+        <Stack gap={4}>
+          <TextInput
+            label="标题"
+            value={values.title || ''}
+            onChange={(value) => handleChange('title', value)}
+            placeholder="1–50 字主标题"
+            isRequired
+          />
+          <TextInput
+            label="副标题"
+            value={values.subtitle || ''}
+            onChange={(value) => handleChange('subtitle', value)}
+            placeholder="可选，≤100 字"
+          />
+          <TextInput
+            label="图片 URL"
+            value={values.imageUrl || ''}
+            onChange={(value) => handleChange('imageUrl', value)}
+            placeholder="建议 16:9 Hero 图"
+            isRequired
+          />
+          <Grid columns={2} gap={4}>
             <TextInput
-              label="Title"
-              value={values.title || ''}
-              onChange={(value) => handleChange('title', value)}
-              placeholder="Enter title"
-              isRequired
-            />
-
-            <TextInput
-              label="Image URL"
-              value={values.imageUrl || ''}
-              onChange={(value) => handleChange('imageUrl', value)}
-              placeholder="Enter image URL"
-            />
-
-            <TextInput
-              label="Link URL"
+              label="跳转链接"
               value={values.linkUrl || ''}
               onChange={(value) => handleChange('linkUrl', value)}
-              placeholder="Enter link URL"
+              placeholder="/ielts 或完整 URL"
             />
-
-            <Grid columns={2} gap={4}>
-              <NumberInput
-                label="Sort Order"
-                value={values.sortOrder ?? null}
-                onChange={(value) => handleChange('sortOrder', value)}
-              />
-              <Stack
-                direction="horizontal"
-                gap={2}
-                vAlign="end"
-                style={{ paddingBottom: 'var(--spacing-2)' }}
-              >
-                <CheckboxInput
-                  label="Enabled"
-                  value={values.isEnabled ?? true}
-                  onChange={(value) => handleChange('isEnabled', value)}
-                />
-              </Stack>
-            </Grid>
-
-            <Stack direction="horizontal" gap={3} justify="end">
-              <Button
-                type="button"
-                label="Cancel"
-                variant="secondary"
-                onClick={() => navigate('/content/carousel')}
-              />
-              <Button
-                type="submit"
-                label={isSubmitting ? 'Saving...' : 'Save'}
-                variant="primary"
-                isDisabled={isSubmitting}
-                isLoading={isSubmitting}
+            <TextInput
+              label="按钮文案"
+              value={values.buttonText || ''}
+              onChange={(value) => handleChange('buttonText', value)}
+              placeholder="如：开始练习"
+            />
+          </Grid>
+          <Grid columns={2} gap={4}>
+            <NumberInput
+              label="排序"
+              value={values.sortOrder ?? null}
+              onChange={(value) => handleChange('sortOrder', value)}
+            />
+            <Stack
+              direction="horizontal"
+              gap={2}
+              vAlign="end"
+              style={{ paddingBottom: 'var(--spacing-2)' }}
+            >
+              <CheckboxInput
+                label="启用"
+                value={values.isEnabled ?? true}
+                onChange={(value) => handleChange('isEnabled', value)}
               />
             </Stack>
+          </Grid>
+          <Stack direction="horizontal" gap={3} justify="end">
+            <Button
+              type="button"
+              label="取消"
+              variant="secondary"
+              onClick={() => navigate('/content/carousel')}
+            />
+            <Button
+              type="submit"
+              label={isSubmitting ? '保存中…' : '保存'}
+              variant="primary"
+              isDisabled={isSubmitting}
+              isLoading={isSubmitting}
+            />
           </Stack>
-        </form>
-      </Card>
-    </Stack>
+        </Stack>
+      </form>
+    </FormPageShell>
   );
 }

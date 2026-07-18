@@ -3,6 +3,8 @@ export interface WordBookDto {
   name: string;
   wordCount: number;
   coverUrl?: string;
+  category?: string;
+  description?: string;
 }
 
 export interface WordDto {

@@ -1,12 +1,28 @@
 import axios from 'axios';
 import { appConfig } from '@qhxh/config';
 import type { ApiResponse, UserDto } from '@qhxh/types';
+import { useAuthStore } from '../stores/authStore';
 
 const http = axios.create({
   baseURL: appConfig.apiBaseUrl,
   timeout: 30_000,
   headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
 });
+
+// 注入 Bearer accessToken（与 @qhxh/api 请求拦截器行为一致）
+http.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().getToken();
+  if (token) {
+    config.headers.set('Authorization', `Bearer ${token}`);
+  }
+  return config;
+});
+
+/** demo 开关：默认 true；VITE_USE_DEMO_AUTH=false 时走真实后端 */
+function isDemoAuthEnabled(): boolean {
+  return appConfig.useDemoAuth !== false;
+}
 
 export interface CaptchaResponse {
   uuid: string;
@@ -50,6 +66,7 @@ const DEMO_TOKEN =
   'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.' +
   'eyJ1c2VySWQiOjEsInVzZXJuYW1lIjoiZGVtbyIsImV4cCI6OTk5OTk5OTk5OX0.';
 
+/** Mutable so profile settings can update demo session without a real backend */
 const DEMO_USER: UserDto = {
   userId: 1,
   userName: 'demo',
@@ -60,6 +77,30 @@ const DEMO_USER: UserDto = {
   roles: ['user', 'teacher', 'admin'],
   permissions: ['*:*:*'],
 };
+
+let demoPassword = DEMO_PASSWORD;
+
+export function isDemoSessionActive() {
+  return isDemoSession();
+}
+
+export function updateDemoUser(patch: Partial<UserDto>): UserDto {
+  Object.assign(DEMO_USER, patch);
+  return { ...DEMO_USER };
+}
+
+export function changeDemoPassword(oldPassword: string, newPassword: string): void {
+  if (oldPassword !== demoPassword) {
+    throw new Error('当前密码不正确');
+  }
+  if (newPassword.length < 8) {
+    throw new Error('新密码至少 8 位');
+  }
+  if (newPassword === oldPassword) {
+    throw new Error('新密码不能与当前密码相同');
+  }
+  demoPassword = newPassword;
+}
 
 const DEMO_MENUS: MenuItem[] = [];
 
@@ -80,33 +121,39 @@ function isDemoSession(): boolean {
 
 export const authService = {
   getCaptcha: () => {
-    // TODO: 临时演示模式，返回占位验证码。正式上线前删除
-    return Promise.resolve<CaptchaResponse>({
-      uuid: 'demo-uuid',
-      img: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
-    });
-    // return http.get<ApiResponse<CaptchaResponse>>('/captchaImage').then((res) => res.data.data);
+    if (isDemoAuthEnabled()) {
+      // 演示模式：返回占位验证码（不请求后端）
+      return Promise.resolve<CaptchaResponse>({
+        uuid: 'demo-uuid',
+        img: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
+      });
+    }
+    return http.get<ApiResponse<CaptchaResponse>>('/captchaImage').then((res) => res.data.data);
   },
 
   login: (payload: LoginPayload) => {
-    if (payload.username === DEMO_USERNAME && payload.password === DEMO_PASSWORD) {
+    if (
+      isDemoAuthEnabled() &&
+      payload.username === DEMO_USERNAME &&
+      payload.password === demoPassword
+    ) {
       return Promise.resolve<LoginResponse>({ accessToken: DEMO_TOKEN, expiresIn: 9999999999 });
     }
     return http.post<ApiResponse<LoginResponse>>('/login', payload).then((res) => res.data.data);
   },
 
   getInfo: () => {
-    if (isDemoSession()) return Promise.resolve<UserDto>(DEMO_USER);
+    if (isDemoAuthEnabled() && isDemoSession()) return Promise.resolve<UserDto>(DEMO_USER);
     return http.get<ApiResponse<UserDto>>('/getInfo').then((res) => res.data.data);
   },
 
   getRouters: () => {
-    if (isDemoSession()) return Promise.resolve<MenuItem[]>(DEMO_MENUS);
+    if (isDemoAuthEnabled() && isDemoSession()) return Promise.resolve<MenuItem[]>(DEMO_MENUS);
     return http.get<ApiResponse<MenuItem[]>>('/getRouters').then((res) => res.data.data);
   },
 
   refreshToken: () => {
-    if (isDemoSession())
+    if (isDemoAuthEnabled() && isDemoSession())
       return Promise.resolve<{ accessToken: string }>({ accessToken: DEMO_TOKEN });
     return http
       .post<ApiResponse<{ accessToken: string }>>('/auth/refresh', undefined, {
@@ -116,7 +163,7 @@ export const authService = {
   },
 
   logout: () => {
-    if (isDemoSession())
+    if (isDemoAuthEnabled() && isDemoSession())
       return Promise.resolve<ApiResponse<void>>({ code: 200, msg: 'success', data: undefined });
     return http.post<ApiResponse<void>>('/logout');
   },

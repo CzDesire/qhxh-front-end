@@ -1,0 +1,675 @@
+/* A-Level 模块 — 对齐 Geist 设计系统 */
+
+.alevel-page {
+  --alevel-bg: #ffffff;
+  --alevel-text: #171717;
+  --alevel-text-secondary: #4d4d4d;
+  --alevel-text-tertiary: #8f8f8f;
+  --alevel-border: #eaeaea;
+  --alevel-surface: #fafafa;
+  --alevel-blue: #006bff;
+  --alevel-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  padding: var(--spacing-4);
+  box-sizing: border-box;
+}
+
+.alevel-page-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.alevel-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--alevel-blue);
+}
+
+.alevel-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.alevel-hero h1 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--alevel-text);
+}
+
+.alevel-hero-desc {
+  margin: 6px 0 0;
+  color: var(--alevel-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 520px;
+}
+
+.alevel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 550;
+  border: 1px solid var(--alevel-border);
+  background: var(--alevel-surface);
+  color: var(--alevel-text-secondary);
+}
+
+.alevel-badge.paid {
+  background: #ecfdec;
+  border-color: #b9f5bc;
+  color: #107d32;
+}
+
+.alevel-badge.free {
+  background: #f2f2f2;
+  color: #4d4d4d;
+}
+
+/* 科目网格 */
+.alevel-subject-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.alevel-subject-card {
+  appearance: none;
+  border: 1px solid var(--alevel-border);
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 148px;
+  transition:
+    background-color 0.15s var(--alevel-ease),
+    border-color 0.15s var(--alevel-ease),
+    transform 0.15s var(--alevel-ease);
+}
+
+.alevel-subject-card:hover {
+  background: #f2f2f2;
+  border-color: #e6e6e6;
+  transform: translateY(-1px);
+}
+
+.alevel-subject-card:focus-visible {
+  outline: 2px solid var(--alevel-blue);
+  outline-offset: 2px;
+}
+
+.alevel-subject-card .cover {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.alevel-subject-card .name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alevel-text);
+}
+
+.alevel-subject-card .meta {
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--alevel-text-tertiary);
+  line-height: 1.45;
+}
+
+/* 功能入口 */
+.alevel-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.alevel-feature-card {
+  appearance: none;
+  border: 1px solid var(--alevel-border);
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px 16px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 128px;
+  position: relative;
+  transition:
+    background-color 0.15s var(--alevel-ease),
+    border-color 0.15s var(--alevel-ease);
+}
+
+.alevel-feature-card:hover:not(:disabled) {
+  background: #fafafa;
+  border-color: #e0e0e0;
+}
+
+.alevel-feature-card:disabled,
+.alevel-feature-card.locked {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.alevel-feature-card .icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f2f2f2;
+  color: var(--alevel-text);
+}
+
+.alevel-feature-card .title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--alevel-text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.alevel-feature-card .desc {
+  font-size: 13px;
+  color: var(--alevel-text-tertiary);
+  line-height: 1.45;
+}
+
+/* 最近动态 */
+.alevel-activity-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--alevel-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.alevel-activity-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: none;
+  border-bottom: 1px solid var(--alevel-border);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  transition: background-color 0.15s var(--alevel-ease);
+}
+
+.alevel-activity-item:last-child {
+  border-bottom: none;
+}
+
+.alevel-activity-item:hover {
+  background: #fafafa;
+}
+
+.alevel-activity-item .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--alevel-blue);
+}
+
+.alevel-activity-item .body {
+  flex: 1;
+  min-width: 0;
+}
+
+.alevel-activity-item .title {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--alevel-text);
+}
+
+.alevel-activity-item .sub {
+  font-size: 12px;
+  color: var(--alevel-text-tertiary);
+  margin-top: 2px;
+}
+
+.alevel-activity-item .time {
+  font-size: 12px;
+  color: var(--alevel-text-tertiary);
+  white-space: nowrap;
+}
+
+/* 付费引导 */
+.alevel-unlock-card {
+  border: 1px dashed #c9c9c9;
+  border-radius: 14px;
+  padding: 20px 18px;
+  background: linear-gradient(180deg, #fafafa 0%, #fff 100%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.alevel-unlock-card .title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alevel-text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.alevel-unlock-card .desc {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--alevel-text-secondary);
+  max-width: 480px;
+  line-height: 1.5;
+}
+
+/* 筛选与列表 */
+.alevel-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--alevel-border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.alevel-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.alevel-chip {
+  appearance: none;
+  border: 1px solid var(--alevel-border);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--alevel-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.15s var(--alevel-ease),
+    color 0.15s var(--alevel-ease),
+    border-color 0.15s var(--alevel-ease);
+}
+
+.alevel-chip:hover {
+  background: #f2f2f2;
+  color: var(--alevel-text);
+}
+
+.alevel-chip.active {
+  background: #171717;
+  border-color: #171717;
+  color: #fff;
+}
+
+.alevel-search {
+  margin-left: auto;
+  min-width: 200px;
+  flex: 1;
+  max-width: 280px;
+}
+
+.alevel-search input {
+  width: 100%;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--alevel-border);
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  background: #fafafa;
+  color: var(--alevel-text);
+}
+
+.alevel-search input:focus {
+  outline: 2px solid rgba(0, 107, 255, 0.35);
+  border-color: var(--alevel-blue);
+  background: #fff;
+}
+
+.alevel-paper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.alevel-paper-card {
+  border: 1px solid var(--alevel-border);
+  border-radius: 12px;
+  background: #fff;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  transition: border-color 0.15s var(--alevel-ease), box-shadow 0.15s var(--alevel-ease);
+}
+
+.alevel-paper-card:hover {
+  border-color: #e0e0e0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.alevel-paper-card .cover {
+  width: 72px;
+  height: 88px;
+  border-radius: 8px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 8px;
+  box-sizing: border-box;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.alevel-paper-card .title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--alevel-text);
+  line-height: 1.35;
+}
+
+.alevel-paper-card .meta {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--alevel-text-tertiary);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.alevel-paper-card .tags {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.alevel-tag {
+  font-size: 11px;
+  font-weight: 550;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f0f7ff;
+  color: #0059ec;
+}
+
+.alevel-tag.muted {
+  background: #f2f2f2;
+  color: #4d4d4d;
+}
+
+.alevel-tag.success {
+  background: #ecfdec;
+  color: #107d32;
+}
+
+.alevel-paper-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 112px;
+}
+
+/* 练习页 */
+.alevel-practice-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.alevel-q-nav {
+  position: sticky;
+  top: 80px;
+  border: 1px solid var(--alevel-border);
+  border-radius: 12px;
+  background: #fff;
+  padding: 12px;
+}
+
+.alevel-q-nav-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--alevel-text-tertiary);
+  margin-bottom: 10px;
+}
+
+.alevel-q-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.alevel-q-btn {
+  appearance: none;
+  border: 1px solid var(--alevel-border);
+  background: #fff;
+  border-radius: 8px;
+  height: 36px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  color: var(--alevel-text-secondary);
+}
+
+.alevel-q-btn.answered {
+  background: #ecfdec;
+  border-color: #b9f5bc;
+  color: #107d32;
+}
+
+.alevel-q-btn.current {
+  background: #171717;
+  border-color: #171717;
+  color: #fff;
+}
+
+.alevel-q-btn.flagged {
+  box-shadow: inset 0 0 0 1px #ffae00;
+}
+
+/* 拍照上传 */
+.alevel-upload-zone {
+  border: 1.5px dashed #c9c9c9;
+  border-radius: 14px;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  background: #fafafa;
+  cursor: pointer;
+  transition:
+    border-color 0.15s var(--alevel-ease),
+    background-color 0.15s var(--alevel-ease);
+}
+
+.alevel-upload-zone:hover,
+.alevel-upload-zone.dragover {
+  border-color: #8f8f8f;
+  background: #f2f2f2;
+}
+
+.alevel-upload-zone .hint {
+  font-size: 13px;
+  color: var(--alevel-text-tertiary);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.alevel-preview {
+  border: 1px solid var(--alevel-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.alevel-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+/* 知识点树 */
+.alevel-kp-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.alevel-kp-tree,
+.alevel-kp-detail {
+  border: 1px solid var(--alevel-border);
+  border-radius: 12px;
+  background: #fff;
+  padding: 14px;
+  min-height: 360px;
+}
+
+.alevel-kp-node {
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  border: none;
+  background: transparent;
+  font: inherit;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--alevel-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.alevel-kp-node:hover {
+  background: #f2f2f2;
+}
+
+.alevel-kp-node.active {
+  background: #f0f7ff;
+  color: #0059ec;
+  font-weight: 550;
+}
+
+.alevel-kp-children {
+  margin-left: 12px;
+  border-left: 1px solid var(--alevel-border);
+  padding-left: 6px;
+}
+
+/* 报告 */
+.alevel-score-hero {
+  border: 1px solid var(--alevel-border);
+  border-radius: 14px;
+  padding: 24px;
+  background: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.alevel-score-hero .score {
+  font-size: clamp(36px, 6vw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.alevel-score-hero .score span {
+  font-size: 0.5em;
+  font-weight: 550;
+  color: var(--alevel-text-tertiary);
+}
+
+.alevel-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--alevel-text-tertiary);
+  margin-bottom: 10px;
+}
+
+@media (max-width: 800px) {
+  .alevel-practice-layout,
+  .alevel-kp-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .alevel-q-nav {
+    position: static;
+  }
+
+  .alevel-paper-card {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .alevel-paper-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+  }
+
+  .alevel-search {
+    margin-left: 0;
+    max-width: none;
+    width: 100%;
+  }
+}

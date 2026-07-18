@@ -10,9 +10,18 @@ export default defineConfig({
     },
   },
   server: {
+    host: '0.0.0.0',
     port: 5175,
+    strictPort: true,
     proxy: {
       '/api': { target: 'http://localhost:8080', changeOrigin: true },
+      // 直连 Plus/AuthCompat 根路径（VITE_API_BASE_URL 为空路径或同源时）
+      '/captchaImage': { target: 'http://localhost:8080', changeOrigin: true },
+      '/login': { target: 'http://localhost:8080', changeOrigin: true },
+      '/getInfo': { target: 'http://localhost:8080', changeOrigin: true },
+      '/getRouters': { target: 'http://localhost:8080', changeOrigin: true },
+      '/logout': { target: 'http://localhost:8080', changeOrigin: true },
+      '/auth': { target: 'http://localhost:8080', changeOrigin: true },
     },
   },
   build: {

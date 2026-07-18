@@ -1,49 +1,60 @@
-import { Card, Grid, Stack } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
+import { Card, Grid, Stack, Text } from '@qhxh/ui';
 import type { QuestionDto } from '@qhxh/types';
 
 interface AnswerSheetProps {
   questions: QuestionDto[];
-  answers: Record<number, unknown>;
+  answers: Record<string | number, unknown>;
   currentId?: number;
   onSelect: (questionId: number) => void;
+  title?: string;
 }
 
-export function AnswerSheet({ questions, answers, currentId, onSelect }: AnswerSheetProps) {
+export function AnswerSheet({
+  questions,
+  answers,
+  currentId,
+  onSelect,
+  title = '答题卡',
+}: AnswerSheetProps) {
   return (
     <Card padding={4}>
       <Stack gap={3}>
-        <Heading level={3}>Answer Sheet</Heading>
+        <Text type="label" weight="medium">
+          {title}
+        </Text>
         <Grid columns={5} gap={2}>
           {questions.map((q, idx) => {
-            const answered = answers[q.id] !== undefined && answers[q.id] !== '';
+            const value = answers[q.id] ?? answers[String(q.id)];
+            const answered = value !== undefined && value !== '';
             const isCurrent = currentId === q.id;
             return (
               <button
                 key={q.id}
+                type="button"
                 onClick={() => onSelect(q.id)}
+                aria-label={`第 ${idx + 1} 题`}
                 style={{
                   height: 36,
-                  borderRadius: 'var(--radius-inner)',
+                  borderRadius: 6,
                   border: '1px solid var(--color-border)',
                   fontSize: 14,
                   fontWeight: 500,
                   cursor: 'pointer',
-                  transition: 'all var(--duration-fast) var(--ease-standard)',
+                  transition: 'all 150ms ease',
                   borderColor: isCurrent
                     ? 'var(--color-text-primary)'
                     : answered
-                      ? 'var(--color-success)'
+                      ? 'var(--geist-green-700, #28a948)'
                       : 'var(--color-border)',
                   backgroundColor: isCurrent
                     ? 'var(--color-text-primary)'
                     : answered
-                      ? 'var(--color-success-muted)'
+                      ? 'var(--geist-green-100, #e8f8ee)'
                       : 'transparent',
                   color: isCurrent
-                    ? 'var(--color-background-surface)'
+                    ? '#ffffff'
                     : answered
-                      ? 'var(--color-success)'
+                      ? 'var(--geist-green-900, #0d5c2e)'
                       : 'var(--color-text-primary)',
                 }}
               >

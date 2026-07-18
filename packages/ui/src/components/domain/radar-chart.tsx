@@ -9,19 +9,33 @@ import {
 } from 'recharts';
 
 interface RadarChartProps {
-  data: { subject: string; score: number; fullMark: number }[];
+  data: { subject: string; score: number; fullMark?: number }[];
   color?: string;
+  height?: number;
+  dataKey?: string;
+  angleKey?: string;
 }
 
-export function RadarChart({ data, color = 'var(--color-accent)' }: RadarChartProps) {
+export function RadarChart({
+  data,
+  color = 'var(--color-accent)',
+  height = 240,
+  dataKey = 'score',
+  angleKey = 'subject',
+}: RadarChartProps) {
+  const normalized = data.map((d) => ({
+    ...d,
+    fullMark: d.fullMark ?? 9,
+  }));
+
   return (
-    <div style={{ height: 240, width: '100%' }}>
+    <div style={{ height, width: '100%' }}>
       <ResponsiveContainer width="100%" height="100%">
-        <ReRadarChart data={data}>
+        <ReRadarChart data={normalized}>
           <PolarGrid stroke="var(--color-gray-400)" />
-          <PolarAngleAxis dataKey="subject" tick={{ fontSize: 12 }} />
-          <PolarRadiusAxis tick={{ fontSize: 10 }} />
-          <Radar name="能力值" dataKey="score" stroke={color} fill={color} fillOpacity={0.3} />
+          <PolarAngleAxis dataKey={angleKey} tick={{ fontSize: 12 }} />
+          <PolarRadiusAxis tick={{ fontSize: 10 }} domain={[0, 9]} />
+          <Radar name="能力值" dataKey={dataKey} stroke={color} fill={color} fillOpacity={0.3} />
           <Tooltip />
         </ReRadarChart>
       </ResponsiveContainer>

@@ -1,0 +1,91 @@
+/* Course center — shared interaction styles */
+
+.course-card-link:hover .course-card {
+  border-color: var(--geist-gray-alpha-400);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.02),
+    0 4px 8px -4px rgba(0, 0, 0, 0.04),
+    0 16px 24px -8px rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+}
+
+.course-card-link:hover .course-card-cover {
+  transform: scale(1.03);
+}
+
+.course-card-link:focus-visible .course-card {
+  outline: none;
+  box-shadow: var(--geist-focus-ring);
+}
+
+.course-row-link:hover .course-row {
+  border-color: var(--geist-gray-alpha-400);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.02),
+    0 4px 8px -4px rgba(0, 0, 0, 0.04),
+    0 16px 24px -8px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+}
+
+.pathway-card-link:hover .pathway-card {
+  transform: translateY(-2px);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.02),
+    0 4px 8px -4px rgba(0, 0, 0, 0.04),
+    0 16px 24px -8px rgba(0, 0, 0, 0.06);
+}
+
+.explore-link:hover .explore-card {
+  transform: translateY(-2px);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.02),
+    0 4px 8px -4px rgba(0, 0, 0, 0.04),
+    0 16px 24px -8px rgba(0, 0, 0, 0.06);
+}
+
+@media (max-width: 1100px) {
+  .popular-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .course-row {
+    grid-template-columns: 1fr !important;
+    gap: var(--spacing-4) !important;
+  }
+
+  .course-row-cta {
+    justify-self: start;
+  }
+
+  .pathway-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .pathway-card {
+    grid-template-columns: 1fr !important;
+  }
+
+  .explore-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 800px) {
+  .popular-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .explore-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .popular-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

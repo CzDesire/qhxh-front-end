@@ -1,6 +1,7 @@
 import { ClickableCard, Stack, Text } from '@qhxh/ui';
 import type { PaperDto } from '@qhxh/types';
 
+/** @deprecated 使用 SetCard；保留兼容旧列表 */
 interface PaperCardProps<T extends PaperDto> {
   paper: T;
   onClick?: (paper: T) => void;
@@ -19,14 +20,9 @@ export function PaperCard<T extends PaperDto>({ paper, onClick }: PaperCardProps
           {paper.title}
         </Text>
         <Text type="supporting">
-          {paper.questions.length} questions · {formatDuration(paper.durationSeconds)}
+          {paper.questions.length} 题 · {Math.floor(paper.durationSeconds / 60)} 分钟
         </Text>
       </Stack>
     </ClickableCard>
   );
-}
-
-function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  return `${m} min`;
 }

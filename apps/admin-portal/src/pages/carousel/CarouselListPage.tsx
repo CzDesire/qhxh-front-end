@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Stack, Text, TextInput } from '@qhxh/ui';
-import { Plus, Search } from 'lucide-react';
+import { Badge, Stack, TextInput } from '@qhxh/ui';
+import { Search } from 'lucide-react';
 import type { CarouselDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
+import { PageHeader } from '../../features/content/components/PageHeader';
 
 export default function CarouselListPage() {
   const navigate = useNavigate();
@@ -17,21 +18,16 @@ export default function CarouselListPage() {
 
   return (
     <Stack gap={4} padding={0}>
-      <Stack direction="horizontal" gap={4} vAlign="center" justify="between">
-        <Text type="display-2" as="h1">
-          Carousel Management
-        </Text>
-        <Button
-          label="Add"
-          icon={<Plus size={16} />}
-          onClick={() => navigate('/content/carousel/new')}
-        />
-      </Stack>
+      <PageHeader
+        title="轮播图管理"
+        description="首页 Hero 轮播，对齐 CarouselDto"
+        onCreate={() => navigate('/content/carousel/new')}
+      />
 
       <TextInput
-        label="Search by title"
+        label="按标题搜索"
         isLabelHidden
-        placeholder="Search by title"
+        placeholder="按标题搜索"
         value={search}
         onChange={setSearch}
         startIcon={<Search size={16} />}
@@ -45,18 +41,8 @@ export default function CarouselListPage() {
         onDelete={(id) => remove.mutateAsync(id)}
         columns={[
           {
-            key: 'id',
-            header: 'ID',
-            render: (row) => row.id,
-          },
-          {
-            key: 'title',
-            header: 'Title',
-            render: (row) => row.title,
-          },
-          {
             key: 'image',
-            header: 'Image',
+            header: '缩略图',
             render: (row) =>
               row.imageUrl ? (
                 <img
@@ -73,15 +59,20 @@ export default function CarouselListPage() {
                 '-'
               ),
           },
-          {
-            key: 'sort',
-            header: 'Sort',
-            render: (row) => row.sortOrder,
-          },
+          { key: 'title', header: '标题', render: (row) => row.title },
+          { key: 'subtitle', header: '副标题', render: (row) => row.subtitle || '-' },
+          { key: 'cta', header: 'CTA', render: (row) => row.buttonText || '-' },
+          { key: 'link', header: '链接', render: (row) => row.linkUrl || '-' },
+          { key: 'sort', header: '排序', render: (row) => row.sortOrder },
           {
             key: 'status',
-            header: 'Status',
-            render: (row) => (row.isEnabled ? 'Enabled' : 'Disabled'),
+            header: '启用',
+            render: (row) => (
+              <Badge
+                label={row.isEnabled ? '已启用' : '已停用'}
+                variant={row.isEnabled ? 'success' : 'neutral'}
+              />
+            ),
           },
         ]}
       />

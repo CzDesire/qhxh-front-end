@@ -6,7 +6,7 @@ import { HeroNav } from './HeroNav';
 import { DecorativeChevron } from './DecorativeChevron';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
-const DEFAULT_BACKGROUND = '/hero-fallback.svg';
+const DEFAULT_BACKGROUND = '/hero/hero-01-journey.jpg';
 
 interface HeroSectionProps {
   backgroundImage?: string;

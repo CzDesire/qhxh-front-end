@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@qhxh/auth';
-import { SideNav, Button } from '@qhxh/ui';
+import { Badge, SideNav, Button } from '@qhxh/ui';
 import { SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core';
 import {
   Presentation,
@@ -12,20 +12,28 @@ import {
   LayoutDashboard,
 } from 'lucide-react';
 import { RouterLink } from '../components/RouterLink';
+import { useDashboard } from '../features/teacher/hooks/useDashboard';
 
 const MENU_ITEMS = [
   { path: '/', title: '首页', icon: LayoutDashboard },
-  { path: '/classroom', title: '课堂', icon: Presentation },
-  { path: '/grading', title: '批改', icon: ClipboardCheck },
   { path: '/schedule', title: '课表', icon: CalendarDays },
   { path: '/homework', title: '作业', icon: BookOpen },
+  { path: '/grading', title: '批改', icon: ClipboardCheck, badgeKey: 'pending' as const },
   { path: '/progress', title: '学生进度', icon: TrendingUp },
-  { path: '/notes', title: '班级笔记', icon: StickyNote },
+  { path: '/classroom', title: '课堂', icon: Presentation },
+  { path: '/notes', title: '笔记', icon: StickyNote },
 ];
+
+function isSelected(pathname: string, itemPath: string) {
+  if (itemPath === '/') return pathname === '/';
+  return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
+}
 
 export function Sidebar() {
   const { logout } = useAuth();
   const location = useLocation();
+  const { data } = useDashboard();
+  const pending = data?.pendingGrading ?? 0;
 
   return (
     <SideNav
@@ -39,8 +47,13 @@ export function Sidebar() {
             label={item.title}
             href={item.path}
             as={RouterLink}
-            isSelected={location.pathname === item.path}
+            isSelected={isSelected(location.pathname, item.path)}
             icon={<item.icon size={16} />}
+            endContent={
+              item.badgeKey === 'pending' && pending > 0 ? (
+                <Badge label={String(pending)} variant="warning" />
+              ) : undefined
+            }
           />
         ))}
       </SideNavSection>

@@ -1,37 +1,193 @@
-import { Grid, Stack, Text } from '@qhxh/ui';
-import { StatCard, DataChart, BarChart, PieChart, RadarChart } from '@qhxh/ui';
-import { Thinking } from '@qhxh/ui';
-import { useTeacherDashboardStats } from '../features/dashboard/hooks/useTeacherDashboardStats';
+import { useNavigate } from 'react-router-dom';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Grid,
+  Stack,
+  StatCard,
+  Text,
+  Thinking,
+} from '@qhxh/ui';
+import { BookOpen, CalendarDays, TrendingUp } from 'lucide-react';
+import { useDashboard } from '../features/teacher/hooks/useDashboard';
+import { getClassInEnterState, openClassIn } from '../features/teacher/utils/classin';
+import { formatDateTime, formatTime } from '../features/teacher/utils/format';
+import type { ScheduleDto } from '@qhxh/types';
+
+function EnterClassroomButton({ schedule }: { schedule: ScheduleDto }) {
+  const state = getClassInEnterState(schedule);
+  if (schedule.status === 'completed' || schedule.status === 'cancelled') return null;
+  return (
+    <span title={state.enterable ? undefined : state.reason}>
+      <Button
+        label="进入教室"
+        size="sm"
+        variant="secondary"
+        isDisabled={!state.enterable}
+        onClick={() => {
+          if (state.enterable && schedule.classinUrl) openClassIn(schedule.classinUrl);
+        }}
+      />
+    </span>
+  );
+}
 
 export default function DashboardPage() {
-  const { stats, isLoading } = useTeacherDashboardStats();
+  const navigate = useNavigate();
+  const { data, isLoading, isError, refetch } = useDashboard();
 
-  if (isLoading || !stats) return <Thinking variant="page" />;
+  if (isLoading) return <Thinking variant="page" />;
+
+  if (isError || !data) {
+    return (
+      <Stack gap={4} padding={0}>
+        <Text type="display-2" as="h1">
+          工作台
+        </Text>
+        <EmptyState title="加载失败，请重试" />
+        <Button label="重试" onClick={() => refetch()} />
+      </Stack>
+    );
+  }
+
+  const schedules = data.todaySchedules?.length
+    ? data.todaySchedules
+    : [];
 
   return (
     <Stack gap={6} padding={0}>
-      <Text type="display-2" as="h1">
-        教师工作台
-      </Text>
+      <Stack gap={1}>
+        <Text type="display-2" as="h1">
+          工作台
+        </Text>
+        <Text type="supporting">今天的课次与待批改</Text>
+      </Stack>
+
       <Grid columns={4} gap={4}>
-        <StatCard title="班级数" value={stats.classCount} />
-        <StatCard title="待批改" value={stats.pendingGrading} />
-        <StatCard title="作业提交率" value={`${stats.homeworkSubmitRate}%`} />
-        <StatCard title="学生总数" value={stats.studentCount} />
+        <StatCard title="本周课次" value={data.weeklyLessons} />
+        <StatCard title="待批改" value={data.pendingGrading} />
+        <StatCard title="进行中作业" value={data.activeHomework ?? 0} />
+        <StatCard title="名下学员" value={data.activeStudents} />
       </Grid>
+
       <Grid columns={2} gap={4}>
-        <DataChart title="班级平均分">
-          <BarChart data={stats.classAverages} />
-        </DataChart>
-        <DataChart title="近期错题分布">
-          <PieChart data={stats.wrongQuestionDistribution} />
-        </DataChart>
-        <div style={{ gridColumn: 'span 2' }}>
-          <DataChart title="学生能力雷达图">
-            <RadarChart data={stats.studentAbility} />
-          </DataChart>
-        </div>
+        <Card padding={4}>
+          <Stack gap={3}>
+            <Text type="large" as="h2">
+              今日 / 近 7 日课表
+            </Text>
+            {schedules.length === 0 ? (
+              <EmptyState title="近 7 日暂无排课" isCompact />
+            ) : (
+              <Stack gap={2}>
+                {schedules.map((s) => (
+                  <Stack
+                    key={s.id}
+                    direction="horizontal"
+                    gap={3}
+                    vAlign="center"
+                    justify="between"
+                    padding={2}
+                    style={{
+                      borderBottom: '1px solid var(--color-border)',
+                    }}
+                  >
+                    <Stack gap={0.5}>
+                      <Text type="body" weight="semibold">
+                        {s.title}
+                      </Text>
+                      <Text type="supporting" color="secondary">
+                        {formatTime(s.startTime)}–{formatTime(s.endTime)} ·{' '}
+                        {s.studentName || '-'} · {s.subject || '-'}
+                      </Text>
+                    </Stack>
+                    <EnterClassroomButton schedule={s} />
+                  </Stack>
+                ))}
+              </Stack>
+            )}
+            <Button
+              label="查看完整课表"
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate('/schedule')}
+            />
+          </Stack>
+        </Card>
+
+        <Card padding={4}>
+          <Stack gap={3}>
+            <Text type="large" as="h2">
+              待批改优先队列
+            </Text>
+            {(data.recentSubmissions || []).length === 0 ? (
+              <EmptyState title="暂无待批改，休息一下" isCompact />
+            ) : (
+              <Stack gap={2}>
+                {data.recentSubmissions.map((item) => (
+                  <Stack
+                    key={item.submissionId}
+                    direction="horizontal"
+                    gap={3}
+                    vAlign="center"
+                    justify="between"
+                    padding={2}
+                    style={{ borderBottom: '1px solid var(--color-border)' }}
+                  >
+                    <Stack gap={0.5}>
+                      <Text type="body" weight="semibold">
+                        {item.studentName} · {item.homeworkTitle}
+                      </Text>
+                      <Text type="supporting" color="secondary">
+                        提交于 {formatDateTime(item.submittedAt)}
+                      </Text>
+                    </Stack>
+                    <Button
+                      label="去批改"
+                      size="sm"
+                      onClick={() => navigate(`/grading/${item.submissionId}`)}
+                    />
+                  </Stack>
+                ))}
+              </Stack>
+            )}
+            <Button
+              label="批改中心"
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate('/grading')}
+            />
+          </Stack>
+        </Card>
       </Grid>
+
+      <Card padding={4}>
+        <Stack gap={3}>
+          <Text type="large" as="h2">
+            快捷入口
+          </Text>
+          <Stack direction="horizontal" gap={3} wrap="wrap">
+            <Button
+              label="发布作业"
+              icon={<BookOpen size={16} />}
+              onClick={() => navigate('/homework/new')}
+            />
+            <Button
+              label="查看课表"
+              icon={<CalendarDays size={16} />}
+              variant="secondary"
+              onClick={() => navigate('/schedule')}
+            />
+            <Button
+              label="学生进度"
+              icon={<TrendingUp size={16} />}
+              variant="secondary"
+              onClick={() => navigate('/progress')}
+            />
+          </Stack>
+        </Stack>
+      </Card>
     </Stack>
   );
 }

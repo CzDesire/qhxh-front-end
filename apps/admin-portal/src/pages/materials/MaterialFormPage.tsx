@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, Grid, NumberInput, Selector, Stack, Text, TextInput } from '@qhxh/ui';
-import { ArrowLeft } from 'lucide-react';
+import {
+  Button,
+  CheckboxInput,
+  Grid,
+  NumberInput,
+  Selector,
+  Stack,
+  TextInput,
+} from '@qhxh/ui';
 import type { MaterialDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
+import { FormPageShell } from '../../features/content/components/FormPageShell';
 
 const FILE_TYPES = ['pdf', 'audio', 'video', 'image'] as const;
 
@@ -13,6 +21,8 @@ const DEFAULT_VALUES: Partial<MaterialDto> = {
   fileType: 'pdf',
   size: 0,
   downloadCount: 0,
+  subject: '',
+  status: true,
 };
 
 export default function MaterialFormPage() {
@@ -46,72 +56,71 @@ export default function MaterialFormPage() {
   const isSubmitting = create.isPending || update.isPending;
 
   return (
-    <Stack gap={6} style={{ maxWidth: '42rem', marginInline: 'auto' }} padding={0}>
-      <Stack direction="horizontal" gap={3} vAlign="center">
-        <Button
-          label="Back"
-          icon={<ArrowLeft size={16} />}
-          variant="secondary"
-          size="sm"
-          isIconOnly
-          onClick={() => navigate('/content/materials')}
-        />
-        <Text type="display-2" as="h1">
-          {isEdit ? 'Edit Material' : 'Add Material'}
-        </Text>
-      </Stack>
-
-      <Card padding={6}>
-        <form onSubmit={handleSubmit}>
-          <Stack gap={4}>
-            <TextInput
-              label="Title"
-              value={values.title || ''}
-              onChange={(value) => handleChange('title', value)}
-              placeholder="Enter title"
-              isRequired
+    <FormPageShell
+      title={isEdit ? '编辑教辅资料' : '新建教辅资料'}
+      onBack={() => navigate('/content/materials')}
+    >
+      <form onSubmit={handleSubmit}>
+        <Stack gap={4}>
+          <TextInput
+            label="标题"
+            value={values.title || ''}
+            onChange={(value) => handleChange('title', value)}
+            isRequired
+          />
+          <TextInput
+            label="文件 URL"
+            value={values.fileUrl || ''}
+            onChange={(value) => handleChange('fileUrl', value)}
+            isRequired
+          />
+          <Grid columns={2} gap={4}>
+            <Selector
+              label="文件类型"
+              options={[...FILE_TYPES]}
+              value={values.fileType || 'pdf'}
+              onChange={(value) => handleChange('fileType', value as MaterialDto['fileType'])}
             />
-
             <TextInput
-              label="File URL"
-              value={values.fileUrl || ''}
-              onChange={(value) => handleChange('fileUrl', value)}
-              placeholder="Enter file URL"
-              isRequired
+              label="科目"
+              value={values.subject || ''}
+              onChange={(value) => handleChange('subject', value)}
             />
-
-            <Grid columns={2} gap={4}>
-              <Selector
-                label="File Type"
-                options={[...FILE_TYPES]}
-                value={values.fileType || 'pdf'}
-                onChange={(value) => handleChange('fileType', value as MaterialDto['fileType'])}
-              />
-              <NumberInput
-                label="Size (bytes)"
-                value={values.size ?? null}
-                onChange={(value) => handleChange('size', value)}
-              />
-            </Grid>
-
-            <Stack direction="horizontal" gap={3} justify="end">
-              <Button
-                type="button"
-                label="Cancel"
-                variant="secondary"
-                onClick={() => navigate('/content/materials')}
-              />
-              <Button
-                type="submit"
-                label={isSubmitting ? 'Saving...' : 'Save'}
-                variant="primary"
-                isDisabled={isSubmitting}
-                isLoading={isSubmitting}
-              />
-            </Stack>
+          </Grid>
+          <Grid columns={2} gap={4}>
+            <NumberInput
+              label="大小（字节）"
+              value={values.size ?? null}
+              onChange={(value) => handleChange('size', value)}
+            />
+            <NumberInput
+              label="下载次数（只读运营）"
+              value={values.downloadCount ?? null}
+              onChange={(value) => handleChange('downloadCount', value)}
+            />
+          </Grid>
+          <CheckboxInput
+            label="上线"
+            value={values.status ?? true}
+            onChange={(value) => handleChange('status', value)}
+          />
+          <Stack direction="horizontal" gap={3} justify="end">
+            <Button
+              type="button"
+              label="取消"
+              variant="secondary"
+              onClick={() => navigate('/content/materials')}
+            />
+            <Button
+              type="submit"
+              label={isSubmitting ? '保存中…' : '保存'}
+              variant="primary"
+              isDisabled={isSubmitting}
+              isLoading={isSubmitting}
+            />
           </Stack>
-        </form>
-      </Card>
-    </Stack>
+        </Stack>
+      </form>
+    </FormPageShell>
   );
 }
