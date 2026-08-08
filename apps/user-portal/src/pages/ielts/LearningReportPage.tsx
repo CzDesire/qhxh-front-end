@@ -45,9 +45,30 @@ export default function LearningReportPage() {
     );
   }
 
+  const accuracyPct = Math.round((data.overallAccuracy ?? 0) * 100);
+  const bandLabel =
+    data.averageBand != null && Number.isFinite(data.averageBand)
+      ? data.averageBand.toFixed(1)
+      : '—';
+
+  // Chart series: convert 0–1 accuracy to percent; drop null subject points as 0 for series continuity
+  const trendData = (data.subjectTrend ?? []).map((row) => ({
+    date: row.date,
+    listening: row.listening == null ? null : Math.round(row.listening * 1000) / 10,
+    reading: row.reading == null ? null : Math.round(row.reading * 1000) / 10,
+    writing: row.writing == null ? null : Math.round(row.writing * 1000) / 10,
+    speaking: row.speaking == null ? null : Math.round(row.speaking * 1000) / 10,
+  }));
+
   return (
     <IeltsPageShell>
-      <Stack direction="horizontal" hAlign="between" vAlign="center" wrap="wrap" style={{ gap: 12 }}>
+      <Stack
+        direction="horizontal"
+        hAlign="between"
+        vAlign="center"
+        wrap="wrap"
+        style={{ gap: 12 }}
+      >
         <Stack gap={1}>
           <Heading level={1}>学习报告总览</Heading>
           <Text type="supporting">跨套数聚合趋势与弱项分析</Text>
@@ -69,18 +90,19 @@ export default function LearningReportPage() {
         </Stack>
       </Stack>
 
-      <Grid columns={{ minWidth: 160, max: 3 }} gap={3}>
-        <StatCard title="平均 Band" value={data.averageBand.toFixed(1)} />
+      <Grid columns={{ minWidth: 160, max: 4 }} gap={3}>
+        <StatCard title="正确率" value={`${accuracyPct}%`} />
+        <StatCard title="平均 Band" value={bandLabel} />
         <StatCard title="练习次数" value={data.practiceCount} />
         <StatCard title="连续天数" value={data.streakDays} />
       </Grid>
 
       <Card padding={4}>
         <Heading level={4} style={{ marginBottom: 12 }}>
-          四科趋势
+          四科正确率趋势（%）
         </Heading>
         <LineChart
-          data={data.subjectTrend as unknown as Record<string, string | number>[]}
+          data={trendData as unknown as Record<string, string | number>[]}
           xKey="date"
           series={[
             { key: 'listening', label: '听力' },
@@ -97,21 +119,25 @@ export default function LearningReportPage() {
           薄弱知识点
         </Heading>
         <Stack gap={2}>
-          {data.weakKnowledgePoints.map((kp) => (
-            <Stack
-              key={kp.id}
-              direction="horizontal"
-              hAlign="between"
-              style={{ paddingBlock: 8, borderBottom: '1px solid var(--color-border)' }}
-            >
-              <Text type="body">
-                {kp.name}（{IELTS_SUBJECT_LABELS[kp.subject]}）
-              </Text>
-              <Text type="supporting">
-                掌握度 {Math.round(kp.mastery * 100)}% · 错 {kp.wrongCount} 次
-              </Text>
-            </Stack>
-          ))}
+          {(data.weakKnowledgePoints ?? []).length === 0 ? (
+            <Text type="supporting">暂无薄弱知识点</Text>
+          ) : (
+            data.weakKnowledgePoints.map((kp) => (
+              <Stack
+                key={kp.id}
+                direction="horizontal"
+                hAlign="between"
+                style={{ paddingBlock: 8, borderBottom: '1px solid var(--color-border)' }}
+              >
+                <Text type="body">
+                  {kp.name}（{IELTS_SUBJECT_LABELS[kp.subject]}）
+                </Text>
+                <Text type="supporting">
+                  掌握度 {Math.round(kp.mastery * 100)}% · 错 {kp.wrongCount} 次
+                </Text>
+              </Stack>
+            ))
+          )}
         </Stack>
       </Card>
     </IeltsPageShell>

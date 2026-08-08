@@ -17,6 +17,8 @@ interface CrudTableProps<T extends { id: number }> {
   onEdit?: (row: T) => void;
   onView?: (row: T) => void;
   onDelete?: (id: number) => void | Promise<unknown>;
+  /** 额外操作区（如「录入题目」） */
+  extraActions?: (row: T) => React.ReactNode;
   emptyTitle?: string;
 }
 
@@ -27,6 +29,7 @@ export function CrudTable<T extends { id: number }>({
   onEdit,
   onView,
   onDelete,
+  extraActions,
   emptyTitle = '暂无数据',
 }: CrudTableProps<T>) {
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -39,13 +42,14 @@ export function CrudTable<T extends { id: number }>({
   type Row = T & Record<string, unknown>;
 
   const actionColumn: TableColumn<Row> | null =
-    onEdit || onDelete || onView
+    onEdit || onDelete || onView || extraActions
       ? {
           key: 'actions',
           header: '操作',
-          width: pixel(120),
+          width: pixel(extraActions ? 200 : 120),
           renderCell: (row) => (
             <Stack direction="horizontal" gap={1} vAlign="center">
+              {extraActions?.(row as T)}
               {onView && (
                 <Button
                   label="查看"

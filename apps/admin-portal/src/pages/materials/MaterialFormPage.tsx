@@ -1,19 +1,27 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Button,
-  CheckboxInput,
-  Grid,
-  NumberInput,
-  Selector,
-  Stack,
-  TextInput,
-} from '@qhxh/ui';
+import { Button, CheckboxInput, Grid, NumberInput, Selector, Stack, TextInput } from '@qhxh/ui';
 import type { MaterialDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
+import { FileUploadField } from '../../features/content/components/FileUploadField';
 
 const FILE_TYPES = ['pdf', 'audio', 'video', 'image'] as const;
+
+function acceptForType(fileType?: MaterialDto['fileType']): string | undefined {
+  switch (fileType) {
+    case 'pdf':
+      return 'application/pdf,.pdf';
+    case 'audio':
+      return 'audio/*,.mp3,.wav,.m4a,.aac,.ogg';
+    case 'video':
+      return 'video/*,.mp4,.webm,.mov,.m4v';
+    case 'image':
+      return 'image/jpeg,image/png,image/webp,image/gif,image/*';
+    default:
+      return undefined;
+  }
+}
 
 const DEFAULT_VALUES: Partial<MaterialDto> = {
   title: '',
@@ -68,10 +76,23 @@ export default function MaterialFormPage() {
             onChange={(value) => handleChange('title', value)}
             isRequired
           />
-          <TextInput
-            label="文件 URL"
+          <FileUploadField
+            label="资料文件"
             value={values.fileUrl || ''}
-            onChange={(value) => handleChange('fileUrl', value)}
+            onChange={(url, meta) => {
+              handleChange('fileUrl', url);
+              if (meta?.size != null) handleChange('size', meta.size);
+              if (url && meta?.fileName) {
+                const lower = meta.fileName.toLowerCase();
+                if (lower.endsWith('.pdf')) handleChange('fileType', 'pdf');
+                else if (/\.(mp3|wav|m4a|aac|ogg)$/.test(lower)) handleChange('fileType', 'audio');
+                else if (/\.(mp4|webm|mov|m4v)$/.test(lower)) handleChange('fileType', 'video');
+                else if (/\.(jpe?g|png|gif|webp|bmp|svg)$/.test(lower))
+                  handleChange('fileType', 'image');
+              }
+            }}
+            accept={acceptForType(values.fileType)}
+            hint="上传 PDF / 音视频 / 图片到 OSS，无需手填地址"
             isRequired
           />
           <Grid columns={2} gap={4}>

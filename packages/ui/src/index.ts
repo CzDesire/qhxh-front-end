@@ -75,6 +75,7 @@ export * from './components/domain/bar-chart';
 export * from './components/domain/pie-chart';
 export * from './components/domain/radar-chart';
 export * from './components/domain/audio-player';
+export * from './components/domain/video-player';
 export * from './components/domain/pdf-viewer';
 export * from './components/domain/question-card';
 export * from './components/domain/report-card';

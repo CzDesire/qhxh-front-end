@@ -13,6 +13,7 @@ import {
 import type { CourseDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
+import { ImageUploadField } from '../../features/content/components/ImageUploadField';
 
 const CATEGORIES = ['open', 'recorded', 'ielts', 'alevel', 'jijing', 'materials'] as const;
 const FORMATS = ['open', 'recorded', 'practice', 'material', 'live'] as const;
@@ -109,10 +110,12 @@ export default function CourseFormPage() {
             rows={3}
             isRequired
           />
-          <TextInput
-            label="封面 URL"
+          <ImageUploadField
+            label="课程封面"
             value={values.coverUrl || ''}
-            onChange={(value) => handleChange('coverUrl', value)}
+            onChange={(url) => handleChange('coverUrl', url)}
+            variant="cover"
+            hint="建议 4:3 或 16:9 封面图"
             isRequired
           />
           <Grid columns={2} gap={4}>

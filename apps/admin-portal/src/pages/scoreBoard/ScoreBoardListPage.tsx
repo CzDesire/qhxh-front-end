@@ -10,10 +10,10 @@ import { PageHeader } from '../../features/content/components/PageHeader';
 export default function ScoreBoardListPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const { list, remove } = useContentCrud<ScoreBoardCaseDto>('scoreBoard');
+  const { list, remove } = useContentCrud<ScoreBoardCaseDto>('score-cases');
 
   const filtered = (list.data || []).filter((item) =>
-    item.studentName.toLowerCase().includes(search.toLowerCase()),
+    (item.studentName || '').toLowerCase().includes(search.toLowerCase()),
   );
 
   return (

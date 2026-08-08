@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { authService, type MenuItem as AuthMenuItem, useAuth } from '@qhxh/auth';
+import { useAuth } from '@qhxh/auth';
+import type { MenuItem as AuthMenuItem } from '@qhxh/auth';
 import { SideNav, Button } from '@qhxh/ui';
 import { SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core';
 import {
@@ -22,6 +22,8 @@ import {
   Network,
   Settings,
   ScrollText,
+  Link2,
+  UserCog,
 } from 'lucide-react';
 import { RouterLink } from '../components/RouterLink';
 
@@ -39,6 +41,10 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   wordBooks: <BookOpen size={16} />,
   aiTopics: <Sparkles size={16} />,
   users: <UserRound size={16} />,
+  peopleTeachers: <GraduationCap size={16} />,
+  peopleStudents: <Users size={16} />,
+  peopleBindings: <Link2 size={16} />,
+  people: <UserCog size={16} />,
   schedule: <Calendar size={16} />,
   subjects: <BookMarked size={16} />,
   knowledge: <Network size={16} />,
@@ -51,16 +57,41 @@ interface MenuGroup {
   items: AuthMenuItem[];
 }
 
-const FALLBACK_GROUPS: MenuGroup[] = [
+/**
+ * 管理端 SPA 的完整侧栏（路径与 react-router 静态路由一致）。
+ * 注意：后端 getRouters 返回的是 RuoYi 风格 path（如 content/alevel-papers），
+ * 且前端此前只渲染一级节点，会导致「只剩 5 个大类、子菜单全丢」。
+ * 因此侧栏固定使用本表；权限仍由各接口 Sa-Token 校验。
+ */
+const MENU_GROUPS: MenuGroup[] = [
   {
     title: '总览',
     items: [{ name: '仪表盘', path: '/', meta: { title: '仪表盘', icon: 'dashboard' } }],
   },
   {
+    title: '人员管理',
+    items: [
+      {
+        name: '教师管理',
+        path: '/people/teachers',
+        meta: { title: '教师管理', icon: 'peopleTeachers' },
+      },
+      {
+        name: '学生管理',
+        path: '/people/students',
+        meta: { title: '学生管理', icon: 'peopleStudents' },
+      },
+      {
+        name: '师生绑定',
+        path: '/people/bindings',
+        meta: { title: '师生绑定', icon: 'peopleBindings' },
+      },
+    ],
+  },
+  {
     title: '内容管理',
     items: [
       { name: '轮播图', path: '/content/carousel', meta: { title: '轮播图', icon: 'carousel' } },
-      { name: '名师团队', path: '/content/teachers', meta: { title: '名师团队', icon: 'teachers' } },
       {
         name: '学员评价',
         path: '/content/testimonials',
@@ -102,9 +133,7 @@ const FALLBACK_GROUPS: MenuGroup[] = [
   },
   {
     title: '用户管理',
-    items: [
-      { name: '用户列表', path: '/users/list', meta: { title: '用户列表', icon: 'users' } },
-    ],
+    items: [{ name: '用户列表', path: '/users/list', meta: { title: '用户列表', icon: 'users' } }],
   },
   {
     title: '排课',
@@ -143,37 +172,15 @@ function isSelected(pathname: string, itemPath: string) {
 export function Sidebar() {
   const { logout } = useAuth();
   const location = useLocation();
-  const { data: menus = [] } = useQuery({
-    queryKey: ['admin', 'menus'],
-    queryFn: () => authService.getRouters(),
-  });
-
-  // 后端菜单可用时扁平展示；否则用本地分组菜单
-  const useFallback = menus.length === 0;
 
   return (
     <SideNav
       header={<SideNavHeading heading="启汇曦和 · 管理后台" headingHref="/" as={RouterLink} />}
       footer={<Button label="退出登录" variant="ghost" size="sm" onClick={logout} />}
     >
-      {useFallback ? (
-        FALLBACK_GROUPS.map((group) => (
-          <SideNavSection key={group.title} title={group.title}>
-            {group.items.map((item) => (
-              <SideNavItem
-                key={item.path}
-                label={item.meta?.title || item.name}
-                href={item.path}
-                as={RouterLink}
-                isSelected={isSelected(location.pathname, item.path)}
-                icon={ICON_MAP[item.meta?.icon || '']}
-              />
-            ))}
-          </SideNavSection>
-        ))
-      ) : (
-        <SideNavSection title="菜单" isHeaderHidden>
-          {menus.map((item) => (
+      {MENU_GROUPS.map((group) => (
+        <SideNavSection key={group.title} title={group.title}>
+          {group.items.map((item) => (
             <SideNavItem
               key={item.path}
               label={item.meta?.title || item.name}
@@ -184,7 +191,7 @@ export function Sidebar() {
             />
           ))}
         </SideNavSection>
-      )}
+      ))}
     </SideNav>
   );
 }

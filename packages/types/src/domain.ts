@@ -213,16 +213,23 @@ export interface AdminUserDetailDto {
   };
 }
 
-/** 雅思套题管理元信息 */
+/** 雅思套题管理元信息（对齐 /api/v1/admin/ielts-sets） */
 export interface IeltsSetAdminMeta {
   id: number;
-  setId: string;
-  date: string;
-  weekday: string;
-  examType: string;
-  region: string;
-  difficulty: 1 | 2 | 3 | 4 | 5;
-  isFree: boolean;
+  /** 业务编号，通常等于 setNo */
+  setId?: string;
+  setNo?: string;
+  title?: string;
+  description?: string;
+  coverUrl?: string;
+  sortOrder?: number;
+  status?: string;
+  date?: string;
+  weekday?: string;
+  examType?: string;
+  region?: string;
+  difficulty?: 1 | 2 | 3 | 4 | 5;
+  isFree: boolean | number;
   hasListening?: boolean;
   hasReading?: boolean;
   hasWriting?: boolean;

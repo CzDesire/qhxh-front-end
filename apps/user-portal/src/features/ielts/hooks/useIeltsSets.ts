@@ -1,11 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiClient } from '../../../lib/api';
+import { featureFlags, ieltsPath } from '@qhxh/config';
 import type { IeltsSetListItem, PracticeStats, QuestionBankFilters } from '@qhxh/types';
-import {
-  filterSets,
-  MOCK_PRACTICE_STATS,
-  MOCK_SETS,
-} from '../../../mocks/ielts-data';
+import { apiClient } from '../../../lib/api';
+import { filterSets, MOCK_PRACTICE_STATS, MOCK_SETS } from '../../../mocks/ielts-data';
 import { unwrapApiData } from '../utils/apiResult';
 
 export interface SetListQuery {
@@ -23,6 +20,10 @@ type SetListResult = {
   pageNum: number;
   pageSize: number;
 };
+
+function allowMockFallback(): boolean {
+  return Boolean(import.meta.env.DEV && featureFlags.ieltsMockFallback);
+}
 
 function fallbackSetList(query: SetListQuery): SetListResult {
   return filterSets({
@@ -43,20 +44,22 @@ function fallbackFilters(): QuestionBankFilters {
 }
 
 /**
- * 后端未就绪或返回空列表时，回退到本地 mock（与首页/课程目录策略一致）。
- * 生产联调有真实数据后会优先使用接口结果。
+ * 套题列表。路径：GET /api/v1/ielts/sets
+ * 仅当 DEV + VITE_IELTS_MOCK_FALLBACK=true 时接口失败才回退本地 mock。
  */
 export function useIeltsSets(query: SetListQuery) {
   return useQuery({
     queryKey: ['ielts', 'sets', query],
     queryFn: async (): Promise<SetListResult> => {
       try {
-        const res = await apiClient.get('/question-banks', { params: query });
+        const res = await apiClient.get(ieltsPath('sets'), { params: query });
         const data = unwrapApiData<SetListResult>(res);
-        if (data?.rows?.length) return data;
-        return fallbackSetList(query);
-      } catch {
-        return fallbackSetList(query);
+        if (data?.rows) return data;
+        if (allowMockFallback()) return fallbackSetList(query);
+        return { rows: [], total: 0, pageNum: query.page ?? 1, pageSize: query.pageSize ?? 20 };
+      } catch (err) {
+        if (allowMockFallback()) return fallbackSetList(query);
+        throw err;
       }
     },
     staleTime: 5 * 60 * 1000,
@@ -69,12 +72,14 @@ export function useIeltsFilters() {
     queryKey: ['ielts', 'filters'],
     queryFn: async (): Promise<QuestionBankFilters> => {
       try {
-        const res = await apiClient.get('/question-banks/filters');
+        const res = await apiClient.get(ieltsPath('sets', 'filters'));
         const data = unwrapApiData<QuestionBankFilters>(res);
-        if (data?.years?.length) return data;
-        return fallbackFilters();
-      } catch {
-        return fallbackFilters();
+        if (data?.years) return data;
+        if (allowMockFallback()) return fallbackFilters();
+        return { years: [], months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
+      } catch (err) {
+        if (allowMockFallback()) return fallbackFilters();
+        throw err;
       }
     },
     staleTime: 10 * 60 * 1000,
@@ -87,17 +92,21 @@ export function usePracticeStats() {
     queryKey: ['ielts', 'practice-stats'],
     queryFn: async (): Promise<PracticeStats> => {
       try {
-        const res = await apiClient.get('/practice/stats');
+        const res = await apiClient.get(ieltsPath('practice', 'stats'));
         const data = unwrapApiData<PracticeStats>(res);
         if (data && typeof data.totalSets === 'number') return data;
-        return MOCK_PRACTICE_STATS;
-      } catch {
-        return MOCK_PRACTICE_STATS;
+        if (allowMockFallback()) return MOCK_PRACTICE_STATS;
+        return {
+          totalSets: 0,
+          weekPracticeCount: 0,
+          streakDays: 0,
+        };
+      } catch (err) {
+        if (allowMockFallback()) return MOCK_PRACTICE_STATS;
+        throw err;
       }
     },
-    // 与全局 5min 一致；统计非关键路径，避免频繁失效导致进页又转圈
     staleTime: 5 * 60 * 1000,
-    // 失败快失败，别默认重试 3 次把「加载」拖成十几秒
     retry: 1,
   });
 }

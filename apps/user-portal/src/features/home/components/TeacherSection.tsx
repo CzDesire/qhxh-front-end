@@ -1,231 +1,254 @@
-import { Heading, Stack, Text, Token } from '@qhxh/ui';
+import { useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import type { TeacherDto } from '@qhxh/types';
-import { ScrollReveal } from './ScrollReveal';
+import { TeacherAvatar } from './TeacherAvatar';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 interface TeacherSectionProps {
   teachers: TeacherDto[];
 }
 
+const CATEGORY_ALL = '热门';
+/** 单卡更宽更高，一屏大约只露出 3 张 */
+const CARD_WIDTH = 340;
+const CARD_GAP = 28;
+
+/**
+ * 名师海报：加宽加长、一屏少露几张、整体更宽
+ */
 export function TeacherSection({ teachers }: TeacherSectionProps) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion();
+  const [category, setCategory] = useState(CATEGORY_ALL);
+
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    teachers.forEach((t) => t.subjects?.forEach((s) => set.add(s)));
+    return [CATEGORY_ALL, ...Array.from(set).slice(0, 12)];
+  }, [teachers]);
+
+  const filtered = useMemo(() => {
+    if (category === CATEGORY_ALL) return teachers;
+    return teachers.filter((t) => t.subjects?.includes(category));
+  }, [teachers, category]);
+
   if (teachers.length === 0) return null;
+
+  const scrollBy = (dir: -1 | 1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollBy({
+      left: dir * (CARD_WIDTH + CARD_GAP),
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+  };
 
   return (
     <section
+      id="teachers"
       style={{
-        position: 'relative',
-        backgroundColor: '#0a0a0a',
-        paddingBlock: 'calc(var(--spacing-12) + var(--spacing-8))',
+        backgroundColor: '#fff',
+        paddingBlock: 'clamp(72px, 9vw, 110px)',
         overflow: 'hidden',
       }}
     >
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          opacity: 0.35,
-          backgroundImage: 'url(/noise.svg)',
-          backgroundRepeat: 'repeat',
-          backgroundSize: '200px 200px',
-        }}
-        aria-hidden="true"
-      />
-
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 1,
-          background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent)',
-        }}
-        aria-hidden="true"
-      />
-
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          maxWidth: 1200,
-          margin: '0 auto',
-          paddingInline: 'var(--spacing-6)',
-        }}
-      >
-        <ScrollReveal
-          hAlign="center"
-          style={{ marginBottom: 'var(--spacing-14)', textAlign: 'center' }}
+      <div style={{ maxWidth: 1440, margin: '0 auto', paddingInline: 'clamp(24px, 4vw, 48px)' }}>
+        <h2
+          style={{
+            margin: 0,
+            textAlign: 'center',
+            color: '#0f172a',
+            fontSize: 'clamp(30px, 4.2vw, 46px)',
+            fontWeight: 600,
+            letterSpacing: '-0.03em',
+            lineHeight: 1.2,
+            maxWidth: 720,
+            marginInline: 'auto',
+          }}
         >
-          <Text
-            type="label"
-            size="sm"
-            weight="semibold"
-            style={{
-              color: 'rgba(255, 255, 255, 0.55)',
-              letterSpacing: '0.08em',
-            }}
-          >
-            OUR TEAM
-          </Text>
-          <Heading
-            level={2}
-            justify="center"
-            style={{
-              color: '#fff',
-              fontSize: 'clamp(32px, 4vw, 48px)',
-              letterSpacing: '-0.03em',
-            }}
-          >
-            名师团队
-          </Heading>
-          <Text
-            type="body"
-            size="lg"
-            justify="center"
-            style={{
-              color: 'rgba(255, 255, 255, 0.6)',
-              maxWidth: 560,
-              marginTop: 'var(--spacing-3)',
-            }}
-          >
-            资深教学团队，陪伴每一位学生抵达目标分数
-          </Text>
-        </ScrollReveal>
+          名师团队，
+          <br />
+          随时给你一份灵感。
+        </h2>
 
-        <Stack gap={10}>
-          {teachers.map((teacher, idx) => {
-            const isReversed = idx % 2 === 1;
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: 12,
+            marginTop: 40,
+            maxWidth: 1100,
+            marginInline: 'auto',
+          }}
+        >
+          {categories.map((cat) => {
+            const active = cat === category;
             return (
-              <ScrollReveal
-                key={teacher.id}
-                delay={idx * 100}
-                direction={isReversed ? 'left' : 'right'}
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  height: 42,
+                  paddingInline: 18,
+                  borderRadius: 999,
+                  border: active ? '1px solid #0f172a' : '1px solid #e2e8f0',
+                  backgroundColor: active ? '#0f172a' : '#fff',
+                  color: active ? '#fff' : '#334155',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
               >
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(2, 1fr)',
-                    gap: 'clamp(var(--spacing-12), 7vw, var(--spacing-20))',
-                    alignItems: 'center',
-                  }}
-                  className="teacher-row"
-                >
-                  <div
-                    style={{
-                      order: isReversed ? 2 : 1,
-                      display: 'flex',
-                      justifyContent: isReversed ? 'flex-end' : 'flex-start',
-                      justifySelf: isReversed ? 'end' : 'start',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '100%',
-                        maxWidth: 360,
-                        aspectRatio: '3 / 4',
-                        borderRadius: 'var(--radius-container)',
-                        overflow: 'hidden',
-                        backgroundColor: '#1a1a1a',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                      }}
-                    >
-                      <img
-                        src={teacher.avatar || '/teacher-placeholder.svg'}
-                        alt={teacher.name}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          display: 'block',
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  <Stack
-                    hAlign="start"
-                    gap={4}
-                    style={{
-                      order: isReversed ? 1 : 2,
-                      justifySelf: isReversed ? 'start' : 'end',
-                      maxWidth: 480,
-                      width: '100%',
-                      paddingInline: 'var(--spacing-4)',
-                      paddingBlock: 'var(--spacing-4)',
-                    }}
-                  >
-                    <Text
-                      type="label"
-                      size="sm"
-                      style={{
-                        color: 'rgba(255, 255, 255, 0.5)',
-                        letterSpacing: '0.06em',
-                        fontFamily: 'var(--font-mono, monospace)',
-                      }}
-                    >
-                      {teacher.title}
-                    </Text>
-                    <Heading
-                      level={3}
-                      style={{
-                        color: '#fff',
-                        fontSize: 'clamp(28px, 3.5vw, 40px)',
-                        letterSpacing: '-0.03em',
-                      }}
-                    >
-                      {teacher.name}
-                    </Heading>
-
-                    {teacher.subjects && teacher.subjects.length > 0 && (
-                      <Stack direction="horizontal" gap={2} wrap="wrap">
-                        {teacher.subjects.map((subject, sidx) => (
-                          <Token
-                            key={`${subject}-${sidx}`}
-                            label={subject}
-                            size="sm"
-                            style={{
-                              backgroundColor: 'rgba(255,255,255,0.08)',
-                              color: 'rgba(255,255,255,0.85)',
-                              border: '1px solid rgba(255,255,255,0.12)',
-                            }}
-                          />
-                        ))}
-                      </Stack>
-                    )}
-
-                    {teacher.introduction && (
-                      <Text
-                        type="body"
-                        size="lg"
-                        style={{
-                          color: 'rgba(255, 255, 255, 0.65)',
-                          lineHeight: 1.7,
-                          maxWidth: 480,
-                        }}
-                      >
-                        “{teacher.introduction}”
-                      </Text>
-                    )}
-                  </Stack>
-                </div>
-              </ScrollReveal>
+                {cat === CATEGORY_ALL ? (
+                  <>
+                    <Star size={14} fill={active ? '#fff' : 'none'} />
+                    {cat}
+                  </>
+                ) : (
+                  cat
+                )}
+              </button>
             );
           })}
-        </Stack>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginTop: 48,
+            marginBottom: 20,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
+            <span style={{ color: '#0f172a', fontSize: 20, fontWeight: 600 }}>热门名师</span>
+            <Link
+              to="/courses/open"
+              style={{ color: '#64748b', fontSize: 15, textDecoration: 'none' }}
+            >
+              查看全部
+            </Link>
+          </div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button
+              type="button"
+              aria-label="向左"
+              onClick={() => scrollBy(-1)}
+              style={navBtnStyle}
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button type="button" aria-label="向右" onClick={() => scrollBy(1)} style={navBtnStyle}>
+              <ChevronRight size={20} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        ref={trackRef}
+        className="teacher-poster-track"
+        style={{
+          display: 'flex',
+          gap: CARD_GAP,
+          overflowX: 'auto',
+          scrollSnapType: 'x mandatory',
+          WebkitOverflowScrolling: 'touch',
+          paddingInline:
+            'max(clamp(24px, 4vw, 48px), calc((100vw - 1440px) / 2 + clamp(24px, 4vw, 48px)))',
+          paddingBottom: 12,
+          scrollbarWidth: 'none',
+        }}
+      >
+        {filtered.map((teacher) => (
+          <article
+            key={teacher.id}
+            data-teacher-card
+            style={{
+              flex: `0 0 ${CARD_WIDTH}px`,
+              scrollSnapAlign: 'start',
+              borderRadius: 18,
+              overflow: 'hidden',
+              position: 'relative',
+              height: 520,
+              backgroundColor: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              boxShadow: '0 12px 36px rgba(15, 23, 42, 0.08)',
+            }}
+          >
+            <div style={{ position: 'absolute', inset: 0 }}>
+              <TeacherAvatar name={teacher.name} src={teacher.avatar || null} alt={teacher.name} />
+            </div>
+
+            <div
+              style={{
+                position: 'absolute',
+                inset: 'auto 0 0 0',
+                padding: '64px 22px 24px',
+                background:
+                  'linear-gradient(180deg, transparent 0%, rgba(15,23,42,0.42) 38%, rgba(15,23,42,0.9) 100%)',
+                zIndex: 1,
+              }}
+            >
+              <div
+                style={{
+                  color: '#fff',
+                  fontSize: 28,
+                  fontWeight: 600,
+                  letterSpacing: '-0.02em',
+                  lineHeight: 1.15,
+                  fontFamily: 'Georgia, "Times New Roman", "Songti SC", serif',
+                }}
+              >
+                {teacher.name}
+              </div>
+              <div
+                style={{
+                  marginTop: 10,
+                  height: 1,
+                  width: 36,
+                  backgroundColor: 'rgba(255,255,255,0.5)',
+                }}
+              />
+              <div
+                style={{
+                  marginTop: 10,
+                  color: 'rgba(255,255,255,0.82)',
+                  fontSize: 14,
+                  lineHeight: 1.45,
+                }}
+              >
+                {teacher.title}
+              </div>
+            </div>
+          </article>
+        ))}
       </div>
 
       <style>{`
-        @media (max-width: 960px) {
-          .teacher-row {
-            grid-template-columns: 1fr !important;
-          }
-          .teacher-row > * {
-            order: unset !important;
-            justify-content: center !important;
-            justify-self: center !important;
-            text-align: center !important;
-          }
-        }
+        .teacher-poster-track::-webkit-scrollbar { display: none; }
       `}</style>
     </section>
   );
 }
+
+const navBtnStyle: React.CSSProperties = {
+  width: 42,
+  height: 42,
+  borderRadius: '50%',
+  border: '1px solid #e2e8f0',
+  backgroundColor: '#fff',
+  color: '#0f172a',
+  cursor: 'pointer',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
+};

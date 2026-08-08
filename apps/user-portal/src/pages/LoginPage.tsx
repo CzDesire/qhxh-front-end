@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [code, setCode] = useState('');
   const [uuid, setUuid] = useState('');
   const [captchaImg, setCaptchaImg] = useState('');
+  const [captchaEnabled, setCaptchaEnabled] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -23,32 +24,60 @@ export default function LoginPage() {
   const refreshCaptcha = async () => {
     try {
       const data = await authService.getCaptcha();
-      setUuid(data.uuid);
-      setCaptchaImg(`data:image/png;base64,${data.img}`);
+      const enabled = data.captchaEnabled === true && Boolean(data.img);
+      setCaptchaEnabled(enabled);
+      setUuid(data.uuid || '');
+      setCaptchaImg(enabled && data.img ? `data:image/png;base64,${data.img}` : '');
+      if (!enabled) {
+        setCode('');
+      }
     } catch {
-      setError('验证码加载失败');
+      // 验证码接口失败时不阻断登录（后端可能关闭 captcha）
+      setCaptchaEnabled(false);
+      setCaptchaImg('');
+      setUuid('');
     }
   };
 
   useEffect(() => {
-    refreshCaptcha();
+    void refreshCaptcha();
   }, []);
+
+  const resolveErrorMessage = (err: unknown): string => {
+    if (err && typeof err === 'object') {
+      const anyErr = err as {
+        message?: string;
+        response?: { data?: { msg?: string; message?: string } };
+      };
+      const msg = anyErr.response?.data?.msg || anyErr.response?.data?.message || anyErr.message;
+      if (msg) return msg;
+    }
+    return '登录失败，请检查账号密码';
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
     try {
-      await login({ username, password, code, uuid }, rememberMe);
+      await login(
+        {
+          username: username.trim(),
+          password,
+          code: captchaEnabled ? code : '',
+          uuid: captchaEnabled ? uuid : '',
+        },
+        rememberMe,
+      );
       const [info] = await Promise.all([authService.getInfo(), authService.getRouters()]);
       setUser(info);
-      setPermissions(info.permissions);
-      setMenus([]); // 后续接入菜单转换器与动态路由
+      setPermissions(info.permissions ?? []);
+      setMenus([]);
       const returnUrl = searchParams.get('return_url') || '/';
       navigate(returnUrl, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : '登录失败');
-      refreshCaptcha();
+      setError(resolveErrorMessage(err));
+      void refreshCaptcha();
     } finally {
       setLoading(false);
     }
@@ -59,6 +88,13 @@ export default function LoginPage() {
       <Heading level={1} justify="center">
         启汇曦和
       </Heading>
+      <Text
+        type="supporting"
+        color="secondary"
+        style={{ display: 'block', textAlign: 'center', marginTop: 8 }}
+      >
+        演示账号：demo / demo（也可 admin / admin123）
+      </Text>
 
       <form onSubmit={handleSubmit}>
         <Stack gap={4} style={{ marginTop: 'var(--spacing-6)' }}>
@@ -81,35 +117,37 @@ export default function LoginPage() {
             isRequired
             htmlName="current-password"
           />
-          <Stack direction="horizontal" gap={2}>
-            <TextInput
-              label="验证码"
-              isLabelHidden
-              placeholder="验证码"
-              value={code}
-              onChange={(value: string) => setCode(value)}
-              isRequired
-              style={{ flex: 1 }}
-            />
-            {captchaImg && (
-              <button
-                type="button"
-                onClick={refreshCaptcha}
-                style={{
-                  height: 40,
-                  padding: 0,
-                  overflow: 'hidden',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: 'var(--radius-inner)',
-                  background: 'transparent',
-                  cursor: 'pointer',
-                }}
-                aria-label="刷新验证码"
-              >
-                <img src={captchaImg} alt="验证码" style={{ height: '100%', width: 'auto' }} />
-              </button>
-            )}
-          </Stack>
+          {captchaEnabled ? (
+            <Stack direction="horizontal" gap={2}>
+              <TextInput
+                label="验证码"
+                isLabelHidden
+                placeholder="验证码"
+                value={code}
+                onChange={(value: string) => setCode(value)}
+                isRequired
+                style={{ flex: 1 }}
+              />
+              {captchaImg ? (
+                <button
+                  type="button"
+                  onClick={() => void refreshCaptcha()}
+                  style={{
+                    height: 40,
+                    padding: 0,
+                    overflow: 'hidden',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 'var(--radius-inner)',
+                    background: 'transparent',
+                    cursor: 'pointer',
+                  }}
+                  aria-label="刷新验证码"
+                >
+                  <img src={captchaImg} alt="验证码" style={{ height: '100%', width: 'auto' }} />
+                </button>
+              ) : null}
+            </Stack>
+          ) : null}
           <label
             style={{
               display: 'flex',
@@ -127,11 +165,20 @@ export default function LoginPage() {
             />
             记住我
           </label>
-          {error && (
-            <Text type="body" color="accent" style={{ fontSize: 14 }}>
+          {error ? (
+            <Text
+              type="body"
+              style={{
+                fontSize: 14,
+                color: 'var(--geist-red-700, #b91c1c)',
+                background: 'var(--geist-red-100, #fee2e2)',
+                padding: '8px 12px',
+                borderRadius: 8,
+              }}
+            >
               {error}
             </Text>
-          )}
+          ) : null}
           <Button
             type="submit"
             label={loading ? '登录中...' : '登录'}

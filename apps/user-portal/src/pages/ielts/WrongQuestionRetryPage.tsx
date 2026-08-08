@@ -1,19 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import {
-  Button,
-  Card,
-  Heading,
-  QuestionCard,
-  Stack,
-  Text,
-  Thinking,
-} from '@qhxh/ui';
+import { Button, Card, Heading, QuestionCard, Stack, Text, Thinking } from '@qhxh/ui';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import {
   useMasterWrongQuestion,
   useRetryWrongQuestion,
+  useStartWrongQuestionReview,
   useWrongQuestionDetail,
 } from '../../features/ielts/hooks/useWrongQuestions';
 
@@ -23,8 +16,18 @@ export default function WrongQuestionRetryPage() {
   const { data, isLoading } = useWrongQuestionDetail(wqId);
   const retry = useRetryWrongQuestion();
   const master = useMasterWrongQuestion();
+  const startReview = useStartWrongQuestionReview();
   const [answer, setAnswer] = useState<unknown>('');
   const [result, setResult] = useState<{ correct: boolean; explanation?: string } | null>(null);
+  const startedRef = useRef<string | null>(null);
+
+  // Enter reviewing on mount (D14); idempotent on reviewing/mastered
+  useEffect(() => {
+    if (!wqId || startedRef.current === wqId) return;
+    startedRef.current = wqId;
+    startReview.mutate(wqId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once per wqId
+  }, [wqId]);
 
   if (isLoading) return <Thinking variant="page" />;
   if (!data) {
@@ -89,7 +92,11 @@ export default function WrongQuestionRetryPage() {
           label="标记掌握"
           onClick={() => master.mutate({ wqId, mastered: true })}
         />
-        <Button variant="ghost" label="返回列表" onClick={() => navigate('/ielts/wrong-questions')} />
+        <Button
+          variant="ghost"
+          label="返回列表"
+          onClick={() => navigate('/ielts/wrong-questions')}
+        />
       </Stack>
     </IeltsPageShell>
   );

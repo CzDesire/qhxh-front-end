@@ -7,7 +7,6 @@ import {
   CheckboxInput,
   Grid,
   NumberInput,
-  Selector,
   Stack,
   Text,
   TextArea,
@@ -18,9 +17,8 @@ import { TabList, Tab } from '@astryxdesign/core';
 import { ArrowLeft } from 'lucide-react';
 import type { IeltsSetAdminMeta } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
+import { ImageUploadField } from '../../features/content/components/ImageUploadField';
 
-const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-const EXAM_TYPES = ['Academic', 'General'] as const;
 const TABS = [
   { id: 'meta', label: '元信息' },
   { id: 'listening', label: '听力' },
@@ -29,20 +27,19 @@ const TABS = [
   { id: 'speaking', label: '口语' },
 ] as const;
 
-function weekdayFromDate(dateStr: string) {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return '';
-  return WEEKDAYS[d.getDay()];
-}
+type IeltsSetForm = Partial<IeltsSetAdminMeta> & {
+  title?: string;
+  setNo?: string;
+  description?: string;
+  sortOrder?: number;
+};
 
-const EMPTY: Partial<IeltsSetAdminMeta> = {
+const EMPTY: IeltsSetForm = {
+  title: '',
+  setNo: '',
   setId: '',
-  date: '',
-  weekday: '',
-  examType: 'Academic',
-  region: '大陆',
-  difficulty: 3,
+  description: '',
+  sortOrder: 0,
   isFree: false,
   hasListening: false,
   hasReading: false,
@@ -50,13 +47,17 @@ const EMPTY: Partial<IeltsSetAdminMeta> = {
   hasSpeaking: false,
 };
 
+function asBool(v: unknown): boolean {
+  return v === true || v === 1 || v === '1' || v === 'true';
+}
+
 export default function IeltsSetDetailPage() {
   const navigate = useNavigate();
   const { setId } = useParams();
   const isNew = setId === 'new' || !setId;
-  const { list, create, update } = useContentCrud<IeltsSetAdminMeta>('ielts-sets');
+  const { list, create, update } = useContentCrud<IeltsSetAdminMeta & { id: number }>('ielts-sets');
   const [tab, setTab] = useState('meta');
-  const [values, setValues] = useState<Partial<IeltsSetAdminMeta>>(EMPTY);
+  const [values, setValues] = useState<IeltsSetForm>(EMPTY);
   const [contentNotes, setContentNotes] = useState({
     listening: '',
     reading: '',
@@ -64,45 +65,81 @@ export default function IeltsSetDetailPage() {
     speaking: '',
   });
 
-  const existing = useMemo(
-    () => (isNew ? undefined : list.data?.find((item) => item.setId === setId)),
-    [isNew, list.data, setId],
-  );
+  const existing = useMemo(() => {
+    if (isNew || !list.data) return undefined;
+    return list.data.find(
+      (item) =>
+        String(item.id) === String(setId) ||
+        String(item.setId || '') === String(setId) ||
+        String(item.setNo || '') === String(setId),
+    );
+  }, [isNew, list.data, setId]);
 
   useEffect(() => {
-    if (existing) setValues(existing);
+    if (existing) {
+      setValues({
+        ...existing,
+        title: existing.title || '',
+        setNo: existing.setNo || existing.setId || '',
+        setId: existing.setId || existing.setNo || '',
+        description: existing.description || '',
+        sortOrder: existing.sortOrder ?? 0,
+        isFree: asBool(existing.isFree),
+      });
+    }
   }, [existing]);
 
   if (!isNew && list.isLoading) return <Thinking variant="page" />;
 
-  const handleChange = <K extends keyof IeltsSetAdminMeta>(
-    key: K,
-    value: IeltsSetAdminMeta[K],
-  ) => {
+  if (!isNew && !list.isLoading && !existing) {
+    return (
+      <Stack gap={4}>
+        <Text>套题不存在</Text>
+        <Button label="返回列表" onClick={() => navigate('/content/ielts-sets')} />
+      </Stack>
+    );
+  }
+
+  const handleChange = <K extends keyof IeltsSetForm>(key: K, value: IeltsSetForm[K]) => {
     setValues((prev) => {
       const next = { ...prev, [key]: value };
-      if (key === 'date' && typeof value === 'string') {
-        next.weekday = weekdayFromDate(value);
-      }
+      // setNo / setId 保持同步
+      if (key === 'setNo' && typeof value === 'string') next.setId = value;
+      if (key === 'setId' && typeof value === 'string') next.setNo = value;
       return next;
     });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const setNo = (values.setNo || values.setId || '').trim();
+    const title = (values.title || setNo || '').trim();
+    if (!title) return;
+
     const payload = {
-      ...values,
-      weekday: values.weekday || weekdayFromDate(values.date || ''),
+      title,
+      setNo: setNo || undefined,
+      setId: setNo || undefined,
+      description: values.description || '',
+      sortOrder: values.sortOrder ?? 0,
+      isFree: asBool(values.isFree),
+      coverUrl: values.coverUrl,
     };
+
     if (isNew) {
-      await create.mutateAsync(payload);
+      await create.mutateAsync(payload as Partial<IeltsSetAdminMeta & { id: number }>);
     } else if (existing) {
-      await update.mutateAsync({ id: existing.id, payload });
+      await update.mutateAsync({
+        id: existing.id,
+        payload: payload as Partial<IeltsSetAdminMeta & { id: number }>,
+      });
     }
     navigate('/content/ielts-sets');
   };
 
   const isSubmitting = create.isPending || update.isPending;
+  const displayCode = values.setNo || values.setId || existing?.id || setId;
+  const free = asBool(values.isFree);
 
   return (
     <Stack gap={4} padding={0}>
@@ -118,15 +155,12 @@ export default function IeltsSetDetailPage() {
           />
           <Stack gap={1}>
             <Text type="display-2" as="h1">
-              {isNew ? '新建雅思套题' : `套题 ${existing?.setId || setId}`}
+              {isNew ? '新建雅思套题' : `套题 ${displayCode}`}
             </Text>
-            {!isNew && existing ? (
+            {!isNew ? (
               <Stack direction="horizontal" gap={2}>
-                <Badge label={existing.examType} />
-                <Badge
-                  label={existing.isFree ? '免费试做' : '付费'}
-                  variant={existing.isFree ? 'success' : 'neutral'}
-                />
+                <Badge label={values.title || displayCode || ''} />
+                <Badge label={free ? '免费试做' : '付费'} variant={free ? 'success' : 'neutral'} />
               </Stack>
             ) : null}
           </Stack>
@@ -145,77 +179,74 @@ export default function IeltsSetDetailPage() {
             <Stack gap={4}>
               <Grid columns={2} gap={4}>
                 <TextInput
-                  label="套题 ID (setId)"
-                  value={values.setId || ''}
-                  onChange={(value) => handleChange('setId', value)}
-                  placeholder="如 2024-01-13"
+                  label="套题编号 (setNo)"
+                  value={values.setNo || values.setId || ''}
+                  onChange={(value) => handleChange('setNo', value)}
+                  placeholder="如 C18T1"
                   isRequired
                   isDisabled={!isNew}
                 />
                 <TextInput
-                  label="考试日期"
-                  value={values.date || ''}
-                  onChange={(value) => handleChange('date', value)}
-                  placeholder="YYYY-MM-DD"
+                  label="标题"
+                  value={values.title || ''}
+                  onChange={(value) => handleChange('title', value)}
+                  placeholder="如 Cambridge 18 Test 1"
                   isRequired
                 />
               </Grid>
-              <Grid columns={2} gap={4}>
-                <TextInput
-                  label="星期"
-                  value={values.weekday || ''}
-                  onChange={(value) => handleChange('weekday', value)}
-                  placeholder="由日期自动计算"
-                />
-                <Selector
-                  label="考试类型"
-                  options={[...EXAM_TYPES]}
-                  value={values.examType || 'Academic'}
-                  onChange={(value) => handleChange('examType', value)}
-                />
-              </Grid>
-              <Grid columns={2} gap={4}>
-                <TextInput
-                  label="考区"
-                  value={values.region || ''}
-                  onChange={(value) => handleChange('region', value)}
-                  isRequired
-                />
-                <NumberInput
-                  label="难度 (1–5 星)"
-                  value={values.difficulty ?? null}
-                  onChange={(value) =>
-                    handleChange('difficulty', Math.min(5, Math.max(1, value || 1)) as 1 | 2 | 3 | 4 | 5)
-                  }
-                />
-              </Grid>
+              <NumberInput
+                label="排序"
+                value={values.sortOrder ?? 0}
+                onChange={(value) => handleChange('sortOrder', value || 0)}
+              />
+              <ImageUploadField
+                label="套题封面"
+                value={values.coverUrl || ''}
+                onChange={(url) => handleChange('coverUrl', url)}
+                variant="cover"
+                hint="可选"
+              />
+              <TextArea
+                label="描述"
+                value={values.description || ''}
+                onChange={(value) => handleChange('description', value)}
+                rows={3}
+                placeholder="套题简介"
+              />
               <Stack direction="horizontal" gap={4} style={{ flexWrap: 'wrap' }}>
                 <CheckboxInput
                   label="免费试做 isFree"
-                  value={values.isFree ?? false}
+                  value={free}
                   onChange={(value) => handleChange('isFree', value)}
                 />
                 <CheckboxInput
                   label="听力已配置"
                   value={values.hasListening ?? false}
                   onChange={(value) => handleChange('hasListening', value)}
+                  isDisabled
                 />
                 <CheckboxInput
                   label="阅读已配置"
                   value={values.hasReading ?? false}
                   onChange={(value) => handleChange('hasReading', value)}
+                  isDisabled
                 />
                 <CheckboxInput
                   label="写作已配置"
                   value={values.hasWriting ?? false}
                   onChange={(value) => handleChange('hasWriting', value)}
+                  isDisabled
                 />
                 <CheckboxInput
                   label="口语已配置"
                   value={values.hasSpeaking ?? false}
                   onChange={(value) => handleChange('hasSpeaking', value)}
+                  isDisabled
                 />
               </Stack>
+              <Text type="supporting" color="secondary">
+                四科配置状态由 section 数据自动汇总，不可手改；完整题目编辑后续对接 section 接口。
+              </Text>
               <Stack direction="horizontal" gap={3} justify="end">
                 <Button
                   type="button"
@@ -245,38 +276,18 @@ export default function IeltsSetDetailPage() {
             </Text>
             <Text type="supporting">
               一期支持在此维护各科 JSON / 说明；完整题目编辑器可对接
-              `/api/admin/ielts/sets/:setId/{tab}` 后扩展。
+              `/api/v1/admin/ielts-sets/:id/sections` 后扩展。
             </Text>
             <TextArea
               label="内容配置（JSON 或备注）"
               value={contentNotes[tab as keyof typeof contentNotes] || ''}
-              onChange={(value) =>
-                setContentNotes((prev) => ({ ...prev, [tab]: value }))
-              }
+              onChange={(value) => setContentNotes((prev) => ({ ...prev, [tab]: value }))}
               rows={12}
               placeholder={`粘贴 ${tab} 内容 JSON，或填写配置说明`}
             />
-            <Stack direction="horizontal" justify="end">
-              <Button
-                label="标记已配置并保存"
-                variant="primary"
-                onClick={async () => {
-                  const flagKey =
-                    tab === 'listening'
-                      ? 'hasListening'
-                      : tab === 'reading'
-                        ? 'hasReading'
-                        : tab === 'writing'
-                          ? 'hasWriting'
-                          : 'hasSpeaking';
-                  const payload = { ...values, [flagKey]: true };
-                  if (existing) {
-                    await update.mutateAsync({ id: existing.id, payload });
-                    setValues(payload);
-                  }
-                }}
-              />
-            </Stack>
+            <Text type="supporting" color="secondary">
+              当前环境 section 内容由后端独立表维护；此备注仅本地草稿，保存元信息不会写入 section。
+            </Text>
           </Stack>
         </Card>
       )}

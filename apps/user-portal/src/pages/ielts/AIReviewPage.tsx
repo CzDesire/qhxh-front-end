@@ -1,15 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Button,
-  Card,
-  EmptyState,
-  Grid,
-  Heading,
-  Stack,
-  Text,
-  Thinking,
-} from '@qhxh/ui';
+import { Button, Card, EmptyState, Grid, Heading, Stack, Text, Thinking } from '@qhxh/ui';
 import { RefreshCw } from 'lucide-react';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
@@ -20,6 +11,21 @@ import {
   useRefreshAIReview,
 } from '../../features/ielts/hooks/useAIPractice';
 import { useMembership } from '../../features/ielts/hooks/useMembership';
+
+const ACTION_URL_ALLOWLIST = [
+  '/ielts/wrong-questions',
+  '/ielts/practice',
+  '/ielts/ai-practice',
+  '/ielts/vocabulary',
+];
+
+function isSafeActionUrl(url: string | undefined): url is string {
+  if (!url || typeof url !== 'string') return false;
+  if (url.startsWith('//') || url.includes('://')) return false;
+  return ACTION_URL_ALLOWLIST.some(
+    (prefix) => url === prefix || url.startsWith(`${prefix}?`) || url.startsWith(`${prefix}/`),
+  );
+}
 
 export default function AIReviewPage() {
   const navigate = useNavigate();
@@ -79,6 +85,7 @@ export default function AIReviewPage() {
                 <Stack gap={1}>
                   <Text type="label" color="secondary">
                     {IELTS_SUBJECT_LABELS[item.subject]}
+                    {item.type ? ` · ${item.type}` : ''}
                   </Text>
                   <Heading level={4}>{item.knowledgePointName}</Heading>
                   <DifficultyStars value={item.difficulty} />
@@ -89,11 +96,16 @@ export default function AIReviewPage() {
                 </Text>
                 <Button
                   label="开始复习"
-                  onClick={() =>
+                  onClick={() => {
+                    if (isSafeActionUrl(item.actionUrl)) {
+                      navigate(item.actionUrl);
+                      return;
+                    }
+                    // fallback if backend omitted actionUrl
                     navigate(
-                      `/ielts/ai-practice?topic=topic-${item.subject}-form&kpId=${item.knowledgePointId}`,
-                    )
-                  }
+                      `/ielts/ai-practice?topic=topic-${item.subject}-form&kpId=${item.knowledgePointId ?? ''}`,
+                    );
+                  }}
                 />
               </Stack>
             </Card>

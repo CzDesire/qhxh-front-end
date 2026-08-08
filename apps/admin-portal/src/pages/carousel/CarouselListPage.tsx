@@ -10,10 +10,10 @@ import { PageHeader } from '../../features/content/components/PageHeader';
 export default function CarouselListPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const { list, remove } = useContentCrud<CarouselDto>('carousel');
+  const { list, remove } = useContentCrud<CarouselDto>('carousels');
 
   const filtered = (list.data || []).filter((item) =>
-    item.title.toLowerCase().includes(search.toLowerCase()),
+    (item.title || '').toLowerCase().includes(search.toLowerCase()),
   );
 
   return (

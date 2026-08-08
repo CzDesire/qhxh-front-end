@@ -1,80 +1,115 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { Button, Card, Stack, Text, TextArea, TextInput, Thinking } from '@qhxh/ui';
+import { ArrowLeft, Plus, Upload } from 'lucide-react';
 import {
-  Button,
-  Card,
-  Stack,
-  Text,
-  TextArea,
-  TextInput,
-  Thinking,
-} from '@qhxh/ui';
-import { ArrowLeft, Plus } from 'lucide-react';
-import type { WordBookDto, WordDto } from '@qhxh/types';
-import { useContentCrud } from '../../features/content/hooks/useContentCrud';
+  useContentCrud,
+  useWordList,
+  useWordMutations,
+} from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
-import { getMockWords } from '../../features/content/mocks/adminMockData';
+import { ImageUploadField } from '../../features/content/components/ImageUploadField';
+import type { AdminWordBookRow } from './WordBookListPage';
 
 export default function WordBookDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const isNew = !id || id === 'new';
-  const { list, create, update } = useContentCrud<WordBookDto>('word-books');
-  const [book, setBook] = useState<Partial<WordBookDto>>({
-    name: '',
+  const bookId = isNew ? undefined : Number(id);
+  const { list, create, update } = useContentCrud<AdminWordBookRow>('word-books');
+  const wordsQuery = useWordList(bookId);
+  const { addWord, removeWord, importCsv } = useWordMutations(bookId);
+
+  const [book, setBook] = useState<Partial<AdminWordBookRow>>({
+    title: '',
     coverUrl: '',
     category: '',
     description: '',
     wordCount: 0,
+    status: '0',
   });
-  const [words, setWords] = useState<WordDto[]>([]);
-  const [draft, setDraft] = useState<Partial<WordDto>>({
+  const [draft, setDraft] = useState({
     word: '',
     phonetic: '',
     definition: '',
     example: '',
   });
+  const [csvText, setCsvText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isNew && list.data) {
       const row = list.data.find((item) => item.id === Number(id));
       if (row) {
-        setBook(row);
-        setWords(getMockWords(row.id));
+        setBook({
+          ...row,
+          title: row.title || row.name || '',
+        });
       }
     }
   }, [isNew, id, list.data]);
 
   if (!isNew && list.isLoading) return <Thinking variant="page" />;
 
+  const words = wordsQuery.data || [];
+
   const handleSaveBook = async () => {
     setSaving(true);
+    setMessage(null);
     try {
-      const payload = { ...book, wordCount: words.length };
+      const payload = {
+        title: book.title || book.name || '',
+        description: book.description || '',
+        category: book.category || '',
+        coverUrl: book.coverUrl || '',
+        status: book.status || '0',
+        sortOrder: book.sortOrder ?? 0,
+      };
       if (isNew) {
-        await create.mutateAsync(payload);
+        // interceptor unwrap → 实体本身
+        const created = (await create.mutateAsync(payload)) as AdminWordBookRow | undefined;
+        const newId = created?.id;
+        setMessage('词书已创建');
+        if (newId) navigate(`/content/word-books/${newId}`, { replace: true });
+        else navigate('/content/word-books');
       } else {
         await update.mutateAsync({ id: Number(id), payload });
+        setMessage('词书已保存');
       }
-      if (isNew) navigate('/content/word-books');
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : '保存失败');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleAddWord = () => {
-    if (!draft.word || !draft.definition) return;
-    const next: WordDto = {
-      id: words.reduce((m, w) => Math.max(m, w.id), 0) + 1,
-      word: draft.word,
-      phonetic: draft.phonetic,
-      definition: draft.definition,
-      example: draft.example,
-      audioUrl: draft.audioUrl,
-    };
-    setWords((prev) => [...prev, next]);
-    setDraft({ word: '', phonetic: '', definition: '', example: '' });
+  const handleAddWord = async () => {
+    if (!bookId || !draft.word || !draft.definition) return;
+    setMessage(null);
+    try {
+      await addWord.mutateAsync({
+        word: draft.word,
+        phonetic: draft.phonetic,
+        meaning: draft.definition,
+        example: draft.example,
+      });
+      setDraft({ word: '', phonetic: '', definition: '', example: '' });
+      setMessage('单词已添加');
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : '添加失败');
+    }
+  };
+
+  const handleImport = async () => {
+    if (!bookId || !csvText.trim()) return;
+    try {
+      const res = (await importCsv.mutateAsync(csvText)) as { imported?: number };
+      setMessage(`已导入 ${res?.imported ?? 0} 个词`);
+      setCsvText('');
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : '导入失败');
+    }
   };
 
   return (
@@ -89,28 +124,37 @@ export default function WordBookDetailPage() {
           onClick={() => navigate('/content/word-books')}
         />
         <Text type="display-2" as="h1">
-          {isNew ? '新建单词书' : book.name || '词书详情'}
+          {isNew ? '新建单词书' : book.title || book.name || '词书详情'}
         </Text>
       </Stack>
+
+      {message ? (
+        <Text type="supporting" style={{ color: 'var(--color-text-secondary)' }}>
+          {message}
+        </Text>
+      ) : null}
 
       <Card padding={6}>
         <Stack gap={4}>
           <Text type="large">词书信息</Text>
           <TextInput
             label="词书名"
-            value={book.name || ''}
-            onChange={(value) => setBook((p) => ({ ...p, name: value }))}
+            value={book.title || book.name || ''}
+            onChange={(value) => setBook((p) => ({ ...p, title: value, name: value }))}
             isRequired
           />
-          <TextInput
-            label="封面 URL"
+          <ImageUploadField
+            label="词书封面"
             value={book.coverUrl || ''}
-            onChange={(value) => setBook((p) => ({ ...p, coverUrl: value }))}
+            onChange={(url) => setBook((p) => ({ ...p, coverUrl: url }))}
+            variant="cover"
+            hint="可选"
           />
           <TextInput
             label="分类"
             value={book.category || ''}
             onChange={(value) => setBook((p) => ({ ...p, category: value }))}
+            placeholder="core / academic"
           />
           <TextArea
             label="描述"
@@ -141,7 +185,7 @@ export default function WordBookDetailPage() {
                   label="单词"
                   isLabelHidden
                   placeholder="单词"
-                  value={draft.word || ''}
+                  value={draft.word}
                   onChange={(value) => setDraft((p) => ({ ...p, word: value }))}
                   style={{ minWidth: 120 }}
                 />
@@ -149,7 +193,7 @@ export default function WordBookDetailPage() {
                   label="音标"
                   isLabelHidden
                   placeholder="音标"
-                  value={draft.phonetic || ''}
+                  value={draft.phonetic}
                   onChange={(value) => setDraft((p) => ({ ...p, phonetic: value }))}
                   style={{ minWidth: 120 }}
                 />
@@ -157,27 +201,60 @@ export default function WordBookDetailPage() {
                   label="释义"
                   isLabelHidden
                   placeholder="释义"
-                  value={draft.definition || ''}
+                  value={draft.definition}
                   onChange={(value) => setDraft((p) => ({ ...p, definition: value }))}
                   style={{ minWidth: 180, flex: 1 }}
                 />
-                <Button label="添加" icon={<Plus size={16} />} size="sm" onClick={handleAddWord} />
+                <Button
+                  label="添加"
+                  icon={<Plus size={16} />}
+                  size="sm"
+                  onClick={handleAddWord}
+                  isLoading={addWord.isPending}
+                />
+              </Stack>
+              <TextArea
+                label="CSV 批量导入"
+                value={csvText}
+                onChange={setCsvText}
+                rows={3}
+                placeholder={'# word,phonetic,meaning,example\nabandon,/əˈbændən/,v. 放弃,'}
+              />
+              <Stack direction="horizontal" justify="end">
+                <Button
+                  label="导入 CSV"
+                  icon={<Upload size={16} />}
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleImport}
+                  isLoading={importCsv.isPending}
+                />
               </Stack>
             </Stack>
           </Card>
-          <CrudTable
-            data={words}
-            onDelete={(wordId) => setWords((prev) => prev.filter((w) => w.id !== wordId))}
-            columns={[
-              { key: 'word', header: '单词', render: (row) => row.word },
-              { key: 'phonetic', header: '音标', render: (row) => row.phonetic || '-' },
-              { key: 'def', header: '释义', render: (row) => row.definition },
-              { key: 'example', header: '例句', render: (row) => row.example || '-' },
-            ]}
-          />
+          {wordsQuery.isLoading ? (
+            <Thinking />
+          ) : (
+            <CrudTable
+              data={words}
+              onDelete={async (wordId) => {
+                await removeWord.mutateAsync(wordId);
+              }}
+              columns={[
+                { key: 'word', header: '单词', render: (row) => row.word },
+                { key: 'phonetic', header: '音标', render: (row) => row.phonetic || '-' },
+                {
+                  key: 'def',
+                  header: '释义',
+                  render: (row) => row.definition || row.meaning || '-',
+                },
+                { key: 'example', header: '例句', render: (row) => row.example || '-' },
+              ]}
+            />
+          )}
         </>
       ) : (
-        <Text type="supporting">保存词书后可管理单词</Text>
+        <Text type="supporting">保存词书后可管理单词与 CSV 导入</Text>
       )}
     </Stack>
   );

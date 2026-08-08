@@ -473,9 +473,12 @@ type MutableRow = { id: number } & Record<string, unknown>;
 
 const STORE: Record<string, MutableRow[]> = {
   carousel: MOCK_CAROUSEL.map((x) => ({ ...x })),
+  carousels: MOCK_CAROUSEL.map((x) => ({ ...x })),
   teachers: MOCK_TEACHERS.map((x) => ({ ...x })),
   testimonials: MOCK_TESTIMONIALS.map((x) => ({ ...x })),
   scoreBoard: MOCK_SCORE_BOARD.map((x) => ({ ...x })),
+  'score-cases': MOCK_SCORE_BOARD.map((x) => ({ ...x })),
+  'score-board': MOCK_SCORE_BOARD.map((x) => ({ ...x })),
   courses: MOCK_COURSES.map((x) => ({ ...x })),
   materials: MOCK_MATERIALS.map((x) => ({ ...x })),
   'ielts-sets': MOCK_IELTS_SETS.map((x) => ({ ...x })),
@@ -484,6 +487,7 @@ const STORE: Record<string, MutableRow[]> = {
   'word-books': MOCK_WORD_BOOKS.map((x) => ({ ...x })),
   users: MOCK_USERS.map((x) => ({ ...x, id: x.userId })),
   schedule: MOCK_SCHEDULE.map((x) => ({ ...x })),
+  schedules: MOCK_SCHEDULE.map((x) => ({ ...x })),
   subjects: MOCK_SUBJECTS.map((x) => ({ ...x })),
   'knowledge-points': MOCK_KNOWLEDGE.map((x) => ({ ...x })),
   'global-params': MOCK_GLOBAL_PARAMS.map((x) => ({ ...x })),
@@ -500,7 +504,10 @@ export function getMockById<T>(resource: string, id: number): T | undefined {
   return row ? ({ ...row } as T) : undefined;
 }
 
-export function createMock<T extends Record<string, unknown>>(resource: string, payload: Partial<T>): T {
+export function createMock<T extends Record<string, unknown>>(
+  resource: string,
+  payload: Partial<T>,
+): T {
   const list = STORE[resource] || (STORE[resource] = []);
   const nextId = list.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
   const row = { ...payload, id: nextId } as MutableRow;

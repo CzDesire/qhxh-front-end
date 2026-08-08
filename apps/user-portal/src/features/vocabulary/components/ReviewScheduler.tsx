@@ -1,16 +1,17 @@
 import { Button, Card, Stack, Text } from '@qhxh/ui';
-import type { WordDto, WordMasteryDto } from '@qhxh/types';
+import type { StudyRate, WordDto, WordMasteryDto } from '@qhxh/types';
+import { STUDY_RATE_LABELS } from '@qhxh/types';
 
 interface ReviewSchedulerProps {
   words: (WordDto & WordMasteryDto)[];
-  onRate?: (wordId: number, level: 'known' | 'vague' | 'unknown') => void;
+  onRate?: (wordId: number, level: StudyRate) => void;
 }
 
 export function ReviewScheduler({ words, onRate }: ReviewSchedulerProps) {
   if (words.length === 0) {
     return (
       <Text type="body" color="secondary">
-        No words to review today.
+        今天没有待复习单词。
       </Text>
     );
   }
@@ -31,19 +32,19 @@ export function ReviewScheduler({ words, onRate }: ReviewSchedulerProps) {
                 <Button
                   variant="destructive"
                   size="sm"
-                  label="Hard"
-                  onClick={() => onRate(word.id, 'unknown')}
+                  label={STUDY_RATE_LABELS.forgot}
+                  onClick={() => onRate(word.id, 'forgot')}
                 />
                 <Button
                   variant="secondary"
                   size="sm"
-                  label="Good"
-                  onClick={() => onRate(word.id, 'vague')}
+                  label={STUDY_RATE_LABELS.fuzzy}
+                  onClick={() => onRate(word.id, 'fuzzy')}
                 />
                 <Button
                   variant="primary"
                   size="sm"
-                  label="Easy"
+                  label={STUDY_RATE_LABELS.known}
                   onClick={() => onRate(word.id, 'known')}
                 />
               </Stack>

@@ -1,26 +1,43 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Stack, TextInput } from '@qhxh/ui';
+import { Badge, Stack, TextInput } from '@qhxh/ui';
 import { Search } from 'lucide-react';
-import type { WordBookDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { PageHeader } from '../../features/content/components/PageHeader';
 
+/** 后端词书实体（title）+ UI 展示 name */
+export type AdminWordBookRow = {
+  id: number;
+  title?: string;
+  name?: string;
+  description?: string;
+  wordCount?: number;
+  category?: string;
+  coverUrl?: string;
+  sortOrder?: number;
+  status?: string;
+};
+
+function displayName(row: AdminWordBookRow) {
+  return row.name || row.title || `词书 #${row.id}`;
+}
+
 export default function WordBookListPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const { list, remove } = useContentCrud<WordBookDto>('word-books');
+  const { list, remove } = useContentCrud<AdminWordBookRow>('word-books');
 
-  const filtered = (list.data || []).filter((item) =>
-    item.name.toLowerCase().includes(search.toLowerCase()),
+  const rows = (list.data || []).map((r) => ({ ...r, name: displayName(r) }));
+  const filtered = rows.filter((item) =>
+    displayName(item).toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
     <Stack gap={4} padding={0}>
       <PageHeader
         title="单词书管理"
-        description="词书与单词，供给用户端词汇学习"
+        description="词书与单词，供给用户端 /ielts/vocabulary"
         onCreate={() => navigate('/content/word-books/new')}
       />
 
@@ -60,13 +77,23 @@ export default function WordBookListPage() {
                 '-'
               ),
           },
-          { key: 'name', header: '词书名', render: (row) => row.name },
+          { key: 'name', header: '词书名', render: (row) => displayName(row) },
           { key: 'category', header: '分类', render: (row) => row.category || '-' },
-          { key: 'count', header: '词数', render: (row) => row.wordCount },
+          { key: 'count', header: '词数', render: (row) => row.wordCount ?? 0 },
           {
             key: 'desc',
             header: '描述',
             render: (row) => row.description || '-',
+          },
+          {
+            key: 'status',
+            header: '状态',
+            render: (row) => (
+              <Badge
+                label={row.status === '1' ? '下线' : '上线'}
+                variant={row.status === '1' ? 'neutral' : 'success'}
+              />
+            ),
           },
         ]}
       />

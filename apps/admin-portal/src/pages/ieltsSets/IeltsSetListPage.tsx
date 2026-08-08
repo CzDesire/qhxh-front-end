@@ -7,7 +7,18 @@ import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { PageHeader } from '../../features/content/components/PageHeader';
 
-function subjectFlags(row: IeltsSetAdminMeta) {
+type IeltsSetRow = IeltsSetAdminMeta & {
+  title?: string;
+  setNo?: string;
+  description?: string;
+  sortOrder?: number;
+};
+
+function asBool(v: unknown): boolean {
+  return v === true || v === 1 || v === '1' || v === 'true';
+}
+
+function subjectFlags(row: IeltsSetRow) {
   const parts = [
     row.hasListening ? '听' : null,
     row.hasReading ? '读' : null,
@@ -17,17 +28,38 @@ function subjectFlags(row: IeltsSetAdminMeta) {
   return parts.length ? parts.join('/') : '未配置';
 }
 
+function setKey(row: IeltsSetRow) {
+  return String(row.setId || row.setNo || row.id || '');
+}
+
+function difficultyStars(difficulty?: number) {
+  const n = Math.min(5, Math.max(0, Number(difficulty) || 0));
+  if (!n) return '-';
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+}
+
 export default function IeltsSetListPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const { list, remove } = useContentCrud<IeltsSetAdminMeta>('ielts-sets');
+  const { list, remove } = useContentCrud<IeltsSetRow>('ielts-sets');
 
-  const filtered = (list.data || []).filter(
-    (item) =>
-      item.setId.includes(search) ||
-      item.region.includes(search) ||
-      item.examType.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filtered = (list.data || []).filter((item) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    const hay = [
+      item.setId,
+      item.setNo,
+      item.title,
+      item.region,
+      item.examType,
+      item.description,
+      String(item.id ?? ''),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
 
   return (
     <Stack gap={4} padding={0}>
@@ -40,7 +72,7 @@ export default function IeltsSetListPage() {
       <TextInput
         label="搜索"
         isLabelHidden
-        placeholder="搜索 setId / 考区 / 类型"
+        placeholder="搜索 编号 / 标题 / 考区"
         value={search}
         onChange={setSearch}
         startIcon={<Search size={16} />}
@@ -50,25 +82,44 @@ export default function IeltsSetListPage() {
       <CrudTable
         loading={list.isLoading}
         data={filtered}
-        onView={(row) => navigate(`/content/ielts-sets/${row.setId}`)}
-        onEdit={(row) => navigate(`/content/ielts-sets/${row.setId}`)}
+        onView={(row) => navigate(`/content/ielts-sets/${row.id}`)}
+        onEdit={(row) => navigate(`/content/ielts-sets/${row.id}`)}
         onDelete={(id) => remove.mutateAsync(id)}
         columns={[
-          { key: 'setId', header: '套题 ID', render: (row) => row.setId },
-          { key: 'date', header: '日期', render: (row) => `${row.date} ${row.weekday}` },
-          { key: 'examType', header: '类型', render: (row) => row.examType },
-          { key: 'region', header: '考区', render: (row) => row.region },
+          {
+            key: 'setId',
+            header: '套题编号',
+            render: (row) => setKey(row) || '-',
+          },
+          {
+            key: 'title',
+            header: '标题',
+            render: (row) => row.title || setKey(row) || '-',
+          },
+          {
+            key: 'examType',
+            header: '类型',
+            render: (row) => row.examType || 'Academic',
+          },
+          {
+            key: 'region',
+            header: '考区',
+            render: (row) => row.region || '-',
+          },
           {
             key: 'difficulty',
             header: '难度',
-            render: (row) => '★'.repeat(row.difficulty) + '☆'.repeat(5 - row.difficulty),
+            render: (row) => difficultyStars(row.difficulty),
           },
           {
             key: 'free',
             header: '免费',
-            render: (row) => (
-              <Badge label={row.isFree ? '免费' : '付费'} variant={row.isFree ? 'success' : 'neutral'} />
-            ),
+            render: (row) => {
+              const free = asBool(row.isFree);
+              return (
+                <Badge label={free ? '免费' : '付费'} variant={free ? 'success' : 'neutral'} />
+              );
+            },
           },
           { key: 'subjects', header: '四科配置', render: (row) => subjectFlags(row) },
         ]}

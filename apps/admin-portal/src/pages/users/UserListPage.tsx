@@ -7,20 +7,50 @@ import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { PageHeader } from '../../features/content/components/PageHeader';
 
-type UserRow = AdminUserDetailDto & { id: number };
+type UserRow = AdminUserDetailDto & {
+  id: number;
+  createTime?: string;
+  rawStatus?: string;
+};
+
+function normalizeUsers(rows: UserRow[] | undefined): UserRow[] {
+  return (rows || []).map((row) => {
+    const userId = Number(row.userId ?? row.id);
+    const roles = Array.isArray(row.roles) ? row.roles.filter(Boolean) : [];
+    const status =
+      row.status === 'active' || row.status === 'disabled'
+        ? row.status
+        : row.rawStatus === '0' || String(row.status) === '0'
+          ? 'active'
+          : 'disabled';
+    return {
+      ...row,
+      id: Number.isFinite(userId) ? userId : Number(row.id) || 0,
+      userId: Number.isFinite(userId) ? userId : Number(row.id) || 0,
+      userName: row.userName || '',
+      nickName: row.nickName || '',
+      roles,
+      permissions: Array.isArray(row.permissions) ? row.permissions : [],
+      status,
+      createdAt: row.createdAt || row.createTime,
+    };
+  });
+}
 
 function membershipLabel(row: AdminUserDetailDto) {
   if (row.membership?.isActive) return '有效会员';
-  if (row.roles.includes('paid_user')) return '付费角色';
+  const roles = row.roles || [];
+  if (roles.includes('paid_user')) return '付费角色';
   return '免费';
 }
 
-function roleLabel(roles: string[]) {
-  if (roles.includes('admin')) return '管理员';
-  if (roles.includes('teacher')) return '教师';
-  if (roles.includes('paid_user')) return '付费用户';
-  if (roles.includes('user')) return '普通用户';
-  return roles[0] || '-';
+function roleLabel(roles: string[] | undefined) {
+  const list = roles || [];
+  if (list.includes('superadmin') || list.includes('admin')) return '管理员';
+  if (list.includes('teacher')) return '教师';
+  if (list.includes('paid_user')) return '付费用户';
+  if (list.includes('user')) return '普通用户';
+  return list[0] || '-';
 }
 
 export default function UserListPage() {
@@ -28,19 +58,20 @@ export default function UserListPage() {
   const [search, setSearch] = useState('');
   const { list } = useContentCrud<UserRow>('users');
 
-  const filtered = (list.data || []).filter(
-    (item) =>
-      item.userName.toLowerCase().includes(search.toLowerCase()) ||
-      (item.nickName || '').toLowerCase().includes(search.toLowerCase()) ||
-      String(item.userId).includes(search),
-  );
+  const rows = normalizeUsers(list.data);
+  const filtered = rows.filter((item) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (item.userName || '').toLowerCase().includes(q) ||
+      (item.nickName || '').toLowerCase().includes(q) ||
+      String(item.userId ?? '').includes(q)
+    );
+  });
 
   return (
     <Stack gap={4} padding={0}>
-      <PageHeader
-        title="用户列表"
-        description="查看用户、会员权益与 1v1 课时"
-      />
+      <PageHeader title="用户列表" description="查看用户、会员权益与 1v1 课时" />
 
       <TextInput
         label="搜索"
@@ -63,7 +94,7 @@ export default function UserListPage() {
             key: 'avatar',
             header: '头像',
             render: (row) =>
-              row.avatar ? (
+              typeof row.avatar === 'string' && row.avatar ? (
                 <img
                   src={row.avatar}
                   alt=""
@@ -73,7 +104,7 @@ export default function UserListPage() {
                 '-'
               ),
           },
-          { key: 'userName', header: '用户名', render: (row) => row.userName },
+          { key: 'userName', header: '用户名', render: (row) => row.userName || '-' },
           { key: 'nick', header: '昵称', render: (row) => row.nickName || '-' },
           {
             key: 'contact',
@@ -90,19 +121,18 @@ export default function UserListPage() {
             header: '会员状态',
             render: (row) => {
               const label = membershipLabel(row);
-              return (
-                <Badge
-                  label={label}
-                  variant={label === '免费' ? 'neutral' : 'success'}
-                />
-              );
+              return <Badge label={label} variant={label === '免费' ? 'neutral' : 'success'} />;
             },
           },
           {
             key: 'created',
             header: '注册时间',
-            render: (row) =>
-              row.createdAt ? new Date(row.createdAt).toLocaleDateString() : '-',
+            render: (row) => {
+              const raw = row.createdAt || row.createTime;
+              if (!raw) return '-';
+              const d = new Date(raw);
+              return Number.isNaN(d.getTime()) ? String(raw) : d.toLocaleDateString();
+            },
           },
         ]}
       />

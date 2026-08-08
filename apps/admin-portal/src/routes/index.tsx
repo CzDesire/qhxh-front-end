@@ -9,8 +9,11 @@ const LoginPage = lazy(() => import('../pages/LoginPage'));
 const DashboardPage = lazy(() => import('../pages/DashboardPage'));
 const CarouselListPage = lazy(() => import('../pages/carousel/CarouselListPage'));
 const CarouselFormPage = lazy(() => import('../pages/carousel/CarouselFormPage'));
-const TeacherListPage = lazy(() => import('../pages/teachers/TeacherListPage'));
-const TeacherFormPage = lazy(() => import('../pages/teachers/TeacherFormPage'));
+const PeopleTeacherListPage = lazy(() => import('../pages/people/TeacherListPage'));
+const PeopleTeacherFormPage = lazy(() => import('../pages/people/TeacherFormPage'));
+const PeopleStudentListPage = lazy(() => import('../pages/people/StudentListPage'));
+const PeopleStudentFormPage = lazy(() => import('../pages/people/StudentFormPage'));
+const PeopleBindingListPage = lazy(() => import('../pages/people/BindingListPage'));
 const TestimonialListPage = lazy(() => import('../pages/testimonials/TestimonialListPage'));
 const TestimonialFormPage = lazy(() => import('../pages/testimonials/TestimonialFormPage'));
 const CourseListPage = lazy(() => import('../pages/courses/CourseListPage'));
@@ -23,6 +26,9 @@ const IeltsSetListPage = lazy(() => import('../pages/ieltsSets/IeltsSetListPage'
 const IeltsSetDetailPage = lazy(() => import('../pages/ieltsSets/IeltsSetDetailPage'));
 const AlevelPaperListPage = lazy(() => import('../pages/alevelPapers/AlevelPaperListPage'));
 const AlevelPaperFormPage = lazy(() => import('../pages/alevelPapers/AlevelPaperFormPage'));
+const AlevelQuestionEditorPage = lazy(
+  () => import('../pages/alevelPapers/AlevelQuestionEditorPage'),
+);
 const JijingListPage = lazy(() => import('../pages/jijing/JijingListPage'));
 const JijingFormPage = lazy(() => import('../pages/jijing/JijingFormPage'));
 const WordBookListPage = lazy(() => import('../pages/wordBooks/WordBookListPage'));
@@ -70,9 +76,18 @@ export function AppRouter() {
                 { path: '/content/carousel', element: lazyPage(CarouselListPage) },
                 { path: '/content/carousel/new', element: lazyPage(CarouselFormPage) },
                 { path: '/content/carousel/:id/edit', element: lazyPage(CarouselFormPage) },
-                { path: '/content/teachers', element: lazyPage(TeacherListPage) },
-                { path: '/content/teachers/new', element: lazyPage(TeacherFormPage) },
-                { path: '/content/teachers/:id/edit', element: lazyPage(TeacherFormPage) },
+                // 旧名师内容入口：重定向到人员管理
+                { path: '/content/teachers', element: lazyPage(PeopleTeacherListPage) },
+                { path: '/content/teachers/new', element: lazyPage(PeopleTeacherFormPage) },
+                { path: '/content/teachers/:id/edit', element: lazyPage(PeopleTeacherFormPage) },
+                // 人员管理
+                { path: '/people/teachers', element: lazyPage(PeopleTeacherListPage) },
+                { path: '/people/teachers/new', element: lazyPage(PeopleTeacherFormPage) },
+                { path: '/people/teachers/:userId', element: lazyPage(PeopleTeacherFormPage) },
+                { path: '/people/students', element: lazyPage(PeopleStudentListPage) },
+                { path: '/people/students/new', element: lazyPage(PeopleStudentFormPage) },
+                { path: '/people/students/:userId', element: lazyPage(PeopleStudentFormPage) },
+                { path: '/people/bindings', element: lazyPage(PeopleBindingListPage) },
                 { path: '/content/testimonials', element: lazyPage(TestimonialListPage) },
                 { path: '/content/testimonials/new', element: lazyPage(TestimonialFormPage) },
                 { path: '/content/testimonials/:id/edit', element: lazyPage(TestimonialFormPage) },
@@ -90,6 +105,10 @@ export function AppRouter() {
                 { path: '/content/ielts-sets/:setId', element: lazyPage(IeltsSetDetailPage) },
                 { path: '/content/alevel-papers', element: lazyPage(AlevelPaperListPage) },
                 { path: '/content/alevel-papers/new', element: lazyPage(AlevelPaperFormPage) },
+                {
+                  path: '/content/alevel-papers/:id/questions',
+                  element: lazyPage(AlevelQuestionEditorPage),
+                },
                 { path: '/content/alevel-papers/:id', element: lazyPage(AlevelPaperFormPage) },
                 { path: '/content/jijing', element: lazyPage(JijingListPage) },
                 { path: '/content/jijing/new', element: lazyPage(JijingFormPage) },

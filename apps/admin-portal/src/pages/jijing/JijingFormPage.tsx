@@ -1,33 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Button,
-  Grid,
-  NumberInput,
-  Selector,
-  Stack,
-  TextArea,
-  TextInput,
-} from '@qhxh/ui';
-import type { IeltsSubject, JijingDetail } from '@qhxh/types';
+import { Button, Grid, NumberInput, Selector, Stack, TextArea, TextInput } from '@qhxh/ui';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
+import type { AdminJijingRow } from './JijingListPage';
 
-type JijingRow = JijingDetail & { id: number };
+const SUBJECTS = ['listening', 'reading', 'writing', 'speaking'] as const;
 
-const SUBJECTS: IeltsSubject[] = ['listening', 'reading', 'writing', 'speaking'];
-
-const DEFAULT_VALUES: Partial<JijingRow> = {
-  jijingId: '',
+const DEFAULT_VALUES: Partial<AdminJijingRow> = {
   title: '',
-  subject: 'speaking',
+  examType: 'ielts',
+  skill: 'speaking',
   examDate: '',
-  year: new Date().getFullYear(),
   summary: '',
-  contentHtml: '',
-  tags: [],
-  relatedSetIds: [],
-  isFavorite: false,
+  content: '',
+  source: '',
+  sortOrder: 0,
+  status: '0',
   viewCount: 0,
 };
 
@@ -35,41 +24,37 @@ export default function JijingFormPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEdit = Boolean(id) && id !== 'new';
-  const { list, create, update } = useContentCrud<JijingRow>('jijing');
-  const [values, setValues] = useState<Partial<JijingRow>>(DEFAULT_VALUES);
-  const [tagsText, setTagsText] = useState('');
-  const [relatedText, setRelatedText] = useState('');
+  const { list, create, update } = useContentCrud<AdminJijingRow>('jijing');
+  const [values, setValues] = useState<Partial<AdminJijingRow>>(DEFAULT_VALUES);
 
   useEffect(() => {
     if (isEdit && list.data) {
       const row = list.data.find((item) => item.id === Number(id));
       if (row) {
-        setValues(row);
-        setTagsText(row.tags?.join(', ') || '');
-        setRelatedText(row.relatedSetIds?.join(', ') || '');
+        setValues({
+          ...row,
+          examDate: row.examDate ? String(row.examDate).slice(0, 10) : '',
+        });
       }
     }
   }, [isEdit, id, list.data]);
 
-  const handleChange = <K extends keyof JijingRow>(key: K, value: JijingRow[K]) => {
+  const handleChange = <K extends keyof AdminJijingRow>(key: K, value: AdminJijingRow[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload: Partial<JijingRow> = {
-      ...values,
-      jijingId: values.jijingId || `jj-${Date.now()}`,
-      tags: tagsText
-        .split(/[,，]/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-      relatedSetIds: relatedText
-        .split(/[,，]/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-      isFavorite: false,
-      viewCount: values.viewCount || 0,
+    const payload: Partial<AdminJijingRow> = {
+      title: values.title,
+      examType: values.examType || 'ielts',
+      skill: values.skill || 'speaking',
+      content: values.content || '',
+      summary: values.summary || '',
+      source: values.source || '',
+      examDate: values.examDate || null,
+      sortOrder: values.sortOrder ?? 0,
+      status: values.status ?? '0',
     };
     if (isEdit) {
       await update.mutateAsync({ id: Number(id), payload });
@@ -90,17 +75,16 @@ export default function JijingFormPage() {
       <form onSubmit={handleSubmit}>
         <Stack gap={4}>
           <Grid columns={2} gap={4}>
-            <TextInput
-              label="机经 ID"
-              value={values.jijingId || ''}
-              onChange={(value) => handleChange('jijingId', value)}
-              placeholder="可自动生成"
-            />
             <Selector
               label="科目"
               options={[...SUBJECTS]}
-              value={values.subject || 'speaking'}
-              onChange={(value) => handleChange('subject', value as IeltsSubject)}
+              value={values.skill || 'speaking'}
+              onChange={(value) => handleChange('skill', value)}
+            />
+            <TextInput
+              label="考试类型"
+              value={values.examType || 'ielts'}
+              onChange={(value) => handleChange('examType', value)}
             />
           </Grid>
           <TextInput
@@ -115,39 +99,38 @@ export default function JijingFormPage() {
               value={values.examDate || ''}
               onChange={(value) => handleChange('examDate', value)}
               placeholder="YYYY-MM-DD"
-              isRequired
             />
             <NumberInput
-              label="年份"
-              value={values.year ?? null}
-              onChange={(value) => handleChange('year', value)}
+              label="排序"
+              value={values.sortOrder ?? null}
+              onChange={(value) => handleChange('sortOrder', value ?? 0)}
             />
           </Grid>
+          <TextInput
+            label="来源"
+            value={values.source || ''}
+            onChange={(value) => handleChange('source', value)}
+            placeholder="机经汇总 / 官方回忆"
+          />
           <TextArea
             label="列表摘要"
             value={values.summary || ''}
             onChange={(value) => handleChange('summary', value)}
             rows={2}
-            isRequired
           />
           <TextArea
             label="详情正文 HTML"
-            value={values.contentHtml || ''}
-            onChange={(value) => handleChange('contentHtml', value)}
+            value={values.content || ''}
+            onChange={(value) => handleChange('content', value)}
             rows={8}
             placeholder="<p>...</p>"
             isRequired
           />
-          <TextInput
-            label="标签（逗号分隔）"
-            value={tagsText}
-            onChange={setTagsText}
-          />
-          <TextInput
-            label="关联套题 setId（逗号分隔）"
-            value={relatedText}
-            onChange={setRelatedText}
-            placeholder="2024-01-13"
+          <Selector
+            label="状态"
+            options={['0', '1']}
+            value={values.status || '0'}
+            onChange={(value) => handleChange('status', value)}
           />
           <Stack direction="horizontal" gap={3} justify="end">
             <Button

@@ -34,7 +34,7 @@ export default function CoursesPage() {
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
   const [category, setCategory] = useState<CourseCategory>(() => parseTab(searchParams.get('tab')));
 
-  const { courses, popular, newest, isLoading, isFetching } = useCourseCatalog({
+  const { courses, popular, newest, total, isLoading, isFetching } = useCourseCatalog({
     category,
     search,
   });
@@ -79,7 +79,9 @@ export default function CoursesPage() {
     setCategory(next);
     if (scrollToCatalog) {
       requestAnimationFrame(() => {
-        document.getElementById('course-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document
+          .getElementById('course-catalog')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     }
   };
@@ -93,7 +95,7 @@ export default function CoursesPage() {
       <CoursesHero
         search={search}
         onSearchChange={setSearch}
-        total={FALLBACK_COURSES.length}
+        total={total || courses.length || FALLBACK_COURSES.length}
       />
 
       <PathwayCards />
@@ -101,11 +103,7 @@ export default function CoursesPage() {
       <PopularCourses courses={popular} />
 
       {newest.length > 0 ? (
-        <PopularCourses
-          courses={newest}
-          title="新上线"
-          subtitle="最新加入课程中心的内容"
-        />
+        <PopularCourses courses={newest} title="新上线" subtitle="最新加入课程中心的内容" />
       ) : null}
 
       <CourseCatalogSection

@@ -19,6 +19,21 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
+/** 统一解析后端 R{code,msg,data}；业务失败抛 Error，避免 data 为 null 时静默崩溃 */
+function unwrapData<T>(res: { data?: ApiResponse<T> }): T {
+  const body = res.data;
+  if (!body || typeof body !== 'object') {
+    throw new Error('服务器响应异常');
+  }
+  if (body.code !== 200) {
+    throw new Error(body.msg || `请求失败(${body.code})`);
+  }
+  if (body.data === undefined || body.data === null) {
+    throw new Error(body.msg || '登录响应为空');
+  }
+  return body.data;
+}
+
 /** demo 开关：默认 true；VITE_USE_DEMO_AUTH=false 时走真实后端 */
 function isDemoAuthEnabled(): boolean {
   return appConfig.useDemoAuth !== false;
@@ -27,6 +42,7 @@ function isDemoAuthEnabled(): boolean {
 export interface CaptchaResponse {
   uuid: string;
   img: string;
+  captchaEnabled?: boolean;
 }
 
 export interface LoginPayload {
@@ -126,9 +142,17 @@ export const authService = {
       return Promise.resolve<CaptchaResponse>({
         uuid: 'demo-uuid',
         img: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
+        captchaEnabled: false,
       });
     }
-    return http.get<ApiResponse<CaptchaResponse>>('/captchaImage').then((res) => res.data.data);
+    return http.get<ApiResponse<CaptchaResponse>>('/captchaImage').then((res) => {
+      const data = unwrapData(res);
+      return {
+        uuid: data?.uuid ?? '',
+        img: data?.img ?? '',
+        captchaEnabled: data?.captchaEnabled !== false && Boolean(data?.img),
+      };
+    });
   },
 
   login: (payload: LoginPayload) => {
@@ -139,17 +163,38 @@ export const authService = {
     ) {
       return Promise.resolve<LoginResponse>({ accessToken: DEMO_TOKEN, expiresIn: 9999999999 });
     }
-    return http.post<ApiResponse<LoginResponse>>('/login', payload).then((res) => res.data.data);
+    // RuoYi-Vue-Plus：补齐 clientId / grantType / tenantId，避免部分环境鉴权异常
+    const body = {
+      ...payload,
+      clientId: 'e5cd7e4891bf95d1d19206ce24a7b32e',
+      grantType: 'password',
+      tenantId: '000000',
+    };
+    return http
+      .post<ApiResponse<LoginResponse>>('/login', body, {
+        headers: {
+          clientid: 'e5cd7e4891bf95d1d19206ce24a7b32e',
+          'tenant-id': '000000',
+        },
+      })
+      .then((res) => unwrapData(res));
   },
 
   getInfo: () => {
     if (isDemoAuthEnabled() && isDemoSession()) return Promise.resolve<UserDto>(DEMO_USER);
-    return http.get<ApiResponse<UserDto>>('/getInfo').then((res) => res.data.data);
+    return http.get<ApiResponse<UserDto>>('/getInfo').then((res) => unwrapData(res));
   },
 
   getRouters: () => {
     if (isDemoAuthEnabled() && isDemoSession()) return Promise.resolve<MenuItem[]>(DEMO_MENUS);
-    return http.get<ApiResponse<MenuItem[]>>('/getRouters').then((res) => res.data.data);
+    return http.get<ApiResponse<MenuItem[]>>('/getRouters').then((res) => {
+      const body = res.data;
+      if (!body || body.code !== 200) {
+        throw new Error(body?.msg || '获取菜单失败');
+      }
+      // 菜单可为空数组
+      return (body.data ?? []) as MenuItem[];
+    });
   },
 
   refreshToken: () => {
@@ -159,7 +204,7 @@ export const authService = {
       .post<ApiResponse<{ accessToken: string }>>('/auth/refresh', undefined, {
         withCredentials: true,
       })
-      .then((res) => res.data.data);
+      .then((res) => unwrapData(res));
   },
 
   logout: () => {

@@ -1,14 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Button,
-  Grid,
-  NumberInput,
-  Selector,
-  Stack,
-  TextArea,
-  TextInput,
-} from '@qhxh/ui';
+import { Button, Grid, NumberInput, Selector, Stack, TextArea, TextInput } from '@qhxh/ui';
 import type { ScoreBoardCaseDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
@@ -33,7 +25,7 @@ export default function ScoreBoardFormPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEdit = Boolean(id);
-  const { list, create, update } = useContentCrud<ScoreBoardCaseDto>('scoreBoard');
+  const { list, create, update } = useContentCrud<ScoreBoardCaseDto>('score-cases');
   const [values, setValues] = useState<Partial<ScoreBoardCaseDto>>(DEFAULT_VALUES);
 
   useEffect(() => {
@@ -43,10 +35,7 @@ export default function ScoreBoardFormPage() {
     }
   }, [isEdit, id, list.data]);
 
-  const handleChange = <K extends keyof ScoreBoardCaseDto>(
-    key: K,
-    value: ScoreBoardCaseDto[K],
-  ) => {
+  const handleChange = <K extends keyof ScoreBoardCaseDto>(key: K, value: ScoreBoardCaseDto[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -81,9 +70,7 @@ export default function ScoreBoardFormPage() {
               label="考试类型"
               options={EXAM_OPTIONS.map((o) => o.value)}
               value={values.examType || 'ielts'}
-              onChange={(value) =>
-                handleChange('examType', value as ScoreBoardCaseDto['examType'])
-              }
+              onChange={(value) => handleChange('examType', value as ScoreBoardCaseDto['examType'])}
             />
             <TextInput
               label="科目"

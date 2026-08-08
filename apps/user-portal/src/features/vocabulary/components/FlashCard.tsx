@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { Button, Card, Stack, Text } from '@qhxh/ui';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Grid } from '@astryxdesign/core/Grid';
 import type { WordDto, StudyRate } from '@qhxh/types';
+import { STUDY_RATE_LABELS } from '@qhxh/types';
 
 interface FlashCardProps {
   word: WordDto;
@@ -28,30 +29,53 @@ export function FlashCard({ word, onRate }: FlashCardProps) {
       >
         {!flipped ? (
           <Stack gap={2} hAlign="center" vAlign="center" height="100%">
-            <Heading level={2}>{word.word}</Heading>
-            {word.phonetic && (
+            <Heading level={2}>{word.word || '—'}</Heading>
+            {word.phonetic ? (
               <Text type="label" color="secondary">
-                /{word.phonetic}/
+                {word.phonetic.startsWith('/') ? word.phonetic : `/${word.phonetic}/`}
               </Text>
+            ) : (
+              <Text type="supporting">点击卡片查看释义</Text>
             )}
           </Stack>
         ) : (
           <Stack gap={4} hAlign="center" vAlign="center" height="100%">
-            <Heading level={3}>{word.definition}</Heading>
-            {word.example && (
+            <Heading level={3}>{word.definition || '（暂无释义）'}</Heading>
+            {word.example ? (
               <Text type="body" color="secondary">
                 {word.example}
               </Text>
-            )}
+            ) : null}
           </Stack>
         )}
       </Card>
 
       {flipped && (
         <Grid columns={3} gap={3}>
-          <Button variant="destructive" label="Unknown" onClick={() => onRate('unknown')} />
-          <Button variant="secondary" label="Vague" onClick={() => onRate('vague')} />
-          <Button variant="primary" label="Known" onClick={() => onRate('known')} />
+          <Button
+            variant="destructive"
+            label={STUDY_RATE_LABELS.forgot}
+            onClick={(e: MouseEvent) => {
+              e.stopPropagation();
+              onRate('forgot');
+            }}
+          />
+          <Button
+            variant="secondary"
+            label={STUDY_RATE_LABELS.fuzzy}
+            onClick={(e: MouseEvent) => {
+              e.stopPropagation();
+              onRate('fuzzy');
+            }}
+          />
+          <Button
+            variant="primary"
+            label={STUDY_RATE_LABELS.known}
+            onClick={(e: MouseEvent) => {
+              e.stopPropagation();
+              onRate('known');
+            }}
+          />
         </Grid>
       )}
     </Stack>

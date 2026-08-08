@@ -19,12 +19,37 @@ export function setRefreshHandler(handler: RefreshHandler) {
   refreshHandler = handler;
 }
 
+/**
+ * Success-body interceptor: unwrap `data` when code===200.
+ * Business code 403 with 付费会员 message is preserved for UnlockDialog at pages
+ * (do not rewrite msg to a generic error).
+ */
 export function responseSuccessInterceptor(response: AxiosResponse<ApiResponse<unknown>>) {
   const { data } = response;
   if (data.code !== 200) {
-    throw new BusinessError(data.code, data.msg, data.data);
+    // 部分接口 HTTP 200 但 body.code=401（如 Sa-Token 未登录 / demo token 无效）
+    if (data.code === 401) {
+      if (refreshHandler) {
+        try {
+          refreshHandler.onFailure();
+        } catch {
+          // ignore redirect side-effects in non-browser
+        }
+      }
+      throw new UnauthorizedError(data.msg || '认证失败，无法访问系统资源');
+    }
+    const msg = preservePaidMembershipMessage(data.code, data.msg);
+    throw new BusinessError(data.code, msg, data.data);
   }
   return data.data;
+}
+
+/** Keep server copy when 403 mentions 付费会员; otherwise pass through. */
+function preservePaidMembershipMessage(code: number, msg: string | undefined): string {
+  if (code === 403 && msg && msg.includes('付费会员')) {
+    return msg;
+  }
+  return msg ?? '请求失败';
 }
 
 export function makeResponseErrorInterceptor(client: AxiosInstance) {
@@ -64,7 +89,19 @@ export function makeResponseErrorInterceptor(client: AxiosInstance) {
 
     const data = error.response.data;
     if (data && typeof data.code === 'number') {
-      return Promise.reject(new BusinessError(data.code, data.msg, data.data));
+      const msg = preservePaidMembershipMessage(data.code, data.msg);
+      return Promise.reject(new BusinessError(data.code, msg, data.data));
+    }
+
+    // HTTP 403 without R body: still surface paid-gate style message if present
+    if (status === 403) {
+      const rawMsg =
+        data && typeof data === 'object' && 'msg' in data
+          ? String((data as { msg?: string }).msg ?? '')
+          : '';
+      const msg =
+        rawMsg && rawMsg.includes('付费会员') ? rawMsg : rawMsg || '需要付费会员解锁该功能';
+      return Promise.reject(new BusinessError(403, msg, data));
     }
 
     return Promise.reject(new NetworkError());

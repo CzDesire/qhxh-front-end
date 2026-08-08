@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import DOMPurify from 'dompurify';
 import { Badge, Button, Card, Heading, Stack, Text, Thinking } from '@qhxh/ui';
 import { Heart } from 'lucide-react';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
@@ -11,6 +13,13 @@ export default function JijingDetailPage() {
   const { data, isLoading } = useJijingDetail(jijingId);
   const favorite = useToggleJijingFavorite();
 
+  const safeHtml = useMemo(() => {
+    if (!data?.contentHtml) return '';
+    return DOMPurify.sanitize(data.contentHtml, {
+      USE_PROFILES: { html: true },
+    });
+  }, [data?.contentHtml]);
+
   if (isLoading) return <Thinking variant="page" />;
   if (!data) {
     return (
@@ -19,6 +28,9 @@ export default function JijingDetailPage() {
       </IeltsPageShell>
     );
   }
+
+  const tags = data.tags ?? [];
+  const relatedSetIds = data.relatedSetIds ?? [];
 
   return (
     <IeltsPageShell maxWidth={800}>
@@ -34,11 +46,13 @@ export default function JijingDetailPage() {
           <Text type="supporting">
             {data.examDate} · {IELTS_SUBJECT_LABELS[data.subject]} · 浏览 {data.viewCount}
           </Text>
-          <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
-            {data.tags.map((t) => (
-              <Badge key={t} label={t} />
-            ))}
-          </Stack>
+          {tags.length > 0 && (
+            <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
+              {tags.map((t) => (
+                <Badge key={t} label={t} />
+              ))}
+            </Stack>
+          )}
         </Stack>
         <Button
           variant="secondary"
@@ -54,17 +68,21 @@ export default function JijingDetailPage() {
       </Stack>
 
       <Card padding={5}>
-        <div
-          style={{ lineHeight: 1.75, fontSize: 16 }}
-          dangerouslySetInnerHTML={{ __html: data.contentHtml }}
-        />
+        {safeHtml ? (
+          <div
+            style={{ lineHeight: 1.75, fontSize: 16 }}
+            dangerouslySetInnerHTML={{ __html: safeHtml }}
+          />
+        ) : (
+          <Text type="supporting">{data.summary || '暂无正文'}</Text>
+        )}
       </Card>
 
-      {data.relatedSetIds.length > 0 && (
+      {relatedSetIds.length > 0 && (
         <Card padding={4}>
           <Stack gap={3}>
             <Heading level={4}>相关真题</Heading>
-            {data.relatedSetIds.map((id) => (
+            {relatedSetIds.map((id) => (
               <Button
                 key={id}
                 variant="secondary"

@@ -1,24 +1,27 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiClient } from '../../../lib/api';
+import { ieltsPath } from '@qhxh/config';
 import type { IeltsPracticeReport, LearningReportOverview } from '@qhxh/types';
+import { apiClient } from '../../../lib/api';
 import { unwrapApiData } from '../utils/apiResult';
 
+/** GET /api/v1/ielts/practice/report/{recordId}（alias of reports/{id}） */
 export function useIeltsReport(recordId?: string | number) {
   return useQuery({
     queryKey: ['ielts', 'report', recordId],
     enabled: recordId != null && recordId !== '',
     queryFn: async () => {
-      const res = await apiClient.get(`/practice/report/${recordId}`);
+      const res = await apiClient.get(ieltsPath('practice', 'report', String(recordId)));
       return unwrapApiData<IeltsPracticeReport>(res);
     },
   });
 }
 
+/** GET /api/v1/ielts/learning-report?period= */
 export function useLearningReport(period = '30d') {
   return useQuery({
     queryKey: ['ielts', 'learning-report', period],
     queryFn: async () => {
-      const res = await apiClient.get('/learning-report', { params: { period } });
+      const res = await apiClient.get(ieltsPath('learning-report'), { params: { period } });
       return unwrapApiData<LearningReportOverview>(res);
     },
   });

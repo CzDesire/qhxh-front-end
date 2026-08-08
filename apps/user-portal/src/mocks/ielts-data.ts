@@ -258,11 +258,7 @@ export function getListeningPart(setId: string, part: number): ListeningPartCont
 }
 
 export function getReadingPassage(setId: string, passage: number): ReadingPassageContent {
-  const titles = [
-    'The History of Tea',
-    'Urban Beekeeping',
-    'The Science of Sleep',
-  ];
+  const titles = ['The History of Tea', 'Urban Beekeeping', 'The Science of Sleep'];
   return {
     setId,
     passage,
@@ -679,6 +675,8 @@ export const MOCK_AI_REVIEW: AIReviewRecommendation[] = [
     difficulty: 4,
     estimatedMinutes: 25,
     questionCount: 8,
+    type: 'practice',
+    actionUrl: '/ielts/wrong-questions?subject=reading',
   },
   {
     id: 'rev-2',
@@ -689,6 +687,8 @@ export const MOCK_AI_REVIEW: AIReviewRecommendation[] = [
     difficulty: 3,
     estimatedMinutes: 20,
     questionCount: 10,
+    type: 'lesson',
+    actionUrl: '/ielts/ai-practice?topic=topic-listening-form&kpId=kp2',
   },
   {
     id: 'rev-3',
@@ -699,20 +699,23 @@ export const MOCK_AI_REVIEW: AIReviewRecommendation[] = [
     difficulty: 3,
     estimatedMinutes: 40,
     questionCount: 1,
+    type: 'mock',
+    actionUrl: '/ielts/practice',
   },
 ];
 
 export const MOCK_LEARNING_REPORT: LearningReportOverview = {
   period: '30d',
-  averageBand: 6.8,
   practiceCount: 12,
   streakDays: 5,
+  overallAccuracy: 0.72,
+  averageBand: 6.5,
   subjectTrend: [
-    { date: '05-01', listening: 6.5, reading: 6.0, writing: 6.0, speaking: 6.5 },
-    { date: '05-08', listening: 6.5, reading: 6.5, writing: 6.0, speaking: 6.5 },
-    { date: '05-15', listening: 7.0, reading: 6.5, writing: 6.5, speaking: 7.0 },
-    { date: '05-22', listening: 7.0, reading: 7.0, writing: 6.5, speaking: 7.0 },
-    { date: '05-29', listening: 7.5, reading: 7.0, writing: 6.5, speaking: 7.0 },
+    { date: '2026-05-01', listening: 0.65, reading: 0.6, writing: 0.55, speaking: 0.7 },
+    { date: '2026-05-08', listening: 0.68, reading: 0.65, writing: 0.58, speaking: 0.72 },
+    { date: '2026-05-15', listening: 0.72, reading: 0.7, writing: 0.62, speaking: 0.75 },
+    { date: '2026-05-22', listening: 0.75, reading: 0.72, writing: null, speaking: 0.78 },
+    { date: '2026-05-29', listening: 0.78, reading: 0.75, writing: 0.65, speaking: 0.8 },
   ],
   weakKnowledgePoints: [
     { id: 'kp1', name: 'Matching Headings', subject: 'reading', mastery: 0.55, wrongCount: 4 },

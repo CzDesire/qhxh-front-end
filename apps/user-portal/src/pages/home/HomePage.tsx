@@ -1,48 +1,49 @@
 import { Thinking } from '@qhxh/ui';
 import { useHomeData } from '../../features/home/hooks/useHomeData';
 import { HeroSection } from '../../features/home/components/HeroSection';
-import { CarouselSection } from '../../features/home/components/CarouselSection';
-import { DataDashboard } from '../../features/home/components/DataDashboard';
+import { TrustBar } from '../../features/home/components/TrustBar';
 import { TeacherSection } from '../../features/home/components/TeacherSection';
-import { ScoreBoardTestimonialsSection } from '../../features/home/components/ScoreBoardTestimonialsSection';
+import { MembersSayingSection } from '../../features/home/components/MembersSayingSection';
 import { CourseEntrySection } from '../../features/home/components/CourseEntrySection';
 import { CTASection } from '../../features/home/components/CTASection';
 import { FloatingConsultButton } from '../../features/home/components/FloatingConsultButton';
 
+/**
+ * 首页：Hero → 信任条 → 名师 → 学员评价 → 学习路径 → CTA
+ * （已去掉价值主张「备考链路」与提分榜）
+ */
 export default function HomePage() {
-  const { carousel, teachers, scoreBoard, courses, testimonials } = useHomeData();
-  const isLoading =
-    carousel.isLoading ||
-    teachers.isLoading ||
-    scoreBoard.isLoading ||
-    courses.isLoading ||
-    testimonials.isLoading;
+  const { home, carousel, teachers, testimonials } = useHomeData();
 
-  if (isLoading) return <Thinking variant="page" />;
+  // 首屏：有缓存数据时直接渲染，后台刷新；无数据时才全页 loading
+  if (home.isLoading && !home.data) return <Thinking variant="page" />;
 
   const heroItem = carousel.data?.[0];
+  const cmsImage = heroItem?.imageUrl;
+  const useCmsImage =
+    Boolean(cmsImage) &&
+    !cmsImage!.includes('hero-01') &&
+    !cmsImage!.includes('hero-02') &&
+    !cmsImage!.includes('hero-03') &&
+    !cmsImage!.includes('cdn.example.com');
 
   return (
     <>
       <HeroSection
-        backgroundImage={heroItem?.imageUrl}
+        backgroundImage={useCmsImage ? cmsImage : '/hero/hero-enterprise-trust.jpg'}
         title={heroItem?.title}
         subtitle={heroItem?.subtitle}
         ctaLink={heroItem?.linkUrl}
         ctaText={heroItem?.buttonText}
       />
 
-      <CarouselSection items={carousel.data || []} />
-
-      <DataDashboard />
+      <TrustBar />
 
       <TeacherSection teachers={teachers.data || []} />
 
-      <ScoreBoardTestimonialsSection
-        scoreCases={scoreBoard.data || []}
-        testimonials={testimonials.data || []}
-      />
+      <MembersSayingSection testimonials={testimonials.data || []} />
 
+      {/* 产品路径入口为固定导航；CMS 课程见 /courses 目录 */}
       <CourseEntrySection />
 
       <CTASection />

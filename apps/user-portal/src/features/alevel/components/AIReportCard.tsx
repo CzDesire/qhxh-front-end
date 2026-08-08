@@ -87,25 +87,27 @@ export function AIReportCard({ report }: AIReportCardProps) {
           </Heading>
         </Section>
         <Stack>
-          {report.corrections.map((item, idx) => (
-            <Section key={`${item.questionId}-${idx}`} padding={4} dividers={['bottom']}>
-              <Stack direction="horizontal" hAlign="between" vAlign="center">
-                <Text type="label" weight="medium">
-                  第 {idx + 1} 题
-                  {item.knowledgePoints?.length
-                    ? ` · ${item.knowledgePoints.join(' / ')}`
-                    : ''}
+          {report.corrections.map((item, idx) => {
+            const kpText = (item.knowledgePoints ?? [])
+              .map((k) => (typeof k === 'string' ? k : String(k)))
+              .join(' / ');
+            return (
+              <Section key={`${item.questionId}-${idx}`} padding={4} dividers={['bottom']}>
+                <Stack direction="horizontal" hAlign="between" vAlign="center">
+                  <Text type="label" weight="medium">
+                    第 {idx + 1} 题{kpText ? ` · ${kpText}` : ''}
+                  </Text>
+                  <Heading level={4} style={{ margin: 0 }}>
+                    {item.score}
+                    {item.maxScore != null ? ` / ${item.maxScore}` : ''} 分
+                  </Heading>
+                </Stack>
+                <Text type="body" color="secondary" style={{ marginTop: 6, lineHeight: 1.55 }}>
+                  {item.comment || '—'}
                 </Text>
-                <Heading level={4} style={{ margin: 0 }}>
-                  {item.score}
-                  {item.maxScore != null ? ` / ${item.maxScore}` : ''} 分
-                </Heading>
-              </Stack>
-              <Text type="body" color="secondary" style={{ marginTop: 6, lineHeight: 1.55 }}>
-                {item.comment}
-              </Text>
-            </Section>
-          ))}
+              </Section>
+            );
+          })}
         </Stack>
       </Card>
     </Stack>

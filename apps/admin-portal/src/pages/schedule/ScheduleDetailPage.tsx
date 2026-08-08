@@ -1,12 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Button,
-  Selector,
-  Stack,
-  TextArea,
-  TextInput,
-} from '@qhxh/ui';
+import { Button, Selector, Stack, TextArea, TextInput } from '@qhxh/ui';
 import type { ScheduleDto, ScheduleStatus } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
@@ -29,7 +23,7 @@ const DEFAULT_VALUES: Partial<ScheduleDto> = {
 export default function ScheduleDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { list, update } = useContentCrud<ScheduleDto>('schedule');
+  const { list, update } = useContentCrud<ScheduleDto>('schedules');
   const [values, setValues] = useState<Partial<ScheduleDto>>(DEFAULT_VALUES);
 
   useEffect(() => {

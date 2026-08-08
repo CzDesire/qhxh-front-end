@@ -124,6 +124,15 @@ export default function ToolsPage() {
   }, [groupTab]);
 
   const handleTool = (item: ToolItem) => {
+    // light analytics: console + CustomEvent for optional collectors
+    try {
+      console.info('[analytics] tools_click_tool', { tool: item.key, path: item.path });
+      window.dispatchEvent(
+        new CustomEvent('tools_click_tool', { detail: { tool: item.key, path: item.path } }),
+      );
+    } catch {
+      // ignore analytics failures
+    }
     if (item.paid && !canPractice) {
       setUnlockOpen(true);
       return;
@@ -152,11 +161,7 @@ export default function ToolsPage() {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              className="tools-hero-link"
-              onClick={() => navigate('/ielts')}
-            >
+            <button type="button" className="tools-hero-link" onClick={() => navigate('/ielts')}>
               打开真题库 <span className="tools-arrow">→</span>
             </button>
           </div>
@@ -198,8 +203,7 @@ export default function ToolsPage() {
                   <div className="tools-story-info">
                     <span className="tools-story-title">{item.story}</span>
                     <span className="tools-story-cta">
-                      {locked ? '开通会员' : item.cta}{' '}
-                      <span className="tools-arrow">→</span>
+                      {locked ? '开通会员' : item.cta} <span className="tools-arrow">→</span>
                     </span>
                   </div>
                 </button>
@@ -211,11 +215,7 @@ export default function ToolsPage() {
         <section className="tools-stats" aria-label="工具亮点">
           <div className="tools-stats-lead">
             <p className="tools-stats-kicker">为什么用备考工具箱</p>
-            <button
-              type="button"
-              className="tools-stats-link"
-              onClick={() => navigate('/ielts')}
-            >
+            <button type="button" className="tools-stats-link" onClick={() => navigate('/ielts')}>
               了解真题库 <span className="tools-arrow">→</span>
             </button>
           </div>

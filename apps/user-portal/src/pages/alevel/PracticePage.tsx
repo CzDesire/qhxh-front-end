@@ -2,25 +2,52 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Dialog, DialogHeader, QuestionCard, Stack, Text, Thinking } from '@qhxh/ui';
 import { Flag } from 'lucide-react';
+import type { AlevelQuestionKind, QuestionDto } from '@qhxh/types';
 import { PracticeTopBar } from '../../features/ielts/components/PracticeTopBar';
 import { ImageUploader } from '../../features/alevel/components/ImageUploader';
+import { QuestionJudgeResult } from '../../features/alevel/components/QuestionJudgeResult';
 import { useAlevelPractice } from '../../features/alevel/hooks/useAlevelPractice';
 import { useAIGrading } from '../../features/alevel/hooks/useAIGrading';
+import { usePracticeJudge } from '../../features/alevel/hooks/usePracticeJudge';
 import { useAlevelStore } from '../../features/alevel/stores/alevelStore';
 import { subjectLabel } from '../../features/alevel/utils/labels';
 import '../../features/alevel/alevel.css';
+
+type ExtendedQuestion = QuestionDto & {
+  alevelKind?: AlevelQuestionKind;
+  kind?: AlevelQuestionKind;
+  subtype?: 'short_answer' | 'long_answer' | 'calculation';
+  allowsImageAnswer?: boolean;
+};
+
+function resolveKind(q?: ExtendedQuestion): AlevelQuestionKind {
+  if (!q) return 'essay';
+  if (q.alevelKind) return q.alevelKind;
+  if (q.kind) return q.kind;
+  if (q.type === 'single_choice' || q.type === 'multiple_choice') return 'choice';
+  if (q.type === 'fill_blank') return 'fill';
+  return 'essay';
+}
+
+function isObjective(kind: AlevelQuestionKind) {
+  return kind === 'choice' || kind === 'fill';
+}
 
 export default function PracticePage() {
   const { paperId } = useParams<{ paperId: string }>();
   const id = Number(paperId);
   const navigate = useNavigate();
   const grade = useAIGrading();
+  const { results, states, errorMap, judgeQuestion, explainObjective, isJudging } =
+    usePracticeJudge();
   const { setCurrentPaperId } = useAlevelStore();
   const {
     paper,
     isLoading,
     answers,
     setAnswer,
+    answerImages,
+    setAnswerImages,
     flagged,
     toggleFlag,
     currentIndex,
@@ -33,6 +60,7 @@ export default function PracticePage() {
   const [showSubmit, setShowSubmit] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [thinkingSeconds, setThinkingSeconds] = useState(0);
 
   useEffect(() => {
     if (paper) setCurrentPaperId(paper.id);
@@ -54,6 +82,30 @@ export default function PracticePage() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [paper]);
 
+  const current = currentQuestion as ExtendedQuestion | undefined;
+  const kind = resolveKind(current);
+  const qid = current?.id;
+  const judgeState = qid != null ? states[qid] : undefined;
+  const judgeResult = qid != null ? results[qid] : undefined;
+  const isThinking =
+    judgeState === 'thinking' || judgeState === 'submitting' || judgeState === 'explaining';
+
+  useEffect(() => {
+    if (!isThinking) {
+      setThinkingSeconds(0);
+      return;
+    }
+    const t = window.setInterval(() => setThinkingSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [isThinking]);
+
+  const thinkingLabel = useMemo(() => {
+    if (thinkingSeconds < 10) return 'AI 研判中…';
+    if (thinkingSeconds < 30) return '仍在分析答题步骤…';
+    if (thinkingSeconds < 60) return '即将完成，请稍候…';
+    return '即将超时，超时将转入人工批阅…';
+  }, [thinkingSeconds]);
+
   const remainingSeconds = useMemo(() => {
     if (!paper) return 0;
     return Math.max(0, paper.durationSeconds - elapsed);
@@ -63,38 +115,43 @@ export default function PracticePage() {
     return <Thinking variant="page" label="加载套题…" />;
   }
 
-  const buildPrompt = () => {
-    const lines = [
-      `You are grading the following A-Level ${subjectLabel(paper.subject)} paper: ${paper.title}.`,
-      'For each question, provide a score and brief comment. Return strictly JSON.',
-      '',
-      'Questions:',
-      ...paper.questions.map((q, idx) => {
-        const answer = answers[q.id];
-        return `Q${idx + 1} (id=${q.id}, max=${q.score}): ${q.content.text || ''}\nStudent answer: ${
-          answer == null || answer === '' ? '(empty)' : JSON.stringify(answer)
-        }`;
-      }),
-    ];
-    return lines.join('\n');
+  const handleJudgeCurrent = async (withExplanation = false) => {
+    if (!current) return;
+    try {
+      await judgeQuestion({
+        questionId: current.id,
+        questionType: current.type,
+        alevelKind: kind,
+        subtype: current.subtype,
+        userAnswer: answers[current.id],
+        answerImages: answerImages[current.id],
+        paperId: paper.id,
+        withExplanation,
+      });
+    } catch {
+      // error already in errorMap
+    }
   };
 
-  const attachments = Object.values(answers).filter(
-    (v): v is string => typeof v === 'string' && (v.startsWith('http') || v.startsWith('/')),
-  );
-
-  const handleSubmit = async () => {
+  const handleSubmitPaper = async () => {
     await grade.mutateAsync({
       paperId: paper.id,
-      messages: [{ role: 'user', content: buildPrompt() }],
-      task: 'grading',
-      attachments: attachments.map((url) => ({ type: 'image', url })),
+      answers,
+      answerImages,
+      durationSeconds: elapsed,
+      flaggedQuestionIds: Array.from(flagged),
     });
     clearDraft();
   };
 
   const goPrev = () => setCurrentIndex(Math.max(0, currentIndex - 1));
   const goNext = () => setCurrentIndex(Math.min(paper.questions.length - 1, currentIndex + 1));
+
+  const submitLabel = isObjective(kind) ? '提交本题' : '提交本题 · AI 研判';
+  const showImageUpload =
+    paper.allowsImageAnswer || kind === 'essay' || kind === 'proof' || current?.type === 'essay';
+
+  const judgedCount = Object.keys(results).length;
 
   return (
     <div className="alevel-page" style={{ paddingBottom: 32 }}>
@@ -124,15 +181,17 @@ export default function PracticePage() {
                 const answered = answers[q.id] != null && answers[q.id] !== '';
                 const isCurrent = idx === currentIndex;
                 const isFlagged = flagged.has(q.id);
+                const hasResult = Boolean(results[q.id]);
                 return (
                   <button
                     key={q.id}
                     type="button"
                     className={`alevel-q-btn${answered ? ' answered' : ''}${
                       isCurrent ? ' current' : ''
-                    }${isFlagged ? ' flagged' : ''}`}
+                    }${isFlagged ? ' flagged' : ''}${hasResult ? ' judged' : ''}`}
                     onClick={() => setCurrentIndex(idx)}
                     aria-label={`第 ${idx + 1} 题`}
+                    title={hasResult ? '已研判' : answered ? '已答' : '未答'}
                   >
                     {idx + 1}
                   </button>
@@ -140,7 +199,7 @@ export default function PracticePage() {
               })}
             </div>
             <Text type="supporting" style={{ display: 'block', marginTop: 12, fontSize: 12 }}>
-              标记 {progress.flagged} · 已答 {progress.answered}
+              标记 {progress.flagged} · 已答 {progress.answered} · 已研判 {judgedCount}
             </Text>
             <Button
               label="交卷"
@@ -149,45 +208,65 @@ export default function PracticePage() {
             />
           </aside>
 
-          <Stack gap={4}>
+          <Stack gap={4} style={{ position: 'relative' }}>
+            {isThinking && (
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  zIndex: 5,
+                  background: 'rgba(255,255,255,0.72)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: 12,
+                }}
+              >
+                <Thinking variant="inline" label={thinkingLabel} />
+              </div>
+            )}
+
             <Stack direction="horizontal" hAlign="between" vAlign="center">
               <Text type="label" color="secondary">
-                第 {currentIndex + 1} / {paper.questions.length} 题 · {currentQuestion?.score ?? 0}{' '}
-                分
+                第 {currentIndex + 1} / {paper.questions.length} 题 · {current?.score ?? 0} 分
+                {kind === 'proof'
+                  ? ' · 证明'
+                  : kind === 'fill'
+                    ? ' · 填空'
+                    : kind === 'choice'
+                      ? ' · 选择'
+                      : ' · 解答'}
               </Text>
               <Button
                 variant="ghost"
                 size="sm"
-                label={flagged.has(currentQuestion?.id ?? -1) ? '取消标记' : '标记本题'}
+                label={flagged.has(current?.id ?? -1) ? '取消标记' : '标记本题'}
                 icon={<Flag size={14} />}
-                onClick={() => currentQuestion && toggleFlag(currentQuestion.id)}
+                onClick={() => current && toggleFlag(current.id)}
               />
             </Stack>
 
-            {currentQuestion && (
+            {current && (
               <>
                 <QuestionCard
-                  question={currentQuestion}
-                  answer={answers[currentQuestion.id]}
-                  onChange={(value) => setAnswer(currentQuestion.id, value)}
+                  question={current}
+                  answer={answers[current.id]}
+                  onChange={(value) => setAnswer(current.id, value)}
                 />
-                {(paper.allowsImageAnswer || currentQuestion.type === 'essay') && (
+                {showImageUpload && (
                   <div>
-                    <Text type="label" color="secondary" style={{ display: 'block', marginBottom: 8 }}>
+                    <Text
+                      type="label"
+                      color="secondary"
+                      style={{ display: 'block', marginBottom: 8 }}
+                    >
                       手写答案拍照（可选）
                     </Text>
                     <ImageUploader
-                      value={
-                        typeof answers[currentQuestion.id] === 'string' &&
-                        String(answers[currentQuestion.id]).startsWith('/')
-                          ? (answers[currentQuestion.id] as string)
-                          : typeof answers[currentQuestion.id] === 'string' &&
-                              String(answers[currentQuestion.id]).startsWith('http')
-                            ? (answers[currentQuestion.id] as string)
-                            : undefined
-                      }
+                      value={answerImages[current.id]?.[0]}
                       onChange={(url) => {
-                        if (url) setAnswer(currentQuestion.id, url);
+                        if (url) setAnswerImages(current.id, [url]);
+                        else setAnswerImages(current.id, []);
                       }}
                     />
                   </div>
@@ -195,18 +274,59 @@ export default function PracticePage() {
               </>
             )}
 
-            <Stack direction="horizontal" hAlign="between">
+            {qid != null && errorMap[qid] && (
+              <Text type="body" style={{ color: 'var(--geist-red-700, #fc0035)' }}>
+                {errorMap[qid]}
+              </Text>
+            )}
+
+            {judgeResult && (
+              <QuestionJudgeResult
+                result={judgeResult}
+                showExplainButton={
+                  isObjective(kind) &&
+                  !judgeResult.explanation &&
+                  (judgeResult.isCorrect === false || true)
+                }
+                explaining={judgeState === 'explaining'}
+                onExplain={() => {
+                  if (!current) return;
+                  void explainObjective({
+                    questionId: current.id,
+                    questionType: current.type,
+                    alevelKind: kind,
+                    userAnswer: answers[current.id],
+                    paperId: paper.id,
+                  });
+                }}
+              />
+            )}
+
+            <Stack
+              direction="horizontal"
+              hAlign="between"
+              vAlign="center"
+              style={{ flexWrap: 'wrap', gap: 8 }}
+            >
               <Button
                 variant="secondary"
                 label="上一题"
                 isDisabled={currentIndex <= 0}
                 onClick={goPrev}
               />
-              {currentIndex < paper.questions.length - 1 ? (
-                <Button label="下一题" onClick={goNext} />
-              ) : (
-                <Button label="交卷批改" onClick={() => setShowSubmit(true)} />
-              )}
+              <Stack direction="horizontal" gap={2}>
+                <Button
+                  variant="secondary"
+                  label={isJudging && isThinking ? '提交中…' : submitLabel}
+                  onClick={() => void handleJudgeCurrent(false)}
+                  isDisabled={isJudging || !current}
+                />
+                {currentIndex < paper.questions.length - 1 ? (
+                  <Button label="下一题" onClick={goNext} />
+                ) : (
+                  <Button label="交卷" onClick={() => setShowSubmit(true)} />
+                )}
+              </Stack>
             </Stack>
           </Stack>
         </div>
@@ -214,16 +334,16 @@ export default function PracticePage() {
 
       <Dialog isOpen={showSubmit} onOpenChange={setShowSubmit}>
         <DialogHeader
-          title="提交 AI 批改？"
-          subtitle={`已答 ${progress.answered} / ${progress.total} 题，标记 ${progress.flagged} 题。AI 将在 60 秒内返回评分；超时将进入人工复核。`}
+          title="确认交卷？"
+          subtitle={`已答 ${progress.answered} / ${progress.total} 题，标记 ${progress.flagged} 题，已单题研判 ${judgedCount} 题。交卷后客观题即时计分，主观题将队列化 AI 研判。`}
           onOpenChange={setShowSubmit}
         />
         <div style={{ padding: 'var(--spacing-4)' }}>
           <Stack direction="horizontal" gap={2} hAlign="end">
             <Button variant="secondary" label="继续答题" onClick={() => setShowSubmit(false)} />
             <Button
-              label={grade.isPending ? '批改中…' : '确认提交'}
-              onClick={() => void handleSubmit()}
+              label={grade.isPending ? '交卷中…' : '确认交卷'}
+              onClick={() => void handleSubmitPaper()}
               isDisabled={grade.isPending}
             />
           </Stack>

@@ -4,6 +4,7 @@ import { Button, CheckboxInput, Grid, NumberInput, Stack, TextInput } from '@qhx
 import type { CarouselDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
+import { ImageUploadField } from '../../features/content/components/ImageUploadField';
 
 const DEFAULT_VALUES: Partial<CarouselDto> = {
   title: '',
@@ -19,7 +20,7 @@ export default function CarouselFormPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEdit = Boolean(id);
-  const { list, create, update } = useContentCrud<CarouselDto>('carousel');
+  const { list, create, update } = useContentCrud<CarouselDto>('carousels');
   const [values, setValues] = useState<Partial<CarouselDto>>(DEFAULT_VALUES);
 
   useEffect(() => {
@@ -65,11 +66,12 @@ export default function CarouselFormPage() {
             onChange={(value) => handleChange('subtitle', value)}
             placeholder="可选，≤100 字"
           />
-          <TextInput
-            label="图片 URL"
+          <ImageUploadField
+            label="轮播图片"
             value={values.imageUrl || ''}
-            onChange={(value) => handleChange('imageUrl', value)}
-            placeholder="建议 16:9 Hero 图"
+            onChange={(url) => handleChange('imageUrl', url)}
+            variant="banner"
+            hint="建议 16:9 Hero 图，支持 JPEG / PNG / WebP"
             isRequired
           />
           <Grid columns={2} gap={4}>

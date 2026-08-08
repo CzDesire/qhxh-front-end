@@ -14,8 +14,8 @@ export default function TestimonialListPage() {
 
   const filtered = (list.data || []).filter(
     (item) =>
-      item.nickname.toLowerCase().includes(search.toLowerCase()) ||
-      item.content.toLowerCase().includes(search.toLowerCase()),
+      (item.nickname || '').toLowerCase().includes(search.toLowerCase()) ||
+      (item.content || '').toLowerCase().includes(search.toLowerCase()),
   );
 
   return (

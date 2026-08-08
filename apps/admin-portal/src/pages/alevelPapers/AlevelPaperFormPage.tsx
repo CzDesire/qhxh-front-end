@@ -7,6 +7,7 @@ import {
   NumberInput,
   Selector,
   Stack,
+  Text,
   TextArea,
   TextInput,
 } from '@qhxh/ui';
@@ -78,11 +79,18 @@ export default function AlevelPaperFormPage() {
       practiced: values.practiced ?? false,
     };
     if (isNew) {
-      await create.mutateAsync(payload);
-    } else {
-      await update.mutateAsync({ id: Number(id), payload });
+      const created = (await create.mutateAsync(payload)) as { id?: number } | undefined;
+      const newId = created?.id != null ? Number(created.id) : undefined;
+      // 新建后进入题目录入（AI / 人工）
+      if (newId && Number.isFinite(newId)) {
+        navigate(`/content/alevel-papers/${newId}/questions`);
+        return;
+      }
+      navigate('/content/alevel-papers');
+      return;
     }
-    navigate('/content/alevel-papers');
+    await update.mutateAsync({ id: Number(id), payload });
+    navigate(`/content/alevel-papers/${id}/questions`);
   };
 
   const isSubmitting = create.isPending || update.isPending;
@@ -156,12 +164,16 @@ export default function AlevelPaperFormPage() {
             onChange={setKpText}
             placeholder="代数, 函数"
           />
+          <Text type="supporting" color="secondary">
+            题目请在保存试卷后，通过「录入题目」页维护（支持 PDF/拍照 AI 解析 + 人工编辑）。 下方
+            JSON 仅作兼容展示，不再作为主录入方式。
+          </Text>
           <TextArea
-            label="题目 JSON（QuestionDto[]）"
+            label="题目 JSON（兼容/只读草稿，可不填）"
             value={questionsJson}
             onChange={setQuestionsJson}
-            rows={8}
-            placeholder='[{"id":1,"type":"essay","content":{"text":"..."},"score":10}]'
+            rows={4}
+            placeholder="建议使用「录入题目」可视化编辑"
           />
           <Stack direction="horizontal" gap={4}>
             <CheckboxInput
@@ -182,6 +194,14 @@ export default function AlevelPaperFormPage() {
               variant="secondary"
               onClick={() => navigate('/content/alevel-papers')}
             />
+            {!isNew && (
+              <Button
+                type="button"
+                label="录入题目"
+                variant="secondary"
+                onClick={() => navigate(`/content/alevel-papers/${id}/questions`)}
+              />
+            )}
             <Button
               type="submit"
               label={isSubmitting ? '保存中…' : '保存'}

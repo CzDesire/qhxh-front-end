@@ -25,7 +25,7 @@ export default function ScheduleListPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'list' | 'calendar'>('list');
-  const { list, remove, create } = useContentCrud<ScheduleDto>('schedule');
+  const { list, remove, create } = useContentCrud<ScheduleDto>('schedules');
 
   const filtered = (list.data || []).filter(
     (item) =>

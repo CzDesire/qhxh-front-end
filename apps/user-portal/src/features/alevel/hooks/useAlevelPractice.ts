@@ -9,14 +9,43 @@ function draftKey(paperId: number) {
   return `alevel_draft_${paperId}`;
 }
 
+/** 将后端 paperDetail 规范化为前端 AlevelPaperDto */
+function normalizePaper(raw: Record<string, unknown>): AlevelPaperDto | null {
+  if (!raw || raw.id == null) return null;
+  const questions = Array.isArray(raw.questions) ? raw.questions : [];
+  return {
+    id: Number(raw.id),
+    title: String(raw.title ?? ''),
+    subject: (raw.subject as AlevelPaperDto['subject']) ?? 'math',
+    year: Number(raw.year ?? new Date().getFullYear()),
+    season: (raw.season as AlevelPaperDto['season']) ?? 'summer',
+    paperNumber: String(raw.paperNumber ?? ''),
+    allowsImageAnswer: Boolean(raw.allowsImageAnswer ?? true),
+    questions: questions as AlevelPaperDto['questions'],
+    durationSeconds: Number(raw.durationSeconds ?? 5400),
+    totalScore: Number(raw.totalScore ?? 0),
+    difficulty: Number(raw.difficulty ?? 3),
+    isFree: Boolean(raw.isFree),
+    questionCount: Number(raw.questionCount ?? questions.length),
+    knowledgePoints: Array.isArray(raw.knowledgePoints) ? (raw.knowledgePoints as string[]) : [],
+  };
+}
+
 export function useAlevelPractice(paperId: number) {
-  const { data: paper, isLoading, error } = useQuery({
+  const {
+    data: paper,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['alevel', 'paper', paperId],
     queryFn: async (): Promise<AlevelPaperDto> => {
       try {
         const res = await apiClient.get(`/alevel/papers/${paperId}`);
-        const data = unwrapApiData<AlevelPaperDto>(res);
-        if (data?.id) return data;
+        const data = unwrapApiData<Record<string, unknown>>(res);
+        if (data && !data.locked) {
+          const normalized = normalizePaper(data);
+          if (normalized?.questions?.length) return normalized;
+        }
       } catch {
         // fall through
       }
@@ -30,6 +59,7 @@ export function useAlevelPractice(paperId: number) {
   });
 
   const [answers, setAnswers] = useState<Record<number, unknown>>({});
+  const [answerImages, setAnswerImagesState] = useState<Record<number, string[]>>({});
   const [flagged, setFlagged] = useState<Set<number>>(new Set());
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -40,10 +70,12 @@ export function useAlevelPractice(paperId: number) {
       if (!raw) return;
       const parsed = JSON.parse(raw) as {
         answers?: Record<number, unknown>;
+        answerImages?: Record<number, string[]>;
         flagged?: number[];
         currentIndex?: number;
       };
       if (parsed.answers) setAnswers(parsed.answers);
+      if (parsed.answerImages) setAnswerImagesState(parsed.answerImages);
       if (parsed.flagged) setFlagged(new Set(parsed.flagged));
       if (typeof parsed.currentIndex === 'number') setCurrentIndex(parsed.currentIndex);
     } catch {
@@ -58,16 +90,21 @@ export function useAlevelPractice(paperId: number) {
         draftKey(paperId),
         JSON.stringify({
           answers,
+          answerImages,
           flagged: Array.from(flagged),
           currentIndex,
         }),
       );
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [paperId, answers, flagged, currentIndex]);
+  }, [paperId, answers, answerImages, flagged, currentIndex]);
 
   const setAnswer = useCallback((questionId: number, value: unknown) => {
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
+  }, []);
+
+  const setAnswerImages = useCallback((questionId: number, urls: string[]) => {
+    setAnswerImagesState((prev) => ({ ...prev, [questionId]: urls }));
   }, []);
 
   const toggleFlag = useCallback((questionId: number) => {
@@ -83,7 +120,7 @@ export function useAlevelPractice(paperId: number) {
     localStorage.removeItem(draftKey(paperId));
   }, [paperId]);
 
-  const questions = paper?.questions ?? [];
+  const questions = useMemo(() => paper?.questions ?? [], [paper?.questions]);
   const currentQuestion = questions[currentIndex] ?? questions[0];
 
   const progress = useMemo(() => {
@@ -103,6 +140,8 @@ export function useAlevelPractice(paperId: number) {
     error,
     answers,
     setAnswer,
+    answerImages,
+    setAnswerImages,
     flagged,
     toggleFlag,
     currentIndex,

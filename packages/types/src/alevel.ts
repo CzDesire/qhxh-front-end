@@ -6,6 +6,93 @@ export type AlevelSeason = 'summer' | 'winter';
 
 export type AlevelQuestionKind = 'choice' | 'fill' | 'essay' | 'proof';
 
+export type AlevelQuestionSubtype = 'short_answer' | 'long_answer' | 'calculation';
+
+export type AiJudgeMode = 'rule' | 'ai' | 'hybrid';
+
+export type AiJudgeStatus = 'success' | 'partial' | 'failed' | 'manual_review' | 'processing';
+
+export type AiJudgeScene =
+  'practice_judge' | 'practice_paper' | 'photo_correction' | 'teacher_assist';
+
+/** 统一研判/批改结果（API camelCase） */
+export interface AiJudgeResult {
+  judgeMode: AiJudgeMode;
+  status: AiJudgeStatus;
+  scene: AiJudgeScene;
+  score: number;
+  maxScore: number;
+  percentage?: number;
+  isCorrect?: boolean;
+  blankResults?: Array<{
+    index: number;
+    correct: boolean;
+    expected?: string;
+    userValue?: string;
+  }>;
+  breakdown?: Array<{
+    criterionId?: string;
+    criterion: string;
+    maxScore: number;
+    score: number;
+    comment: string;
+  }>;
+  overallComment?: string;
+  explanation?: string;
+  errorType?: string;
+  errors?: Array<{
+    errorType: string;
+    description: string;
+    suggestion: string;
+  }>;
+  knowledgePoints?: Array<{
+    kpId?: string;
+    kpName: string;
+    confidence?: number;
+  }>;
+  steps?: Array<{
+    stepNumber: number;
+    description: string;
+    keyFormula?: string;
+  }>;
+  referenceAnswer?: string;
+  difficultyEstimate?: number;
+  correctionId?: string;
+  requestId: string;
+  manualReview?: boolean;
+  questionId?: number;
+}
+
+export interface PracticeJudgeRequest {
+  practiceRecordId?: string | number;
+  paperId?: number;
+  questionId: string | number;
+  questionType: AlevelQuestionKind;
+  subtype?: AlevelQuestionSubtype;
+  userAnswer: unknown;
+  answerImages?: string[];
+  mode?: 'score_only' | 'full';
+}
+
+export interface AlevelPaperSubmitRequest {
+  paperId: number;
+  practiceRecordId?: number;
+  answers: Record<string | number, unknown>;
+  answerImages?: Record<string | number, string[]>;
+  durationSeconds?: number;
+  flaggedQuestionIds?: number[];
+}
+
+export interface AlevelPaperSubmitResult {
+  recordId: number;
+  practiceId?: number;
+  reportId?: number;
+  status: string;
+  score?: number;
+  totalScore?: number;
+  pendingAiCount?: number;
+}
+
 export const ALEVEL_SUBJECT_LABELS: Record<AlevelSubject, string> = {
   math: '数学',
   physics: '物理',

@@ -17,6 +17,7 @@ import {
 import { ArrowLeft } from 'lucide-react';
 import type { AdminUserDetailDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
+import { createStudentFromUser, createTeacherFromUser } from '../../features/people/api/peopleApi';
 
 type UserRow = AdminUserDetailDto & { id: number };
 
@@ -51,11 +52,26 @@ export default function UserDetailPage() {
     if (list.data && id) {
       const row = list.data.find((item) => item.userId === Number(id) || item.id === Number(id));
       if (row) {
-        setUser(row);
-        setRolesText(row.roles.join(', '));
+        const roles = Array.isArray(row.roles) ? row.roles.filter(Boolean) : [];
+        const normalized: UserRow = {
+          ...row,
+          id: Number(row.id ?? row.userId),
+          userId: Number(row.userId ?? row.id),
+          roles,
+          permissions: Array.isArray(row.permissions) ? row.permissions : [],
+          status:
+            row.status === 'active' || row.status === 'disabled'
+              ? row.status
+              : String(row.status) === '0'
+                ? 'active'
+                : 'disabled',
+          createdAt: row.createdAt || (row as { createTime?: string }).createTime,
+        };
+        setUser(normalized);
+        setRolesText(roles.join(', '));
         setMembership({
           serviceType: row.membership?.serviceType || 'all',
-          isActive: row.membership?.isActive || false,
+          isActive: Boolean(row.membership?.isActive),
           expiresAt: row.membership?.expiresAt || '',
           syncRole: true,
           reason: '',
@@ -70,7 +86,9 @@ export default function UserDetailPage() {
   }, [list.data, id]);
 
   if (list.isLoading || !user) {
-    return list.isLoading ? <Thinking variant="page" /> : (
+    return list.isLoading ? (
+      <Thinking variant="page" />
+    ) : (
       <Stack gap={4}>
         <Text>用户不存在</Text>
         <Button label="返回列表" onClick={() => navigate('/users/list')} />
@@ -111,7 +129,7 @@ export default function UserDetailPage() {
       setMessage('请填写会员变更原因');
       return;
     }
-    let roles = [...user.roles];
+    let roles = [...(user.roles || [])];
     if (membership.syncRole) {
       if (membership.isActive && !roles.includes('paid_user')) roles.push('paid_user');
       if (!membership.isActive) roles = roles.filter((r) => r !== 'paid_user');
@@ -190,6 +208,39 @@ export default function UserDetailPage() {
       </Stack>
 
       {message ? <Text type="supporting">{message}</Text> : null}
+
+      <Card padding={4}>
+        <Stack direction="horizontal" gap={3}>
+          <Button
+            label="建档为教师"
+            variant="secondary"
+            size="sm"
+            onClick={async () => {
+              try {
+                await createTeacherFromUser(user.userId);
+                setMessage('已建档为教师，可前往人员管理-教师管理');
+                navigate(`/people/teachers/${user.userId}`);
+              } catch (e) {
+                setMessage(e instanceof Error ? e.message : '建档教师失败');
+              }
+            }}
+          />
+          <Button
+            label="建档为学生"
+            variant="secondary"
+            size="sm"
+            onClick={async () => {
+              try {
+                await createStudentFromUser(user.userId);
+                setMessage('已建档为学生，可前往人员管理-学生管理');
+                navigate(`/people/students/${user.userId}`);
+              } catch (e) {
+                setMessage(e instanceof Error ? e.message : '建档学生失败');
+              }
+            }}
+          />
+        </Stack>
+      </Card>
 
       <Grid columns={{ minWidth: 320, max: 2 }} gap={4}>
         <Card padding={5}>

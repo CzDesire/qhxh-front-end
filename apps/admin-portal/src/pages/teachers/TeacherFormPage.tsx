@@ -4,6 +4,7 @@ import { Button, Grid, NumberInput, Stack, TextArea, TextInput } from '@qhxh/ui'
 import type { TeacherDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
+import { ImageUploadField } from '../../features/content/components/ImageUploadField';
 
 const DEFAULT_VALUES: Partial<TeacherDto> = {
   name: '',
@@ -69,11 +70,12 @@ export default function TeacherFormPage() {
             placeholder="2–20 字"
             isRequired
           />
-          <TextInput
-            label="头像 URL"
+          <ImageUploadField
+            label="头像"
             value={values.avatar || ''}
-            onChange={(value) => handleChange('avatar', value)}
-            placeholder="可选"
+            onChange={(url) => handleChange('avatar', url)}
+            variant="avatar"
+            hint="可选，建议方形清晰头像"
           />
           <TextInput
             label="职称"

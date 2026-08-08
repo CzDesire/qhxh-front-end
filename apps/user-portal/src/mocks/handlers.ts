@@ -68,6 +68,184 @@ let mockProfile = {
 };
 let mockPassword = 'demo';
 
+// —— IELTS shared handlers (权威 /api/v1/ielts/** + 兼容别名) ——
+function handleSetList({ request }: { request: Request }) {
+  const url = new URL(request.url);
+  return ok(
+    filterSets({
+      year: url.searchParams.get('year'),
+      month: url.searchParams.get('month'),
+      subject: url.searchParams.get('subject'),
+      keyword: url.searchParams.get('keyword'),
+      page: Number(url.searchParams.get('page') || url.searchParams.get('pageNum') || 1),
+      pageSize: Number(url.searchParams.get('pageSize') || 12),
+    }),
+  );
+}
+
+function handleSetFilters() {
+  const years = Array.from(new Set(MOCK_SETS.map((s) => Number(s.date.slice(0, 4))))).sort(
+    (a, b) => b - a,
+  );
+  return ok({ years, months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
+}
+
+function handleSetDetail({ params }: { params: { setId?: string | readonly string[] } }) {
+  const detail = getSetDetail(String(params.setId));
+  if (!detail) return notFound('套题不存在');
+  return ok(detail);
+}
+
+function handleSetContent({
+  params,
+  request,
+}: {
+  params: { setId?: string | readonly string[]; skill?: string | readonly string[] };
+  request: Request;
+}) {
+  const url = new URL(request.url);
+  const setId = String(params.setId);
+  const skill = String(params.skill || url.searchParams.get('skill') || 'listening');
+  if (skill === 'listening') {
+    const part = Number(url.searchParams.get('part') || 1);
+    return ok(getListeningPart(setId, part));
+  }
+  if (skill === 'reading') {
+    const passage = Number(url.searchParams.get('passage') || url.searchParams.get('part') || 1);
+    return ok(getReadingPassage(setId, passage));
+  }
+  if (skill === 'writing') {
+    const task = Number(url.searchParams.get('task') || 1) as 1 | 2;
+    return ok(getWritingTask(setId, task));
+  }
+  if (skill === 'speaking') {
+    const part = Number(url.searchParams.get('part') || 1);
+    return ok(getSpeakingPart(setId, part));
+  }
+  return notFound('未知 skill');
+}
+
+function handlePracticeDraftGet({ request }: { request: Request }) {
+  const url = new URL(request.url);
+  const setId = url.searchParams.get('setId');
+  const subject = url.searchParams.get('subject');
+  const key = `${setId}:${subject}`;
+  return ok(drafts.get(key) ?? null);
+}
+
+async function handlePracticeDraftPost({ request }: { request: Request }) {
+  const body = (await request.json()) as {
+    setId: string;
+    subject: string;
+    part?: number;
+    answers?: unknown;
+    content?: string;
+  };
+  const key = `${body.setId}:${body.subject}`;
+  drafts.set(key, body);
+  return ok({ draftId: key, savedAt: new Date().toISOString() });
+}
+
+async function handlePracticeSubmit({ request }: { request: Request }) {
+  const body = (await request.json()) as {
+    setId: string;
+    subject: string;
+    part?: number;
+    answers?: Record<string, unknown>;
+    durationSeconds?: number;
+    content?: string;
+  };
+  const recordId = nextRecordId++;
+  const isSubjective = body.subject === 'writing' || body.subject === 'speaking';
+  const answers = body.answers ?? {};
+  const totalCount = Object.keys(answers).length || 10;
+  const correctCount = Math.max(1, Math.floor(totalCount * 0.75));
+  return ok({
+    recordId,
+    score: isSubjective ? 6.5 : Number(((correctCount / totalCount) * 9).toFixed(1)),
+    bandScore: isSubjective ? 6.5 : Number(((correctCount / totalCount) * 9).toFixed(1)),
+    correctCount: isSubjective ? undefined : correctCount,
+    totalCount: isSubjective ? undefined : totalCount,
+    status: isSubjective ? 'ai_scoring' : 'scored',
+    message: isSubjective ? '已提交，AI 评分中' : '提交成功',
+  });
+}
+
+function handleJijingList({ request }: { request: Request }) {
+  const url = new URL(request.url);
+  const subject = url.searchParams.get('subject');
+  const year = url.searchParams.get('year');
+  const page = Number(url.searchParams.get('page') || 1);
+  const pageSize = Number(url.searchParams.get('pageSize') || 12);
+  let rows = MOCK_JIJING.map((j) => ({ ...j, isFavorite: favorites.has(j.jijingId) }));
+  if (subject && subject !== 'all') rows = rows.filter((j) => j.subject === subject);
+  if (year) rows = rows.filter((j) => String(j.year) === year);
+  const total = rows.length;
+  const start = (page - 1) * pageSize;
+  return ok({ rows: rows.slice(start, start + pageSize), total, pageNum: page, pageSize });
+}
+
+function handleWrongList({ request }: { request: Request }) {
+  const url = new URL(request.url);
+  const subject = url.searchParams.get('subject');
+  const status = url.searchParams.get('status');
+  const sort = url.searchParams.get('sort') || 'last_wrong';
+  let rows = MOCK_WRONG_QUESTIONS.map((w) => ({
+    ...w,
+    status: wrongMastery.get(w.wqId) ?? w.status,
+  }));
+  if (subject && subject !== 'all') rows = rows.filter((w) => w.subject === subject);
+  if (status && status !== 'all') rows = rows.filter((w) => w.status === status);
+  if (sort === 'wrong_count') rows = rows.sort((a, b) => b.wrongCount - a.wrongCount);
+  else rows = rows.sort((a, b) => b.lastWrongAt.localeCompare(a.lastWrongAt));
+  return ok({ rows, total: rows.length, pageNum: 1, pageSize: 50 });
+}
+
+async function handleAiChat({ request }: { request: Request }) {
+  const body = (await request.json()) as {
+    sessionId?: string;
+    topicId?: string;
+    message: string;
+  };
+  const topic = MOCK_AI_TOPICS.find((t) => t.id === body.topicId) ?? MOCK_AI_TOPICS[0];
+  let sessionId = body.sessionId;
+  if (!sessionId) {
+    sessionId = `sess-${Date.now()}`;
+    aiSessions.unshift({
+      sessionId,
+      topicId: topic.id,
+      topicTitle: topic.title,
+      subject: topic.subject,
+      updatedAt: new Date().toISOString(),
+      messageCount: 0,
+      preview: body.message.slice(0, 40),
+    });
+    sessionMessages.set(sessionId, []);
+  }
+  const messages = sessionMessages.get(sessionId) ?? [];
+  const userMsg = {
+    id: `u-${Date.now()}`,
+    role: 'user' as const,
+    content: body.message,
+    createdAt: new Date().toISOString(),
+  };
+  const assistantMsg = {
+    id: `a-${Date.now()}`,
+    role: 'assistant' as const,
+    content: `收到。针对「${topic.title}」，建议你：1）先定位关键词；2）排除干扰项；3）用自己的话复述逻辑。你刚才的回答是：「${body.message.slice(0, 80)}」。请再尝试改写一版更精确的答案。`,
+    createdAt: new Date().toISOString(),
+  };
+  messages.push(userMsg, assistantMsg);
+  sessionMessages.set(sessionId, messages);
+  const session = aiSessions.find((s) => s.sessionId === sessionId);
+  if (session) {
+    session.messageCount = messages.length;
+    session.updatedAt = new Date().toISOString();
+    session.preview = body.message.slice(0, 40);
+  }
+  return ok({ sessionId, message: assistantMsg });
+}
+
 export const handlers = [
   http.post('/api/login', async ({ request }) => {
     const body = (await request.json()) as { username?: string; password?: string };
@@ -108,16 +286,10 @@ export const handlers = [
   http.put('/api/users/me/password', async ({ request }) => {
     const body = (await request.json()) as { oldPassword?: string; newPassword?: string };
     if (!body.oldPassword || body.oldPassword !== mockPassword) {
-      return HttpResponse.json(
-        { code: 500, msg: '当前密码不正确', data: null },
-        { status: 200 },
-      );
+      return HttpResponse.json({ code: 500, msg: '当前密码不正确', data: null }, { status: 200 });
     }
     if (!body.newPassword || body.newPassword.length < 8) {
-      return HttpResponse.json(
-        { code: 500, msg: '新密码至少 8 位', data: null },
-        { status: 200 },
-      );
+      return HttpResponse.json({ code: 500, msg: '新密码至少 8 位', data: null }, { status: 200 });
     }
     if (body.newPassword === body.oldPassword) {
       return HttpResponse.json(
@@ -151,185 +323,75 @@ export const handlers = [
     });
   }),
 
-  // —— 雅思：真题 ——
-  http.get('/api/question-banks', ({ request }) => {
-    const url = new URL(request.url);
-    return ok(
-      filterSets({
-        year: url.searchParams.get('year'),
-        month: url.searchParams.get('month'),
-        subject: url.searchParams.get('subject'),
-        keyword: url.searchParams.get('keyword'),
-        page: Number(url.searchParams.get('page') || 1),
-        pageSize: Number(url.searchParams.get('pageSize') || 12),
-      }),
-    );
-  }),
+  // —— 雅思权威 /api/v1/ielts/** ——
+  http.get('/api/v1/ielts/sets', handleSetList),
+  http.get('/api/v1/ielts/sets/filters', handleSetFilters),
+  http.get('/api/v1/ielts/sets/:setId/content', handleSetContent),
+  http.get('/api/v1/ielts/sets/:setId', handleSetDetail),
 
-  http.get('/api/question-banks/filters', () => {
-    const years = Array.from(new Set(MOCK_SETS.map((s) => Number(s.date.slice(0, 4))))).sort(
-      (a, b) => b - a,
-    );
-    return ok({ years, months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
-  }),
+  // alias question-banks
+  http.get('/api/v1/ielts/question-banks', handleSetList),
+  http.get('/api/v1/ielts/question-banks/filters', handleSetFilters),
+  http.get('/api/v1/ielts/question-banks/:setId/listening', (ctx) =>
+    handleSetContent({ ...ctx, params: { ...ctx.params, skill: 'listening' } }),
+  ),
+  http.get('/api/v1/ielts/question-banks/:setId/reading', (ctx) =>
+    handleSetContent({ ...ctx, params: { ...ctx.params, skill: 'reading' } }),
+  ),
+  http.get('/api/v1/ielts/question-banks/:setId/writing', (ctx) =>
+    handleSetContent({ ...ctx, params: { ...ctx.params, skill: 'writing' } }),
+  ),
+  http.get('/api/v1/ielts/question-banks/:setId/speaking', (ctx) =>
+    handleSetContent({ ...ctx, params: { ...ctx.params, skill: 'speaking' } }),
+  ),
+  http.get('/api/v1/ielts/question-banks/:setId', handleSetDetail),
 
-  http.get('/api/question-banks/:setId', ({ params }) => {
-    const detail = getSetDetail(String(params.setId));
-    if (!detail) return notFound('套题不存在');
-    return ok(detail);
-  }),
-
-  http.get('/api/question-banks/:setId/listening', ({ params, request }) => {
-    const url = new URL(request.url);
-    const part = Number(url.searchParams.get('part') || 1);
-    return ok(getListeningPart(String(params.setId), part));
-  }),
-
-  http.get('/api/question-banks/:setId/reading', ({ params, request }) => {
-    const url = new URL(request.url);
-    const passage = Number(url.searchParams.get('passage') || 1);
-    return ok(getReadingPassage(String(params.setId), passage));
-  }),
-
-  http.get('/api/question-banks/:setId/writing', ({ params, request }) => {
-    const url = new URL(request.url);
-    const task = Number(url.searchParams.get('task') || 1) as 1 | 2;
-    return ok(getWritingTask(String(params.setId), task));
-  }),
-
-  http.get('/api/question-banks/:setId/speaking', ({ params, request }) => {
-    const url = new URL(request.url);
-    const part = Number(url.searchParams.get('part') || 1);
-    return ok(getSpeakingPart(String(params.setId), part));
-  }),
-
-  http.get('/api/practice/stats', () => ok(MOCK_PRACTICE_STATS)),
-
-  http.get('/api/practice/status', ({ request }) => {
+  http.get('/api/v1/ielts/practice/stats', () => ok(MOCK_PRACTICE_STATS)),
+  http.get('/api/v1/ielts/practice/status', ({ request }) => {
     const url = new URL(request.url);
     const setId = url.searchParams.get('setId') || '';
     const detail = getSetDetail(setId);
     if (!detail) return notFound();
-    return ok({
-      setId,
-      subjects: detail.subjects,
-    });
+    return ok({ setId, subjects: detail.subjects });
   }),
-
-  http.get('/api/practice/history', ({ request }) => {
+  http.get('/api/v1/ielts/practice/history', ({ request }) => {
     const url = new URL(request.url);
     const setId = url.searchParams.get('setId') || '';
     const detail = getSetDetail(setId);
     return ok(detail?.history ?? []);
   }),
-
-  http.get('/api/practice/draft', ({ request }) => {
-    const url = new URL(request.url);
-    const setId = url.searchParams.get('setId');
-    const subject = url.searchParams.get('subject');
-    const key = `${setId}:${subject}`;
-    return ok(drafts.get(key) ?? null);
-  }),
-
-  http.post('/api/practice/draft', async ({ request }) => {
-    const body = (await request.json()) as {
-      setId: string;
-      subject: string;
-      part?: number;
-      answers?: unknown;
-      content?: string;
-    };
-    const key = `${body.setId}:${body.subject}`;
-    drafts.set(key, body);
-    return ok({ draftId: key, savedAt: new Date().toISOString() });
-  }),
-
-  http.post('/api/practice/submit', async ({ request }) => {
-    const body = (await request.json()) as {
-      setId: string;
-      subject: string;
-      part?: number;
-      answers?: Record<string, unknown>;
-      durationSeconds?: number;
-      content?: string;
-    };
-    const recordId = nextRecordId++;
-    const isSubjective = body.subject === 'writing' || body.subject === 'speaking';
-    const answers = body.answers ?? {};
-    const totalCount = Object.keys(answers).length || 10;
-    const correctCount = Math.max(1, Math.floor(totalCount * 0.75));
-    return ok({
-      recordId,
-      score: isSubjective ? 6.5 : Number(((correctCount / totalCount) * 9).toFixed(1)),
-      bandScore: isSubjective ? 6.5 : Number(((correctCount / totalCount) * 9).toFixed(1)),
-      correctCount: isSubjective ? undefined : correctCount,
-      totalCount: isSubjective ? undefined : totalCount,
-      status: isSubjective ? 'ai_scoring' : 'scored',
-      message: isSubjective ? '已提交，AI 评分中' : '提交成功',
-    });
-  }),
-
-  http.get('/api/practice/report/:recordId', ({ params }) => {
-    const recordId = Number(params.recordId);
-    return ok(buildReport(recordId));
-  }),
-
-  http.get('/api/practice/trend', () => ok(MOCK_LEARNING_REPORT.subjectTrend)),
-
-  http.get('/api/learning-report', ({ request }) => {
+  http.get('/api/v1/ielts/practice/draft', handlePracticeDraftGet),
+  http.post('/api/v1/ielts/practice/draft', handlePracticeDraftPost),
+  http.post('/api/v1/ielts/practice/submit', handlePracticeSubmit),
+  http.get('/api/v1/ielts/practice/report/:recordId', ({ params }) =>
+    ok(buildReport(Number(params.recordId))),
+  ),
+  http.get('/api/v1/ielts/reports/:recordId', ({ params }) =>
+    ok(buildReport(Number(params.recordId))),
+  ),
+  http.get('/api/v1/ielts/practice/trend', () => ok(MOCK_LEARNING_REPORT.subjectTrend)),
+  http.get('/api/v1/ielts/learning-report', ({ request }) => {
     const url = new URL(request.url);
     const period = url.searchParams.get('period') || '30d';
     return ok({ ...MOCK_LEARNING_REPORT, period });
   }),
 
-  // —— 机经 ——
-  http.get('/api/jijing', ({ request }) => {
-    const url = new URL(request.url);
-    const subject = url.searchParams.get('subject');
-    const year = url.searchParams.get('year');
-    const page = Number(url.searchParams.get('page') || 1);
-    const pageSize = Number(url.searchParams.get('pageSize') || 12);
-    let rows = MOCK_JIJING.map((j) => ({ ...j, isFavorite: favorites.has(j.jijingId) }));
-    if (subject && subject !== 'all') rows = rows.filter((j) => j.subject === subject);
-    if (year) rows = rows.filter((j) => String(j.year) === year);
-    const total = rows.length;
-    const start = (page - 1) * pageSize;
-    return ok({ rows: rows.slice(start, start + pageSize), total, pageNum: page, pageSize });
-  }),
-
-  http.get('/api/jijing/:jijingId', ({ params }) => {
+  http.get('/api/v1/ielts/jijing', handleJijingList),
+  http.get('/api/v1/ielts/jijing/:jijingId', ({ params }) => {
     const detail = getJijingDetail(String(params.jijingId));
     if (!detail) return notFound('机经不存在');
     return ok({ ...detail, isFavorite: favorites.has(detail.jijingId) });
   }),
-
-  http.post('/api/jijing/:jijingId/favorite', ({ params }) => {
+  http.post('/api/v1/ielts/jijing/:jijingId/favorite', ({ params }) => {
     const id = String(params.jijingId);
     if (favorites.has(id)) favorites.delete(id);
     else favorites.add(id);
     return ok({ isFavorite: favorites.has(id) });
   }),
 
-  // —— 错题集 ——
-  http.get('/api/wrong-questions/stats', () => ok(MOCK_WRONG_STATS)),
-
-  http.get('/api/wrong-questions', ({ request }) => {
-    const url = new URL(request.url);
-    const subject = url.searchParams.get('subject');
-    const status = url.searchParams.get('status');
-    const sort = url.searchParams.get('sort') || 'last_wrong';
-    let rows = MOCK_WRONG_QUESTIONS.map((w) => ({
-      ...w,
-      status: wrongMastery.get(w.wqId) ?? w.status,
-    }));
-    if (subject && subject !== 'all') rows = rows.filter((w) => w.subject === subject);
-    if (status && status !== 'all') rows = rows.filter((w) => w.status === status);
-    if (sort === 'wrong_count') rows = rows.sort((a, b) => b.wrongCount - a.wrongCount);
-    else rows = rows.sort((a, b) => b.lastWrongAt.localeCompare(a.lastWrongAt));
-    return ok({ rows, total: rows.length, pageNum: 1, pageSize: 50 });
-  }),
-
-  http.get('/api/wrong-questions/:wqId', ({ params }) => {
+  http.get('/api/v1/ielts/wrong-questions/stats', () => ok(MOCK_WRONG_STATS)),
+  http.get('/api/v1/ielts/wrong-questions', handleWrongList),
+  http.get('/api/v1/ielts/wrong-questions/:wqId', ({ params }) => {
     const detail = getWrongQuestionDetail(String(params.wqId));
     if (!detail) return notFound('错题不存在');
     return ok({
@@ -337,16 +399,23 @@ export const handlers = [
       status: wrongMastery.get(detail.wqId) ?? detail.status,
     });
   }),
-
-  http.post('/api/wrong-questions/:wqId/master', async ({ params, request }) => {
+  http.post('/api/v1/ielts/wrong-questions/:wqId/start-review', ({ params }) => {
+    const id = String(params.wqId);
+    const cur = wrongMastery.get(id) ?? 'unmastered';
+    if (cur === 'unmastered') wrongMastery.set(id, 'reviewing');
+    return ok({ status: wrongMastery.get(id) ?? 'reviewing' });
+  }),
+  http.post('/api/v1/ielts/wrong-questions/:wqId/master', async ({ params, request }) => {
     const body = (await request.json()) as { mastered?: boolean };
     wrongMastery.set(String(params.wqId), body.mastered === false ? 'unmastered' : 'mastered');
     return ok({ status: wrongMastery.get(String(params.wqId)) });
   }),
-
-  http.post('/api/wrong-questions/:wqId/retry', async ({ params, request }) => {
+  http.post('/api/v1/ielts/wrong-questions/:wqId/retry', async ({ params, request }) => {
     const body = (await request.json()) as { answer?: unknown };
     const detail = getWrongQuestionDetail(String(params.wqId));
+    const id = String(params.wqId);
+    const cur = wrongMastery.get(id) ?? 'unmastered';
+    if (cur === 'unmastered') wrongMastery.set(id, 'reviewing');
     const correct =
       String(body.answer ?? '')
         .trim()
@@ -354,70 +423,21 @@ export const handlers = [
       String(detail?.correctAnswer ?? '')
         .trim()
         .toLowerCase();
-    if (correct) wrongMastery.set(String(params.wqId), 'mastered');
+    if (correct) wrongMastery.set(id, 'mastered');
     return ok({ correct, explanation: detail?.explanation });
   }),
 
-  // —— AI ——
-  http.get('/api/ai/topics', () => ok(MOCK_AI_TOPICS)),
-
-  http.get('/api/ai/sessions', () => ok({ rows: aiSessions, total: aiSessions.length })),
-
-  http.get('/api/ai/sessions/:sessionId', ({ params }) => {
+  http.get('/api/v1/ielts/ai/topics', () => ok(MOCK_AI_TOPICS)),
+  http.get('/api/v1/ielts/ai/sessions', () => ok({ rows: aiSessions, total: aiSessions.length })),
+  http.get('/api/v1/ielts/ai/sessions/:sessionId', ({ params }) => {
     const detail = getAISessionDetail(String(params.sessionId));
     if (!detail) return notFound('会话不存在');
     const messages = sessionMessages.get(detail.sessionId) ?? detail.messages;
     return ok({ ...detail, messages });
   }),
-
-  http.post('/api/ai/chat', async ({ request }) => {
-    const body = (await request.json()) as {
-      sessionId?: string;
-      topicId?: string;
-      message: string;
-    };
-    const topic = MOCK_AI_TOPICS.find((t) => t.id === body.topicId) ?? MOCK_AI_TOPICS[0];
-    let sessionId = body.sessionId;
-    if (!sessionId) {
-      sessionId = `sess-${Date.now()}`;
-      aiSessions.unshift({
-        sessionId,
-        topicId: topic.id,
-        topicTitle: topic.title,
-        subject: topic.subject,
-        updatedAt: new Date().toISOString(),
-        messageCount: 0,
-        preview: body.message.slice(0, 40),
-      });
-      sessionMessages.set(sessionId, []);
-    }
-    const messages = sessionMessages.get(sessionId) ?? [];
-    const userMsg = {
-      id: `u-${Date.now()}`,
-      role: 'user' as const,
-      content: body.message,
-      createdAt: new Date().toISOString(),
-    };
-    const assistantMsg = {
-      id: `a-${Date.now()}`,
-      role: 'assistant' as const,
-      content: `收到。针对「${topic.title}」，建议你：1）先定位关键词；2）排除干扰项；3）用自己的话复述逻辑。你刚才的回答是：「${body.message.slice(0, 80)}」。请再尝试改写一版更精确的答案。`,
-      createdAt: new Date().toISOString(),
-    };
-    messages.push(userMsg, assistantMsg);
-    sessionMessages.set(sessionId, messages);
-    const session = aiSessions.find((s) => s.sessionId === sessionId);
-    if (session) {
-      session.messageCount = messages.length;
-      session.updatedAt = new Date().toISOString();
-      session.preview = body.message.slice(0, 40);
-    }
-    return ok({ sessionId, message: assistantMsg });
-  }),
-
-  http.get('/api/ai/review-recommendations', () => ok(MOCK_AI_REVIEW)),
-
-  http.post('/api/ai/review-recommendations/refresh', () =>
+  http.post('/api/v1/ielts/ai/chat', handleAiChat),
+  http.get('/api/v1/ielts/ai/review-recommendations', () => ok(MOCK_AI_REVIEW)),
+  http.post('/api/v1/ielts/ai/review-recommendations/refresh', () =>
     ok(
       MOCK_AI_REVIEW.map((r, i) => ({
         ...r,
@@ -426,8 +446,7 @@ export const handlers = [
       })),
     ),
   ),
-
-  http.get('/api/ai/review-history', () =>
+  http.get('/api/v1/ielts/ai/review-history', () =>
     ok({
       rows: MOCK_AI_REVIEW.map((r) => ({
         ...r,
@@ -437,6 +456,92 @@ export const handlers = [
       total: MOCK_AI_REVIEW.length,
     }),
   ),
+
+  // 词汇
+  http.get('/api/v1/ielts/word-books', () =>
+    ok({
+      rows: [
+        { id: 1, name: '雅思核心词汇 5000', wordCount: 5 },
+        { id: 2, name: '剑桥雅思高频词', wordCount: 3 },
+        { id: 3, name: '学术场景词汇', wordCount: 3 },
+      ],
+      total: 3,
+    }),
+  ),
+  http.get('/api/v1/ielts/word-books/:bookId/words', ({ params }) => {
+    const bookId = Number(params.bookId);
+    const words = [
+      {
+        id: bookId * 100 + 1,
+        word: 'abandon',
+        phonetic: 'əˈbændən',
+        definition: 'v. 放弃；抛弃',
+        example: 'They abandoned the project.',
+      },
+      {
+        id: bookId * 100 + 2,
+        word: 'benefit',
+        phonetic: 'ˈbenɪfɪt',
+        definition: 'n. 益处；v. 有益于',
+        example: 'Exercise benefits health.',
+      },
+      {
+        id: bookId * 100 + 3,
+        word: 'complex',
+        phonetic: 'ˈkɒmpleks',
+        definition: 'adj. 复杂的',
+        example: 'A complex problem.',
+      },
+    ];
+    return ok({ rows: words, total: words.length });
+  }),
+  http.get('/api/v1/ielts/vocabulary/review-plan', () =>
+    ok({
+      rows: [
+        {
+          id: 101,
+          word: 'abandon',
+          phonetic: 'əˈbændən',
+          definition: 'v. 放弃；抛弃',
+          wordId: 101,
+          level: 'learning',
+          nextReviewAt: new Date().toISOString(),
+          reviewCount: 1,
+        },
+      ],
+      total: 1,
+    }),
+  ),
+  http.post('/api/v1/ielts/vocabulary/review', async ({ request }) => {
+    const body = (await request.json()) as { wordId?: number; feedback?: string };
+    return ok({
+      wordId: body.wordId,
+      feedback: body.feedback,
+      nextReviewAt: new Date(Date.now() + 86400000).toISOString(),
+    });
+  }),
+  http.get('/api/v1/ielts/vocabulary/stats', () =>
+    ok({ learned: 12, reviewing: 5, mastered: 3, streakDays: 2 }),
+  ),
+
+  // 兼容旧 /api/* 方言（过渡）
+  http.get('/api/question-banks', handleSetList),
+  http.get('/api/question-banks/filters', handleSetFilters),
+  http.get('/api/question-banks/:setId', handleSetDetail),
+  http.get('/api/practice/stats', () => ok(MOCK_PRACTICE_STATS)),
+  http.post('/api/practice/submit', handlePracticeSubmit),
+  http.post('/api/practice/draft', handlePracticeDraftPost),
+  http.get('/api/practice/report/:recordId', ({ params }) =>
+    ok(buildReport(Number(params.recordId))),
+  ),
+  http.get('/api/learning-report', ({ request }) => {
+    const url = new URL(request.url);
+    return ok({ ...MOCK_LEARNING_REPORT, period: url.searchParams.get('period') || '30d' });
+  }),
+  http.get('/api/jijing', handleJijingList),
+  http.get('/api/wrong-questions', handleWrongList),
+  http.get('/api/ai/topics', () => ok(MOCK_AI_TOPICS)),
+  http.get('/api/ai/review-recommendations', () => ok(MOCK_AI_REVIEW)),
 
   // —— 音频进度 ——
   http.get('/api/audio/progress', () => ok({ position: 0 })),
@@ -552,7 +657,9 @@ export const handlers = [
     return ok(report);
   }),
 
-  http.get('/api/alevel/reports', () => ok({ rows: MOCK_ALEVEL_REPORTS, total: MOCK_ALEVEL_REPORTS.length })),
+  http.get('/api/alevel/reports', () =>
+    ok({ rows: MOCK_ALEVEL_REPORTS, total: MOCK_ALEVEL_REPORTS.length }),
+  ),
 
   http.get('/api/alevel/knowledge-points', ({ request }) => {
     const url = new URL(request.url);
@@ -563,7 +670,11 @@ export const handlers = [
   http.get('/api/alevel/photo-history', () => ok(MOCK_PHOTO_HISTORY)),
 
   http.post('/api/alevel/ai-correction', async ({ request }) => {
-    const body = (await request.json()) as { oss_url?: string; imageUrl?: string; subject?: AlevelSubject };
+    const body = (await request.json()) as {
+      oss_url?: string;
+      imageUrl?: string;
+      subject?: AlevelSubject;
+    };
     const result = createPhotoCorrection({
       imageUrl: body.oss_url || body.imageUrl || '/course-alevel.svg',
       subject: body.subject,

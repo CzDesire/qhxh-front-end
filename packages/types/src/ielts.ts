@@ -177,10 +177,20 @@ export interface IeltsPracticeReport {
 
 export interface LearningReportOverview {
   period: string;
-  averageBand: number;
   practiceCount: number;
   streakDays: number;
-  subjectTrend: { date: string; listening: number; reading: number; writing: number; speaking: number }[];
+  /** 0–1 正确率，必填；无答题为 0 */
+  overallAccuracy: number;
+  /** 可空 provisional band；无客观分时为 null */
+  averageBand: number | null;
+  /** 值为正确率 0–1（非 band），缺科可为 null */
+  subjectTrend: {
+    date: string;
+    listening: number | null;
+    reading: number | null;
+    writing: number | null;
+    speaking: number | null;
+  }[];
   weakKnowledgePoints: KnowledgePointStat[];
 }
 
@@ -196,9 +206,10 @@ export interface JijingListItem {
 }
 
 export interface JijingDetail extends JijingListItem {
-  contentHtml: string;
-  tags: string[];
+  contentHtml?: string;
+  tags?: string[];
   relatedSetIds: string[];
+  source?: string;
 }
 
 export type WrongQuestionStatus = 'unmastered' | 'reviewing' | 'mastered';
@@ -259,15 +270,22 @@ export interface AISessionDetail extends AISessionSummary {
   messages: AIChatMessage[];
 }
 
+export type AIReviewRecommendationType = 'practice' | 'mock' | 'lesson';
+
 export interface AIReviewRecommendation {
   id: string;
   subject: IeltsSubject;
-  knowledgePointId: string;
+  /** skill fallback 时可为 null */
+  knowledgePointId: string | null;
   knowledgePointName: string;
   reason: string;
   difficulty: DifficultyLevel;
   estimatedMinutes: number;
   questionCount: number;
+  /** 推荐类型（D16 必填） */
+  type: AIReviewRecommendationType;
+  /** 站内 path，如 /ielts/wrong-questions?subject=reading */
+  actionUrl: string;
 }
 
 export const IELTS_SUBJECT_LABELS: Record<IeltsSubject, string> = {

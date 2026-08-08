@@ -1,62 +1,46 @@
 import type { ScoreBoardCaseDto, TestimonialDto } from '@qhxh/types';
 import { ScoreBoardPreview } from './ScoreBoardPreview';
-import { TestimonialCard } from './TestimonialCard';
-import { Grid, Heading, Stack, Text, Token } from '@qhxh/ui';
-import { ScrollReveal } from './ScrollReveal';
+import { MembersSayingSection } from './MembersSayingSection';
 
 interface ScoreBoardTestimonialsSectionProps {
   scoreCases: ScoreBoardCaseDto[];
   testimonials: TestimonialDto[];
 }
 
+/**
+ * 学员评价（MasterClass 式）+ 提分榜
+ */
 export function ScoreBoardTestimonialsSection({
   scoreCases,
   testimonials,
 }: ScoreBoardTestimonialsSectionProps) {
   return (
-    <section
-      style={{
-        backgroundColor: 'var(--color-background-body)',
-        paddingBlock: 'calc(var(--spacing-12) + var(--spacing-8))',
-      }}
-    >
-      <div style={{ maxWidth: 1200, margin: '0 auto', paddingInline: 'var(--spacing-6)' }}>
-        <Stack gap={10}>
-          <Stack gap={10}>
-            <ScrollReveal hAlign="center" style={{ textAlign: 'center' }}>
-              <Stack gap={3} hAlign="center">
-                <Token label="学员评价" size="sm" color="blue" />
-                <Heading
-                  level={2}
-                  justify="center"
-                  style={{ fontSize: 'clamp(32px, 4vw, 48px)', letterSpacing: '-0.03em' }}
-                >
-                  学员的真实提分故事
-                </Heading>
-                <Text
-                  type="body"
-                  size="lg"
-                  color="secondary"
-                  justify="center"
-                  style={{ maxWidth: 560 }}
-                >
-                  每一份好评背后，都是老师与学生共同努力的成果
-                </Text>
-              </Stack>
-            </ScrollReveal>
+    <>
+      <MembersSayingSection testimonials={testimonials} />
 
-            <Grid columns={{ minWidth: 300, max: 3 }} gap={5}>
-              {testimonials.slice(0, 3).map((testimonial, idx) => (
-                <ScrollReveal key={testimonial.id} delay={idx * 120}>
-                  <TestimonialCard testimonial={testimonial} />
-                </ScrollReveal>
-              ))}
-            </Grid>
-          </Stack>
-
-          <ScoreBoardPreview cases={scoreCases} />
-        </Stack>
-      </div>
-    </section>
+      {scoreCases.length > 0 ? (
+        <section
+          style={{
+            backgroundColor: '#fff',
+            paddingBlock: 'calc(var(--spacing-12) + var(--spacing-8))',
+          }}
+        >
+          <div
+            style={{ maxWidth: 1440, margin: '0 auto', paddingInline: 'clamp(24px, 4vw, 48px)' }}
+          >
+            <div
+              style={{
+                padding: 'var(--spacing-8)',
+                borderRadius: 20,
+                backgroundColor: 'var(--color-background-body, #fafafa)',
+                border: '1px solid var(--color-border)',
+              }}
+            >
+              <ScoreBoardPreview cases={scoreCases} />
+            </div>
+          </div>
+        </section>
+      ) : null}
+    </>
   );
 }

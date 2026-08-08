@@ -1,8 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiClient } from '../../../lib/api';
+import { featureFlags, ieltsPath } from '@qhxh/config';
 import type { IeltsSetDetail } from '@qhxh/types';
+import { apiClient } from '../../../lib/api';
 import { getSetDetail } from '../../../mocks/ielts-data';
 import { unwrapApiData } from '../utils/apiResult';
+
+function allowMockFallback(): boolean {
+  return Boolean(import.meta.env.DEV && featureFlags.ieltsMockFallback);
+}
 
 export function useIeltsSetDetail(setId?: string) {
   return useQuery({
@@ -10,17 +15,17 @@ export function useIeltsSetDetail(setId?: string) {
     enabled: Boolean(setId),
     queryFn: async (): Promise<IeltsSetDetail> => {
       try {
-        const res = await apiClient.get(`/question-banks/${setId}`);
+        const res = await apiClient.get(ieltsPath('sets', String(setId)));
         const data = unwrapApiData<IeltsSetDetail>(res);
         if (data?.setId) return data;
-      } catch {
-        // fall through to local mock
+      } catch (err) {
+        if (!allowMockFallback()) throw err;
       }
-      const fallback = getSetDetail(String(setId));
-      if (!fallback) {
-        throw new Error('套题不存在');
+      if (allowMockFallback()) {
+        const fallback = getSetDetail(String(setId));
+        if (fallback) return fallback;
       }
-      return fallback;
+      throw new Error('套题不存在');
     },
   });
 }

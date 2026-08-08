@@ -1,17 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Button,
-  CheckboxInput,
-  Grid,
-  NumberInput,
-  Stack,
-  TextArea,
-  TextInput,
-} from '@qhxh/ui';
+import { Button, CheckboxInput, Grid, NumberInput, Stack, TextArea, TextInput } from '@qhxh/ui';
 import type { TestimonialDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
+import { ImageUploadField } from '../../features/content/components/ImageUploadField';
 
 const DEFAULT_VALUES: Partial<TestimonialDto> = {
   nickname: '',
@@ -74,10 +67,12 @@ export default function TestimonialFormPage() {
               isRequired
             />
           </Grid>
-          <TextInput
-            label="头像 URL"
+          <ImageUploadField
+            label="学员头像"
             value={values.avatar || ''}
-            onChange={(value) => handleChange('avatar', value)}
+            onChange={(url) => handleChange('avatar', url)}
+            variant="avatar"
+            hint="可选，建议方形头像"
           />
           <TextInput
             label="关联课程"

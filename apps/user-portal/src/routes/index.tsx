@@ -45,7 +45,9 @@ const AlevelReportsPage = lazy(() => import('../pages/alevel/ReportsPage'));
 const AlevelReportPage = lazy(() => import('../pages/alevel/ReportPage'));
 const AlevelKnowledgePointsPage = lazy(() => import('../pages/alevel/KnowledgePointsPage'));
 const CoursesPage = lazy(() => import('../pages/courses/CoursesPage'));
+const RecordedCoursePage = lazy(() => import('../pages/courses/RecordedCoursePage'));
 const MaterialsPage = lazy(() => import('../pages/materials/MaterialsPage'));
+const MaterialPreviewPage = lazy(() => import('../pages/materials/MaterialPreviewPage'));
 const ScoreBoardPage = lazy(() => import('../pages/scoreBoard/ScoreBoardPage'));
 const ProfilePage = lazy(() => import('../pages/profile/ProfilePage'));
 const ProfileInfoPage = lazy(() => import('../pages/profile/InfoPage'));
@@ -53,9 +55,7 @@ const ProfileSecurityPage = lazy(() => import('../pages/profile/SecurityPage'));
 
 function Lazy({ children }: { children: React.ReactNode }) {
   // 路由懒加载只是在拉 JS chunk，不是 AI 推理——文案用「加载中」
-  return (
-    <Suspense fallback={<Thinking variant="page" label="加载中…" />}>{children}</Suspense>
-  );
+  return <Suspense fallback={<Thinking variant="page" label="加载中…" />}>{children}</Suspense>;
 }
 
 export function AppRouter() {
@@ -201,10 +201,26 @@ export function AppRouter() {
               ),
             },
             {
+              path: '/courses/recorded/:id',
+              element: (
+                <Lazy>
+                  <RecordedCoursePage />
+                </Lazy>
+              ),
+            },
+            {
               path: '/materials',
               element: (
                 <Lazy>
                   <MaterialsPage />
+                </Lazy>
+              ),
+            },
+            {
+              path: '/materials/:id',
+              element: (
+                <Lazy>
+                  <MaterialPreviewPage />
                 </Lazy>
               ),
             },

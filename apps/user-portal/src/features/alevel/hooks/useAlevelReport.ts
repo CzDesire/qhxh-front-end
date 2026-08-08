@@ -4,14 +4,54 @@ import { apiClient } from '../../../lib/api';
 import { getAlevelReport, MOCK_ALEVEL_REPORTS } from '../../../mocks/alevel-data';
 import { unwrapApiData } from '../utils/apiResult';
 
+function normalizeReport(data: Record<string, unknown>): AlevelReportDto {
+  const corrections = Array.isArray(data.corrections)
+    ? data.corrections.map((c: Record<string, unknown>) => {
+        let kps: string[] | undefined;
+        if (Array.isArray(c.knowledgePoints)) {
+          kps = c.knowledgePoints.map((k: unknown) => {
+            if (typeof k === 'string') return k;
+            if (k && typeof k === 'object' && 'kpName' in k) {
+              return String((k as { kpName: string }).kpName);
+            }
+            return String(k);
+          });
+        }
+        return {
+          questionId: Number(c.questionId),
+          score: Number(c.score ?? 0),
+          maxScore: c.maxScore != null ? Number(c.maxScore) : undefined,
+          comment: String(c.comment ?? ''),
+          knowledgePoints: kps,
+        };
+      })
+    : [];
+  return {
+    recordId: Number(data.recordId ?? data.practiceId),
+    paperId: Number(data.paperId ?? 0),
+    title: String(data.title ?? 'A-Level 练习报告'),
+    subject: data.subject as AlevelReportDto['subject'],
+    score: Number(data.score ?? 0),
+    totalScore: Number(data.totalScore ?? 0),
+    aiFeedback: String(data.aiFeedback ?? ''),
+    requestId: String(data.requestId ?? `report-${data.recordId}`),
+    manualReview: Boolean(data.manualReview),
+    createdAt: data.createdAt ? String(data.createdAt) : undefined,
+    corrections,
+    knowledgeStats: data.knowledgeStats as AlevelReportDto['knowledgeStats'],
+  };
+}
+
 export function useAlevelReport(recordId: number) {
   return useQuery({
     queryKey: ['alevel', 'report', recordId],
     queryFn: async (): Promise<AlevelReportDto> => {
       try {
         const res = await apiClient.get(`/alevel/report/${recordId}`);
-        const data = unwrapApiData<AlevelReportDto>(res);
-        if (data?.recordId) return data;
+        const data = unwrapApiData<Record<string, unknown>>(res);
+        if (data?.recordId != null || data?.practiceId != null) {
+          return normalizeReport(data);
+        }
       } catch {
         // fall through
       }
