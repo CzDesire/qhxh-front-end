@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, Stack, Text, TextInput } from '@qhxh/ui';
-import { FileEdit, Search } from 'lucide-react';
+import { FileEdit, FolderInput, Search } from 'lucide-react';
 import type { AlevelPaperListItem } from '@qhxh/types';
 import { ALEVEL_SUBJECT_LABELS, ALEVEL_SEASON_LABELS } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
@@ -25,22 +25,22 @@ export default function AlevelPaperListPage() {
     <Stack gap={4} padding={0}>
       <PageHeader
         title="A-Level 试卷管理"
-        description="先维护试卷元数据，再在每行点击「录入题目」做 AI 解析 / 人工编辑"
+        description="CIE 一季多卷（qp_11/12/…）请点右上角「批量导入季考 PDF」。单卷维护后点「录入题目」做 Agents 拆题。"
         onCreate={() => navigate('/content/alevel-papers/new')}
+        createLabel="新建单卷"
+        extra={
+          <Button
+            label="批量导入季考 PDF"
+            icon={<FolderInput size={16} />}
+            variant="primary"
+            onClick={() => navigate('/content/alevel-papers/batch-import')}
+          />
+        }
       />
 
-      <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
-        <Button
-          label="批量导入季考 PDF"
-          variant="secondary"
-          size="sm"
-          onClick={() => navigate('/content/alevel-papers/batch-import')}
-        />
-      </Stack>
-
       <Text type="supporting" color="secondary">
-        路径：内容管理 → A-Level 试卷 → 操作列「录入题目」。CIE
-        一季多卷（qp_11/12/…）请用「批量导入」。
+        管理端地址：http://47.110.140.47:8082 （注意端口 8082，不是 80）。直接打开
+        /content/alevel-papers/batch-import 也可进入批量导入。
       </Text>
 
       <TextInput
