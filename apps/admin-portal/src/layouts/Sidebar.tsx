@@ -24,6 +24,7 @@ import {
   ScrollText,
   Link2,
   UserCog,
+  FolderInput,
 } from 'lucide-react';
 import { RouterLink } from '../components/RouterLink';
 
@@ -37,6 +38,7 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   materials: <FileText size={16} />,
   ieltsSets: <FileQuestion size={16} />,
   alevelPapers: <GraduationCap size={16} />,
+  alevelBatchImport: <FolderInput size={16} />,
   jijing: <Newspaper size={16} />,
   wordBooks: <BookOpen size={16} />,
   aiTopics: <Sparkles size={16} />,
@@ -117,6 +119,11 @@ const MENU_GROUPS: MenuGroup[] = [
         name: 'A-Level 试卷',
         path: '/content/alevel-papers',
         meta: { title: 'A-Level 试卷', icon: 'alevelPapers' },
+      },
+      {
+        name: 'A-Level 批量导入',
+        path: '/content/alevel-papers/batch-import',
+        meta: { title: 'A-Level 批量导入', icon: 'alevelBatchImport' },
       },
       { name: '机经', path: '/content/jijing', meta: { title: '机经', icon: 'jijing' } },
       {

@@ -17,6 +17,7 @@ const LABEL_MAP: Record<string, string> = {
   'score-board': '提分案例',
   'ielts-sets': '雅思套题',
   'alevel-papers': 'A-Level 试卷',
+  'batch-import': '批量导入',
   jijing: '机经',
   'word-books': '单词书',
   'ai-topics': 'AI 话题',
