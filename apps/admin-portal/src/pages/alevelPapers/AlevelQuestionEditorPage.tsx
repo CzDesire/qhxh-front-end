@@ -142,6 +142,10 @@ export default function AlevelQuestionEditorPage() {
   const [pasteText, setPasteText] = useState('');
   const [showPaste, setShowPaste] = useState(false);
   const [expandedId, setExpandedId] = useState<string | number | null>(null);
+  const [agentsMaxPages, setAgentsMaxPages] = useState(8);
+  const [agentsUseMock, setAgentsUseMock] = useState(false);
+  const [agentsBusy, setAgentsBusy] = useState(false);
+  const [agentsExamCode, setAgentsExamCode] = useState('');
 
   const load = useCallback(async () => {
     if (!Number.isFinite(paperId) || paperId <= 0) return;
@@ -243,11 +247,12 @@ export default function AlevelQuestionEditorPage() {
       form.append('file', file);
       const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
       form.append('fileType', isPdf ? 'pdf' : 'image');
-      // 不要手动设 multipart Content-Type，交给浏览器带 boundary
+      // Content-Type 由 @qhxh/api request 拦截器对 FormData 自动清除（避免 application/json）
+      // AI 解析可能 1–3 分钟；过短会导致 axios 超时 → 前端显示「网络异常」、后端 Broken pipe
       const res = await apiClient.post(
         adminPath('alevel-papers', paperId, 'ai-parse-upload'),
         form,
-        { timeout: 120_000 },
+        { timeout: 300_000 },
       );
       const data = res as {
         questions?: Record<string, unknown>[];
@@ -295,6 +300,58 @@ export default function AlevelQuestionEditorPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : '文本解析失败');
     } finally {
+      setParsing(false);
+    }
+  };
+
+  /** Agents 整卷拆题：依赖试卷已配置 QP/MS，或后端同机 local 路径 */
+  const handleAgentsIngest = async (opts?: { commit?: boolean }) => {
+    setAgentsBusy(true);
+    setParsing(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const body: Record<string, unknown> = {
+        maxPages: agentsMaxPages,
+        useMock: agentsUseMock,
+        commit: Boolean(opts?.commit),
+        replace: Boolean(opts?.commit),
+      };
+      if (agentsExamCode.trim()) body.examCode = agentsExamCode.trim();
+      const res = await apiClient.post(adminPath('alevel-papers', paperId, 'agents-ingest'), body, {
+        timeout: 600_000,
+      });
+      const data = res as unknown as {
+        questions?: Record<string, unknown>[];
+        message?: string;
+        count?: number;
+        status?: string;
+        mock?: boolean;
+        warnings?: string[];
+        committed?: boolean;
+      };
+      const list = data?.questions ?? [];
+      if (!list.length) {
+        setError(
+          `Agents 未返回题目（status=${data?.status ?? '—'}）。请确认：1) 试卷已上传 QP/MS；2) qhxh-ai-agents 已启动；3) 或改用 mock 试跑。`,
+        );
+        return;
+      }
+      mergeDrafts(list, 'replace');
+      const warn =
+        data.warnings && data.warnings.length ? ` 警告：${data.warnings.join('; ')}` : '';
+      setMessage(
+        (data.message || `Agents 拆题得到 ${list.length} 题草稿${data.mock ? '（mock）' : ''}`) +
+          (data.committed ? ' · 已入库' : ' · 请核对后点「保存入库」') +
+          warn,
+      );
+      if (data.committed) {
+        await load();
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Agents 拆题失败（检查 agents 服务与 QP/MS 配置）');
+    } finally {
+      setAgentsBusy(false);
       setParsing(false);
     }
   };
@@ -348,18 +405,92 @@ export default function AlevelQuestionEditorPage() {
         </Stack>
       </Stack>
 
-      {/* AI 导入区 */}
+      {/* Agents 整卷拆题（主路径） */}
       <Card padding={5}>
         <Stack gap={3}>
           <Stack direction="horizontal" gap={2} vAlign="center">
             <Sparkles size={18} />
             <Text type="label" weight="medium">
-              AI 解析导入（生成草稿，需人工修改后再保存）
+              Agents 整卷拆题（推荐 · QP + Mark Scheme）
             </Text>
           </Stack>
           <Text type="supporting" color="secondary">
-            支持上传
-            PDF（可提取文本）或拍照/截图。解析结果会进入下方编辑区，可改题干、选项、答案与评分细则。
+            调用 qhxh-ai-agents：对本卷已配置的 Question Paper / Mark Scheme 做 OCR
+            并结构化为分题草稿（题干、满分、细则）。结果进入下方编辑区，人工核对后「保存入库」。
+            扫描版 PDF 较慢，请预留数分钟。
+          </Text>
+          <Stack direction="horizontal" gap={3} style={{ flexWrap: 'wrap' }} vAlign="end">
+            <div style={{ minWidth: 120 }}>
+              <NumberInput
+                label="解析页数上限"
+                value={agentsMaxPages}
+                onChange={(v) => setAgentsMaxPages(Math.max(1, Math.min(40, Number(v) || 8)))}
+              />
+            </div>
+            <div style={{ minWidth: 180 }}>
+              <TextInput
+                label="examCode（可选）"
+                value={agentsExamCode}
+                onChange={setAgentsExamCode}
+                placeholder="如 9231_s21_11"
+              />
+            </div>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                fontSize: 13,
+                paddingBottom: 8,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={agentsUseMock}
+                onChange={(e) => setAgentsUseMock(e.target.checked)}
+              />
+              强制 Mock（不花额度）
+            </label>
+          </Stack>
+          <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
+            <Button
+              label={agentsBusy ? 'Agents 拆题中…' : 'Agents 拆题 → 草稿'}
+              icon={<Sparkles size={16} />}
+              variant="primary"
+              isDisabled={parsing || agentsBusy}
+              isLoading={agentsBusy}
+              onClick={() => void handleAgentsIngest({ commit: false })}
+            />
+            <Button
+              label="拆题并直接入库"
+              variant="secondary"
+              isDisabled={parsing || agentsBusy}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    '将用 Agents 结果替换/写入本题库（replace）。建议先「拆题→草稿」人工核对。仍要直接入库？',
+                  )
+                ) {
+                  void handleAgentsIngest({ commit: true });
+                }
+              }}
+            />
+          </Stack>
+        </Stack>
+      </Card>
+
+      {/* AI 导入区（辅路径） */}
+      <Card padding={5}>
+        <Stack gap={3}>
+          <Stack direction="horizontal" gap={2} vAlign="center">
+            <Sparkles size={18} />
+            <Text type="label" weight="medium">
+              辅路径：上传 PDF/图片/粘贴文本解析
+            </Text>
+          </Stack>
+          <Text type="supporting" color="secondary">
+            旧版直连解析。扫描 PDF 无文字层时请优先用上方 Agents 整卷拆题。解析结果进入下方编辑区。
           </Text>
           <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
             <input
@@ -374,7 +505,7 @@ export default function AlevelQuestionEditorPage() {
               }}
             />
             <Button
-              label={parsing ? 'AI 解析中…' : '上传 PDF'}
+              label={parsing && !agentsBusy ? 'AI 解析中…' : '上传 PDF'}
               icon={<FileUp size={16} />}
               variant="secondary"
               isDisabled={parsing}
@@ -386,7 +517,7 @@ export default function AlevelQuestionEditorPage() {
               }}
             />
             <Button
-              label={parsing ? 'AI 解析中…' : '拍照 / 图片'}
+              label={parsing && !agentsBusy ? 'AI 解析中…' : '拍照 / 图片'}
               icon={<Camera size={16} />}
               variant="secondary"
               isDisabled={parsing}
@@ -422,7 +553,16 @@ export default function AlevelQuestionEditorPage() {
               />
             </Stack>
           )}
-          {parsing && <Thinking variant="inline" label="DeepSeek 正在识别题目结构…" />}
+          {parsing && (
+            <Thinking
+              variant="inline"
+              label={
+                agentsBusy
+                  ? 'Agents 正在 OCR + 结构化整卷（可能需数分钟）…'
+                  : 'DeepSeek 正在识别题目结构…'
+              }
+            />
+          )}
           {message && (
             <Text type="body" style={{ color: 'var(--geist-green-700, #28a948)' }}>
               {message}

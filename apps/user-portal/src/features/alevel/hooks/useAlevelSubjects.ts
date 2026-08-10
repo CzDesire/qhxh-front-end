@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { alevelPath } from '@qhxh/config';
 import type { AlevelSubjectMeta } from '@qhxh/types';
 import { apiClient } from '../../../lib/api';
 import { MOCK_ALEVEL_SUBJECTS } from '../../../mocks/alevel-data';
@@ -12,7 +13,7 @@ export function useAlevelSubjects() {
     queryKey: ['alevel', 'subjects'],
     queryFn: async (): Promise<AlevelSubjectMeta[]> => {
       try {
-        const res = await apiClient.get('/alevel/subjects');
+        const res = await apiClient.get(alevelPath('subjects'));
         const data = unwrapApiData<AlevelSubjectMeta[]>(res);
         if (Array.isArray(data) && data.length > 0) return data;
         return MOCK_ALEVEL_SUBJECTS;

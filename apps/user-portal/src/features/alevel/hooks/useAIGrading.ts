@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { alevelPath } from '@qhxh/config';
 import { useNavigate } from 'react-router-dom';
 import type { AlevelPaperSubmitRequest, AlevelPaperSubmitResult } from '@qhxh/types';
 import { apiClient } from '../../../lib/api';
@@ -14,7 +15,7 @@ export function useAIGrading() {
   return useMutation({
     mutationFn: async (payload: AlevelPaperSubmitRequest) => {
       try {
-        const res = await apiClient.post('/alevel/submit', payload);
+        const res = await apiClient.post(alevelPath('submit'), payload);
         const data = unwrapApiData<AlevelPaperSubmitResult>(res);
         if (data?.recordId != null) return data.recordId;
         if (data?.practiceId != null) return data.practiceId;

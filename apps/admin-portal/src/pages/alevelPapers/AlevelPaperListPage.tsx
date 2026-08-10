@@ -29,9 +29,18 @@ export default function AlevelPaperListPage() {
         onCreate={() => navigate('/content/alevel-papers/new')}
       />
 
+      <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
+        <Button
+          label="批量导入季考 PDF"
+          variant="secondary"
+          size="sm"
+          onClick={() => navigate('/content/alevel-papers/batch-import')}
+        />
+      </Stack>
+
       <Text type="supporting" color="secondary">
-        路径：内容管理 → A-Level 试卷 → 操作列「录入题目」。也可直接打开
-        /content/alevel-papers/3/questions（演示卷）。
+        路径：内容管理 → A-Level 试卷 → 操作列「录入题目」。CIE
+        一季多卷（qp_11/12/…）请用「批量导入」。
       </Text>
 
       <TextInput

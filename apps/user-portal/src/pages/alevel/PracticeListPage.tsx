@@ -7,11 +7,7 @@ import { PracticeSetCard } from '../../features/alevel/components/PracticeSetCar
 import { useAlevelPapers } from '../../features/alevel/hooks/useAlevelPapers';
 import { UnlockDialog } from '../../features/ielts/components/UnlockDialog';
 import { useMembership } from '../../features/ielts/hooks/useMembership';
-import {
-  ALEVEL_SUBJECT_LABELS,
-  type AlevelPaperListItem,
-  type AlevelSubject,
-} from '@qhxh/types';
+import { ALEVEL_SUBJECT_LABELS, type AlevelPaperListItem, type AlevelSubject } from '@qhxh/types';
 import '../../features/alevel/alevel.css';
 
 const SUBJECT_TABS: { key: '' | AlevelSubject; label: string }[] = [
@@ -56,7 +52,9 @@ export default function PracticeListPage() {
     if (canPractice) return list;
     // 普通用户：仅展示免费套 + 最新若干套作为预览
     const free = list.filter((p) => p.isFree);
-    const rest = list.filter((p) => !p.isFree).slice(0, Math.max(0, FREE_PREVIEW_LIMIT - free.length));
+    const rest = list
+      .filter((p) => !p.isFree)
+      .slice(0, Math.max(0, FREE_PREVIEW_LIMIT - free.length));
     return [...free, ...rest];
   }, [data, canPractice]);
 
@@ -74,7 +72,8 @@ export default function PracticeListPage() {
       setUnlockOpen(true);
       return;
     }
-    navigate(`/alevel/practice/${paper.id}`);
+    // 真题主路径：试卷任务（下载 + 整卷回传）
+    navigate(`/alevel/practice/${paper.id}/task`);
   };
 
   return (
@@ -84,7 +83,7 @@ export default function PracticeListPage() {
           <div className="alevel-kicker">Practice Sets</div>
           <Heading level={1}>A-Level 真题库</Heading>
           <p className="alevel-hero-desc">
-            多维度筛选套卷 · 共 {data?.total ?? 0} 套
+            下载真题 · 整卷回传 · 解锁评分细则 · 共 {data?.total ?? 0} 套
             {!canPractice ? '（免费用户可体验有限套数）' : ''}
           </p>
         </div>

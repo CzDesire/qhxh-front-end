@@ -8,6 +8,8 @@ interface AIReportCardProps {
 }
 
 export function AIReportCard({ report }: AIReportCardProps) {
+  const isPaperTask = report.mode === 'paper_task';
+
   return (
     <Stack gap={5}>
       <div className="alevel-score-hero">
@@ -16,23 +18,57 @@ export function AIReportCard({ report }: AIReportCardProps) {
             {report.subject ? subjectLabel(report.subject) : 'A-Level'} · {report.title}
           </Text>
           <div className="score">
-            {report.score}
-            <span> / {report.totalScore}</span>
+            {isPaperTask && report.selfScore == null && !report.score
+              ? '—'
+              : (report.selfScore ?? report.score)}
+            <span> / {report.totalScore || '—'}</span>
           </div>
-          <Text type="supporting">Request ID: {report.requestId}</Text>
+          <Text type="supporting">
+            {isPaperTask
+              ? `试卷任务 · ${report.judgeStatus === 'not_requested' ? 'AI 未请求' : report.judgeStatus || ''}`
+              : `Request ID: ${report.requestId}`}
+          </Text>
         </Stack>
-        {report.manualReview ? (
+        {isPaperTask ? (
+          <Token label="任务已完成" color="green" />
+        ) : report.manualReview ? (
           <Token label="人工复核中" color="yellow" />
         ) : (
           <Token label="AI 批改完成" color="green" />
         )}
       </div>
 
+      {isPaperTask && (
+        <Card padding={4}>
+          <div className="alevel-section-title">任务画像 v0</div>
+          <Stack gap={2} style={{ marginTop: 8 }}>
+            <Text type="body" color="secondary">
+              用时：
+              {report.durationSeconds != null
+                ? `${Math.round(report.durationSeconds / 60)} 分钟`
+                : '—'}
+            </Text>
+            <Text type="body" color="secondary">
+              答卷资产：{report.assets?.length ?? report.taskProfile?.assetCount ?? 0} 份
+            </Text>
+            <Text type="body" color="secondary">
+              Mark Scheme：{report.msUnlocked ? '已解锁' : '未解锁'}
+            </Text>
+            <Text type="body" color="secondary">
+              AI 研判：本版未启用（judgeStatus={report.judgeStatus || 'not_requested'}）
+            </Text>
+          </Stack>
+        </Card>
+      )}
+
       <Card padding={4}>
         <Stack gap={2}>
-          <div className="alevel-section-title">AI 总评</div>
+          <div className="alevel-section-title">{isPaperTask ? '完成说明' : 'AI 总评'}</div>
           <Text type="body" color="secondary" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
-            {report.aiFeedback}
+            {report.aiFeedback ||
+              (isPaperTask
+                ? '答卷已回收。请对照 Mark Scheme 自批；AI 辅助研判将单独上线。'
+                : '暂无评语')}
           </Text>
         </Stack>
       </Card>

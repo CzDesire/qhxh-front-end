@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { alevelPath } from '@qhxh/config';
 import type { AlevelKnowledgeNode, AlevelSubject } from '@qhxh/types';
 import { apiClient } from '../../../lib/api';
 import { MOCK_ALEVEL_KNOWLEDGE } from '../../../mocks/alevel-data';
@@ -9,7 +10,7 @@ export function useAlevelKnowledgePoints(subject: AlevelSubject) {
     queryKey: ['alevel', 'knowledge-points', subject],
     queryFn: async (): Promise<AlevelKnowledgeNode[]> => {
       try {
-        const res = await apiClient.get('/alevel/knowledge-points', { params: { subject } });
+        const res = await apiClient.get(alevelPath('knowledge-points'), { params: { subject } });
         const data = unwrapApiData<AlevelKnowledgeNode[]>(res);
         if (Array.isArray(data) && data.length > 0) return data;
         return MOCK_ALEVEL_KNOWLEDGE[subject] ?? [];

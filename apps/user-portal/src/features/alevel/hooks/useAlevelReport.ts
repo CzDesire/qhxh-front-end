@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { alevelPath } from '@qhxh/config';
 import type { AlevelReportDto } from '@qhxh/types';
 import { apiClient } from '../../../lib/api';
 import { getAlevelReport, MOCK_ALEVEL_REPORTS } from '../../../mocks/alevel-data';
@@ -31,7 +32,7 @@ function normalizeReport(data: Record<string, unknown>): AlevelReportDto {
     paperId: Number(data.paperId ?? 0),
     title: String(data.title ?? 'A-Level 练习报告'),
     subject: data.subject as AlevelReportDto['subject'],
-    score: Number(data.score ?? 0),
+    score: Number(data.score ?? data.selfScore ?? 0),
     totalScore: Number(data.totalScore ?? 0),
     aiFeedback: String(data.aiFeedback ?? ''),
     requestId: String(data.requestId ?? `report-${data.recordId}`),
@@ -39,6 +40,14 @@ function normalizeReport(data: Record<string, unknown>): AlevelReportDto {
     createdAt: data.createdAt ? String(data.createdAt) : undefined,
     corrections,
     knowledgeStats: data.knowledgeStats as AlevelReportDto['knowledgeStats'],
+    mode: data.mode != null ? String(data.mode) : undefined,
+    status: data.status != null ? String(data.status) : undefined,
+    durationSeconds: data.durationSeconds != null ? Number(data.durationSeconds) : null,
+    judgeStatus: data.judgeStatus != null ? String(data.judgeStatus) : undefined,
+    msUnlocked: data.msUnlocked != null ? Boolean(data.msUnlocked) : undefined,
+    assets: Array.isArray(data.assets) ? (data.assets as AlevelReportDto['assets']) : undefined,
+    taskProfile: (data.taskProfile as AlevelReportDto['taskProfile']) ?? null,
+    selfScore: data.selfScore != null ? Number(data.selfScore) : null,
   };
 }
 
@@ -47,7 +56,7 @@ export function useAlevelReport(recordId: number) {
     queryKey: ['alevel', 'report', recordId],
     queryFn: async (): Promise<AlevelReportDto> => {
       try {
-        const res = await apiClient.get(`/alevel/report/${recordId}`);
+        const res = await apiClient.get(alevelPath('report', recordId));
         const data = unwrapApiData<Record<string, unknown>>(res);
         if (data?.recordId != null || data?.practiceId != null) {
           return normalizeReport(data);
@@ -70,7 +79,7 @@ export function useAlevelReports() {
     queryKey: ['alevel', 'reports'],
     queryFn: async (): Promise<{ rows: AlevelReportDto[]; total: number }> => {
       try {
-        const res = await apiClient.get('/alevel/reports');
+        const res = await apiClient.get(alevelPath('reports'));
         const data = unwrapApiData<{ rows: AlevelReportDto[]; total: number }>(res);
         if (data?.rows?.length) return data;
         return { rows: MOCK_ALEVEL_REPORTS, total: MOCK_ALEVEL_REPORTS.length };

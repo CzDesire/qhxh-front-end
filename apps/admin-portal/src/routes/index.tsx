@@ -26,6 +26,9 @@ const IeltsSetListPage = lazy(() => import('../pages/ieltsSets/IeltsSetListPage'
 const IeltsSetDetailPage = lazy(() => import('../pages/ieltsSets/IeltsSetDetailPage'));
 const AlevelPaperListPage = lazy(() => import('../pages/alevelPapers/AlevelPaperListPage'));
 const AlevelPaperFormPage = lazy(() => import('../pages/alevelPapers/AlevelPaperFormPage'));
+const AlevelPaperBatchImportPage = lazy(
+  () => import('../pages/alevelPapers/AlevelPaperBatchImportPage'),
+);
 const AlevelQuestionEditorPage = lazy(
   () => import('../pages/alevelPapers/AlevelQuestionEditorPage'),
 );
@@ -105,6 +108,10 @@ export function AppRouter() {
                 { path: '/content/ielts-sets/:setId', element: lazyPage(IeltsSetDetailPage) },
                 { path: '/content/alevel-papers', element: lazyPage(AlevelPaperListPage) },
                 { path: '/content/alevel-papers/new', element: lazyPage(AlevelPaperFormPage) },
+                {
+                  path: '/content/alevel-papers/batch-import',
+                  element: lazyPage(AlevelPaperBatchImportPage),
+                },
                 {
                   path: '/content/alevel-papers/:id/questions',
                   element: lazyPage(AlevelQuestionEditorPage),

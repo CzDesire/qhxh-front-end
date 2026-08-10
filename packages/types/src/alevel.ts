@@ -8,12 +8,132 @@ export type AlevelQuestionKind = 'choice' | 'fill' | 'essay' | 'proof';
 
 export type AlevelQuestionSubtype = 'short_answer' | 'long_answer' | 'calculation';
 
+/** 试卷主交互模式：真题默认 paper_task */
+export type AlevelPaperPrimaryMode = 'paper_task' | 'online' | 'both';
+
+/** 练习尝试模式 */
+export type AlevelPracticeMode = 'online' | 'paper_task';
+
+export type AlevelExamBoard = 'cie' | 'edexcel' | 'aqa' | 'ocr' | 'other' | string;
+
 export type AiJudgeMode = 'rule' | 'ai' | 'hybrid';
 
 export type AiJudgeStatus = 'success' | 'partial' | 'failed' | 'manual_review' | 'processing';
 
 export type AiJudgeScene =
-  'practice_judge' | 'practice_paper' | 'photo_correction' | 'teacher_assist';
+  'practice_judge' | 'practice_paper' | 'photo_correction' | 'teacher_assist' | 'paper_judge';
+
+/** Agents 综合建议正文 */
+export interface AgentsAdviceContent {
+  overallSummary?: string;
+  estimatedTotal?: number | null;
+  estimatedMax?: number | null;
+  strengths?: string[];
+  weaknesses?: string[];
+  knowledgeGaps?: string[];
+  lossPatterns?: string[];
+  studyPlan?: string[];
+  nextActions?: string[];
+  gradeHint?: string | null;
+}
+
+/** Paper Task · 单题复盘 */
+export interface PaperQuestionReview {
+  practiceId: number;
+  questionId: number;
+  stem?: string;
+  questionType?: string;
+  maxScore?: number;
+  referenceAnswer?: string;
+  scoringCriteria?: unknown;
+  sortOrder?: number;
+  aiStatus?: string;
+  score?: number;
+  aiResult?: Record<string, unknown> | null;
+  correctionId?: number | string;
+}
+
+export interface PaperReviewBundle {
+  practiceId: number;
+  items: PaperQuestionReview[];
+  count: number;
+  agentsJudge?: {
+    jobId?: string;
+    status?: string;
+    totalScore?: number;
+    maxScore?: number;
+    mock?: boolean;
+    warnings?: string[];
+    results?: unknown[];
+    updatedAt?: string;
+  } | null;
+  agentsAdvice?: {
+    jobId?: string;
+    status?: string;
+    mock?: boolean;
+    model?: string;
+    advice?: AgentsAdviceContent;
+    updatedAt?: string;
+  } | null;
+}
+
+/** 答卷资产（整卷上传） */
+export interface AlevelSubmissionAsset {
+  url: string;
+  fileName?: string | null;
+  contentType?: string | null;
+  sortOrder?: number;
+  uploadedAt?: string;
+}
+
+/** 任务画像 v0（无 AI） */
+export interface AlevelTaskProfileV0 {
+  version: 'task_profile_v0' | string;
+  paperId: number;
+  mode: 'paper_task' | string;
+  durationSeconds?: number | null;
+  suggestedDurationSeconds?: number | null;
+  assetCount: number;
+  selfScore?: number | null;
+  totalScore?: number | null;
+  msUnlocked: boolean;
+  judgeStatus: 'not_requested' | 'pending' | 'done' | 'failed' | string;
+  completedAt?: string;
+}
+
+export interface AlevelDownloadLink {
+  downloadUrl: string;
+  expiresIn: number;
+  fileName?: string;
+  type?: 'question_paper' | 'mark_scheme' | string;
+}
+
+export interface AlevelPaperTaskAttempt {
+  id: number;
+  practiceId?: number;
+  recordId?: number;
+  paperId: number;
+  mode: AlevelPracticeMode;
+  status: string;
+  durationSeconds?: number | null;
+  selfScore?: number | null;
+  score?: number | null;
+  totalScore?: number | null;
+  msUnlocked?: boolean;
+  msUnlockedAt?: string | null;
+  startedAt?: string;
+  submittedAt?: string | null;
+  createdAt?: string;
+  assets: AlevelSubmissionAsset[];
+  title?: string;
+  subject?: AlevelSubject;
+  hasQuestionPaper?: boolean;
+  hasMarkScheme?: boolean;
+  primaryMode?: AlevelPaperPrimaryMode;
+  taskProfile?: AlevelTaskProfileV0 | null;
+  judgeStatus?: string;
+  aiFeedback?: string | null;
+}
 
 /** 统一研判/批改结果（API camelCase） */
 export interface AiJudgeResult {
@@ -135,6 +255,19 @@ export interface AlevelPaperDto {
   lastScore?: number;
   questionCount: number;
   knowledgePoints?: string[];
+  primaryMode?: AlevelPaperPrimaryMode;
+  examBoard?: AlevelExamBoard;
+  hasQuestionPaper?: boolean;
+  hasMarkScheme?: boolean;
+  description?: string;
+  latestPracticeId?: number;
+  latestStatus?: string;
+  locked?: boolean;
+  /** 管理端写入；用户端下载走专用接口，不依赖此字段 */
+  questionPaperUrl?: string;
+  markSchemeUrl?: string;
+  questionPaperOssId?: number | string;
+  markSchemeOssId?: number | string;
 }
 
 export interface AlevelPaperListItem {
@@ -153,6 +286,15 @@ export interface AlevelPaperListItem {
   lastScore?: number;
   questionCount: number;
   knowledgePoints: string[];
+  primaryMode?: AlevelPaperPrimaryMode;
+  examBoard?: AlevelExamBoard;
+  hasQuestionPaper?: boolean;
+  hasMarkScheme?: boolean;
+  locked?: boolean;
+  questionPaperUrl?: string;
+  markSchemeUrl?: string;
+  questionPaperOssId?: number | string;
+  markSchemeOssId?: number | string;
 }
 
 export interface AlevelRecordDto {
@@ -190,6 +332,15 @@ export interface AlevelReportDto {
     name: string;
     mastery: number;
   }[];
+  /** paper_task 完成报告扩展 */
+  mode?: AlevelPracticeMode | string;
+  status?: string;
+  durationSeconds?: number | null;
+  judgeStatus?: string;
+  msUnlocked?: boolean;
+  assets?: AlevelSubmissionAsset[];
+  taskProfile?: AlevelTaskProfileV0 | null;
+  selfScore?: number | null;
 }
 
 export interface AlevelRecentActivity {

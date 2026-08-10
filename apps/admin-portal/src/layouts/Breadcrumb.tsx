@@ -7,7 +7,10 @@ import { RouterLink } from '../components/RouterLink';
 const LABEL_MAP: Record<string, string> = {
   content: '内容管理',
   carousel: '轮播图',
-  teachers: '名师团队',
+  teachers: '教师管理',
+  people: '人员管理',
+  students: '学生管理',
+  bindings: '师生绑定',
   testimonials: '学员评价',
   courses: '课程目录',
   materials: '教辅资料',
@@ -30,7 +33,26 @@ const LABEL_MAP: Record<string, string> = {
   settings: '账号设置',
   new: '新建',
   edit: '编辑',
+  questions: '录入题目',
 };
+
+/**
+ * 仅作侧栏分组、没有独立页面的路径段。
+ * 面包屑中直接隐藏（例如 /content/carousel → 仪表盘 / 轮播图）。
+ */
+const GROUP_ONLY_SEGMENTS = new Set(['content', 'people', 'users', 'schedule', 'system']);
+
+function isNavigableSegment(segment: string): boolean {
+  // 动态 id 段（纯数字）本身不可作为列表入口
+  if (/^\d+$/.test(segment)) return false;
+  return true;
+}
+
+function segmentLabel(segment: string): string {
+  if (LABEL_MAP[segment]) return LABEL_MAP[segment];
+  if (/^\d+$/.test(segment)) return '详情';
+  return segment;
+}
 
 export function Breadcrumb() {
   const location = useLocation();
@@ -51,14 +73,18 @@ export function Breadcrumb() {
         仪表盘
       </BreadcrumbItem>
       {segments.map((segment, idx) => {
+        // 分组段不展示
+        if (GROUP_ONLY_SEGMENTS.has(segment)) return null;
+
         const path = '/' + segments.slice(0, idx + 1).join('/');
         const isLast = idx === segments.length - 1;
-        const label = LABEL_MAP[segment] || segment;
+        const canNavigate = !isLast && isNavigableSegment(segment);
+        const label = segmentLabel(segment);
         return (
           <BreadcrumbItem
             key={path}
-            href={isLast ? undefined : path}
-            as={isLast ? undefined : RouterLink}
+            href={canNavigate ? path : undefined}
+            as={canNavigate ? RouterLink : undefined}
             isCurrent={isLast}
           >
             {label}

@@ -75,6 +75,107 @@
   color: #107d32;
 }
 
+.alevel-task-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--alevel-border);
+  border-radius: 12px;
+  background: var(--alevel-surface);
+}
+
+.alevel-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.alevel-task-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  color: var(--alevel-text-secondary);
+}
+
+.alevel-task-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--alevel-border);
+}
+
+.alevel-asset-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alevel-asset-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--alevel-border);
+  background: #fff;
+  font-size: 13px;
+}
+
+.alevel-asset-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 70%;
+}
+
+.alevel-asset-ops {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.alevel-asset-ops a {
+  color: var(--alevel-blue);
+  font-size: 13px;
+}
+
+.alevel-asset-ops button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--alevel-text-tertiary);
+  padding: 4px;
+}
+
+.alevel-profile-card {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--alevel-border);
+  background: #fff;
+  font-size: 13px;
+  color: var(--alevel-text-secondary);
+}
+
+.alevel-profile-card strong {
+  display: block;
+  font-size: 12px;
+  color: var(--alevel-text-tertiary);
+  margin-bottom: 4px;
+  font-weight: 550;
+}
+
 .alevel-badge.free {
   background: #f2f2f2;
   color: #4d4d4d;
@@ -650,6 +751,78 @@
   text-transform: uppercase;
   color: var(--alevel-text-tertiary);
   margin-bottom: 10px;
+}
+
+/* Paper Task 复盘 / 建议 */
+.alevel-review-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--alevel-border);
+  margin: 8px 0 4px;
+}
+
+.alevel-review-tabs button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--alevel-text-secondary);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.alevel-review-tabs button.active {
+  color: var(--alevel-blue);
+  border-bottom-color: var(--alevel-blue);
+}
+
+.alevel-review-card {
+  border: 1px solid var(--alevel-border);
+}
+
+.alevel-review-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.alevel-review-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.alevel-advice-list {
+  margin: 6px 0 0;
+  padding-left: 1.2rem;
+  color: var(--alevel-text-secondary);
+  line-height: 1.55;
+  font-size: 14px;
+}
+
+.alevel-criteria-pre {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  background: var(--alevel-surface);
+  border: 1px solid var(--alevel-border);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow: auto;
+  max-height: 240px;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 @media (max-width: 800px) {

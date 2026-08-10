@@ -14,23 +14,9 @@ export async function uploadOssFile(file: File): Promise<OssUploadResult> {
   const form = new FormData();
   form.append('file', file);
 
-  // 默认 apiClient 带 application/json；FormData 必须让浏览器自动带 boundary
+  // Content-Type 由 @qhxh/api request 拦截器对 FormData 自动清除并补 multipart boundary
   const result = await apiClient.post('/resource/oss/upload', form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
     timeout: 120_000,
-    transformRequest: [
-      (data, headers) => {
-        if (data instanceof FormData && headers) {
-          // AxiosHeaders / plain object 均兼容
-          if (typeof (headers as { delete?: (k: string) => void }).delete === 'function') {
-            (headers as { delete: (k: string) => void }).delete('Content-Type');
-          } else {
-            delete (headers as Record<string, unknown>)['Content-Type'];
-          }
-        }
-        return data;
-      },
-    ],
   });
 
   const data = result as OssUploadResult | { data?: OssUploadResult };

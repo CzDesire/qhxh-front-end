@@ -39,6 +39,8 @@ const VocabularyReviewPage = lazy(() => import('../pages/vocabulary/ReviewPage')
 const AlevelPage = lazy(() => import('../pages/alevel/AlevelPage'));
 const AlevelPracticeListPage = lazy(() => import('../pages/alevel/PracticeListPage'));
 const AlevelPracticePage = lazy(() => import('../pages/alevel/PracticePage'));
+const AlevelPaperTaskPage = lazy(() => import('../pages/alevel/PaperTaskPage'));
+const AlevelPaperTaskReviewPage = lazy(() => import('../pages/alevel/PaperTaskReviewPage'));
 const AlevelPhotoUploadPage = lazy(() => import('../pages/alevel/PhotoUploadPage'));
 const AlevelPhotoResultPage = lazy(() => import('../pages/alevel/PhotoResultPage'));
 const AlevelReportsPage = lazy(() => import('../pages/alevel/ReportsPage'));
@@ -362,6 +364,22 @@ export function AppRouter() {
                   element: (
                     <Lazy>
                       <VocabularyReviewPage />
+                    </Lazy>
+                  ),
+                },
+                {
+                  path: '/alevel/practice/:paperId/task',
+                  element: (
+                    <Lazy>
+                      <AlevelPaperTaskPage />
+                    </Lazy>
+                  ),
+                },
+                {
+                  path: '/alevel/practice/task/:practiceId/review',
+                  element: (
+                    <Lazy>
+                      <AlevelPaperTaskReviewPage />
                     </Lazy>
                   ),
                 },

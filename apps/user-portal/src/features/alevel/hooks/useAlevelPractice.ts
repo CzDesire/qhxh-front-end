@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { alevelPath } from '@qhxh/config';
 import { useQuery } from '@tanstack/react-query';
 import type { AlevelPaperDto } from '@qhxh/types';
 import { apiClient } from '../../../lib/api';
@@ -40,7 +41,7 @@ export function useAlevelPractice(paperId: number) {
     queryKey: ['alevel', 'paper', paperId],
     queryFn: async (): Promise<AlevelPaperDto> => {
       try {
-        const res = await apiClient.get(`/alevel/papers/${paperId}`);
+        const res = await apiClient.get(alevelPath('papers', paperId));
         const data = unwrapApiData<Record<string, unknown>>(res);
         if (data && !data.locked) {
           const normalized = normalizePaper(data);

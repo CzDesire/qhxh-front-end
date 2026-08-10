@@ -40,7 +40,7 @@ export function ImageUploader({
     try {
       const form = new FormData();
       form.append('file', file);
-      const res = await apiClient.post('/common/upload', form, {
+      const res = await apiClient.post('/resource/oss/upload', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       const data = unwrapApiData<{ url: string }>(res);

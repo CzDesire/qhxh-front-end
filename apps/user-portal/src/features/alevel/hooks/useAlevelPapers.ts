@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { alevelPath } from '@qhxh/config';
 import type { AlevelPaperListItem } from '@qhxh/types';
 import { apiClient } from '../../../lib/api';
 import { filterAlevelPapers } from '../../../mocks/alevel-data';
@@ -57,6 +58,11 @@ function normalizeListItem(raw: Record<string, unknown>): AlevelPaperListItem {
     lastScore: raw.lastScore != null ? Number(raw.lastScore) : undefined,
     questionCount: Number(raw.questionCount ?? 0),
     knowledgePoints: Array.isArray(raw.knowledgePoints) ? (raw.knowledgePoints as string[]) : [],
+    primaryMode: (raw.primaryMode as AlevelPaperListItem['primaryMode']) || 'paper_task',
+    examBoard: raw.examBoard != null ? String(raw.examBoard) : undefined,
+    hasQuestionPaper: Boolean(raw.hasQuestionPaper),
+    hasMarkScheme: Boolean(raw.hasMarkScheme),
+    locked: Boolean(raw.locked),
   };
 }
 
@@ -64,11 +70,13 @@ export function useAlevelPapers(query: AlevelPaperQuery = {}) {
   return useQuery({
     queryKey: ['alevel', 'papers', query],
     queryFn: async (): Promise<PaperListResult> => {
+      const page = query.page ?? 1;
+      const pageSize = query.pageSize ?? 20;
       try {
-        const res = await apiClient.get('/alevel/papers', { params: query });
+        const res = await apiClient.get(alevelPath('papers'), { params: query });
         const data = unwrapApiData<PaperListResult | Record<string, unknown>[]>(res);
-        // 后端直接返回数组
-        if (Array.isArray(data) && data.length > 0) {
+        // 后端直接返回数组（含空数组：勿回退 mock，否则生产会显示假卷 id→「已下架」）
+        if (Array.isArray(data)) {
           let rows = data.map((r) => normalizeListItem(r as Record<string, unknown>));
           if (query.subject) rows = rows.filter((r) => r.subject === query.subject);
           if (query.freeOnly) rows = rows.filter((r) => r.isFree);
@@ -76,8 +84,6 @@ export function useAlevelPapers(query: AlevelPaperQuery = {}) {
             const kw = query.keyword.toLowerCase();
             rows = rows.filter((r) => r.title.toLowerCase().includes(kw));
           }
-          const page = query.page ?? 1;
-          const pageSize = query.pageSize ?? 20;
           const start = (page - 1) * pageSize;
           return {
             rows: rows.slice(start, start + pageSize),
@@ -86,17 +92,15 @@ export function useAlevelPapers(query: AlevelPaperQuery = {}) {
             pageSize,
           };
         }
-        if (
-          data &&
-          !Array.isArray(data) &&
-          Array.isArray((data as PaperListResult).rows) &&
-          (data as PaperListResult).rows.length
-        ) {
+        if (data && !Array.isArray(data) && Array.isArray((data as PaperListResult).rows)) {
           return data as PaperListResult;
         }
-        return fallbackPapers(query);
+        // 非预期结构：开发可 mock，生产返回空
+        if (import.meta.env.DEV) return fallbackPapers(query);
+        return { rows: [], total: 0, page, pageSize };
       } catch {
-        return fallbackPapers(query);
+        if (import.meta.env.DEV) return fallbackPapers(query);
+        throw new Error('加载真题列表失败');
       }
     },
     staleTime: 5 * 60 * 1000,

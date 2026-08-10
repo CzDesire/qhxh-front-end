@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { alevelPath } from '@qhxh/config';
 import { useMutation } from '@tanstack/react-query';
 import type {
   AiJudgeResult,
@@ -53,7 +54,7 @@ export function usePracticeJudge() {
 
   const judgeMutation = useMutation({
     mutationFn: async (payload: PracticeJudgeRequest) => {
-      const res = await apiClient.post('/alevel/practice/judge', payload);
+      const res = await apiClient.post(alevelPath('practice', 'judge'), payload);
       return unwrapApiData<AiJudgeResult>(res);
     },
   });
@@ -144,7 +145,7 @@ export function usePracticeJudge() {
 
   const submitPaper = useMutation({
     mutationFn: async (payload: AlevelPaperSubmitRequest) => {
-      const res = await apiClient.post('/alevel/submit', payload);
+      const res = await apiClient.post(alevelPath('submit'), payload);
       return unwrapApiData<AlevelPaperSubmitResult>(res);
     },
   });

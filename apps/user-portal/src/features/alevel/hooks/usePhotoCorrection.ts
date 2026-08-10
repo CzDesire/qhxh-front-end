@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { alevelPath } from '@qhxh/config';
 import type {
   AlevelPhotoCorrectionResult,
   AlevelPhotoHistoryItem,
@@ -17,7 +18,7 @@ export function usePhotoHistory() {
     queryKey: ['alevel', 'photo-history'],
     queryFn: async (): Promise<AlevelPhotoHistoryItem[]> => {
       try {
-        const res = await apiClient.get('/alevel/photo-history');
+        const res = await apiClient.get(alevelPath('photo-history'));
         const data = unwrapApiData<AlevelPhotoHistoryItem[]>(res);
         if (Array.isArray(data) && data.length > 0) return data;
         return MOCK_PHOTO_HISTORY;
@@ -93,7 +94,7 @@ export function usePhotoResult(id?: string) {
     queryKey: ['alevel', 'photo-result', id],
     queryFn: async (): Promise<AlevelPhotoCorrectionResult> => {
       try {
-        const res = await apiClient.get(`/alevel/ai-correction/${id}/result`);
+        const res = await apiClient.get(alevelPath('ai-correction', id!, 'result'));
         const data = unwrapApiData<Record<string, unknown>>(res);
         if (data && (data.id || data.correctionId || data.score != null)) {
           return normalizePhotoResult(data, id!);
@@ -115,7 +116,7 @@ export function useSubmitPhotoCorrection() {
   return useMutation({
     mutationFn: async (payload: { imageUrl: string; subject?: AlevelSubject }) => {
       try {
-        const res = await apiClient.post('/alevel/ai-correction', {
+        const res = await apiClient.post(alevelPath('ai-correction'), {
           ossUrl: payload.imageUrl,
           oss_url: payload.imageUrl,
           subject: payload.subject,
@@ -141,7 +142,7 @@ export function usePhotoFeedback(id: string) {
   return useMutation({
     mutationFn: async (payload: { helpful: boolean; comment?: string }) => {
       try {
-        const res = await apiClient.post(`/alevel/ai-correction/${id}/feedback`, {
+        const res = await apiClient.post(alevelPath('ai-correction', id, 'feedback'), {
           isAccurate: payload.helpful,
           feedbackText: payload.comment,
         });

@@ -1,4 +1,5 @@
 import { Button, Card, Stack, Text, Token } from '@qhxh/ui';
+import { alevelPath } from '@qhxh/config';
 import type { AiJudgeResult } from '@qhxh/types';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useState } from 'react';
@@ -30,7 +31,7 @@ export function QuestionJudgeResult({ result, onExplain, explaining, showExplain
     if (!result.correctionId || feedbackSent) return;
     setSending(true);
     try {
-      await apiClient.post(`/alevel/ai-correction/${result.correctionId}/feedback`, {
+      await apiClient.post(alevelPath('ai-correction', result.correctionId, 'feedback'), {
         isAccurate: accurate,
       });
       setFeedbackSent(accurate ? 'up' : 'down');

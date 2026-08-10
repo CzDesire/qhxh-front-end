@@ -33,6 +33,8 @@ export function PracticeSetCard({ paper, locked, onStart, onUnlock }: PracticeSe
         </div>
         <div className="tags">
           {paper.isFree ? <span className="alevel-tag success">免费体验</span> : null}
+          {paper.hasQuestionPaper ? <span className="alevel-tag">有试题包</span> : null}
+          {paper.hasMarkScheme ? <span className="alevel-tag">有评分细则</span> : null}
           {paper.practiced ? (
             <span className="alevel-tag muted">
               已练习{paper.lastScore != null ? ` · ${paper.lastScore} 分` : ''}
@@ -57,7 +59,7 @@ export function PracticeSetCard({ paper, locked, onStart, onUnlock }: PracticeSe
             onClick={onUnlock}
           />
         ) : (
-          <Button label="开始练习" size="sm" onClick={() => onStart(paper)} />
+          <Button label="开始真题任务" size="sm" onClick={() => onStart(paper)} />
         )}
       </div>
     </article>

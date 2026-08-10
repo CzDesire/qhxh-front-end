@@ -55,7 +55,23 @@ function preservePaidMembershipMessage(code: number, msg: string | undefined): s
 export function makeResponseErrorInterceptor(client: AxiosInstance) {
   return async (error: AxiosError<ApiResponse<unknown>>) => {
     if (!error.response) {
-      return Promise.reject(new NetworkError());
+      // 区分超时 / 取消 / 真断网，避免一律显示「网络异常」
+      const code = error.code;
+      const msg = (error.message || '').toLowerCase();
+      if (code === 'ECONNABORTED' || msg.includes('timeout')) {
+        return Promise.reject(
+          new NetworkError('请求超时，请稍后重试或改用较小文件 / 粘贴文本解析'),
+        );
+      }
+      if (code === 'ERR_CANCELED' || msg.includes('canceled') || msg.includes('cancelled')) {
+        return Promise.reject(new NetworkError('请求已取消'));
+      }
+      if (code === 'ERR_NETWORK') {
+        return Promise.reject(
+          new NetworkError('网络异常（无法连接服务器）。请确认后端已启动、API 地址与跨域配置正确'),
+        );
+      }
+      return Promise.reject(new NetworkError(error.message || '网络异常，请检查网络连接'));
     }
 
     const { status, config } = error.response;

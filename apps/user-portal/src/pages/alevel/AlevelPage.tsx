@@ -1,13 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  BookOpen,
-  Camera,
-  FileText,
-  GraduationCap,
-  Lock,
-  Map,
-} from 'lucide-react';
+import { BookOpen, Camera, FileText, GraduationCap, Lock, Map } from 'lucide-react';
 import { Button, EmptyState, Stack, Thinking } from '@qhxh/ui';
 import { Heading } from '@astryxdesign/core/Heading';
 import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
@@ -50,7 +43,7 @@ export default function AlevelPage() {
           <div className="alevel-kicker">A-Level Exam Library</div>
           <Heading level={1}>A-Level 真题练习</Heading>
           <p className="alevel-hero-desc">
-            按科目浏览 Cambridge 真题套卷，支持 AI 批改、拍照上传与知识点报告。
+            下载真题套卷、回传答卷、解锁评分细则；拍照批改与知识点报告同步支持。
           </p>
         </div>
         <span className={`alevel-badge ${isPaid && isAuthenticated ? 'paid' : 'free'}`}>
@@ -77,8 +70,8 @@ export default function AlevelPage() {
         <div className="alevel-section-title">核心功能</div>
         <div className="alevel-feature-grid">
           <FeatureEntryCard
-            title="真题练习"
-            description="按年份 / 考季筛选套卷，整套模考与单题练习"
+            title="真题任务"
+            description="下载试题 · 整卷回传 · 解锁 Mark Scheme 与任务记录"
             icon={<BookOpen size={18} />}
             onClick={() => navigate('/alevel/practice')}
           />
