@@ -4,7 +4,8 @@
 >
 > 参考文档：
 >
-> - 产品行为与权限以 `qhxh-document/PRD_v1.md` 为准；
+> - **系统地图（业务域 + 三端落点 + 后端对照，现网为准）**：`qhxh-document/橙皮书-程序架构.md`；
+> - 产品行为与权限以 `qhxh-document/PRD_v1.md` 为准（未落地处以橙皮书标记为准）；
 > - 颜色、字体、间距、组件 Token 以本目录下的 `design.md`（Geist 设计系统）为准；
 > - 整体技术架构、Monorepo 结构、共享包与阶段计划以本目录下的 `curried-spinning-pony.md` 为准。
 
