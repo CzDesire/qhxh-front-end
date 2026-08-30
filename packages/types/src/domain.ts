@@ -3,6 +3,75 @@ export type CourseFormat = 'open' | 'recorded' | 'practice' | 'material' | 'live
 export type CourseLevel = '入门' | '进阶' | '冲刺';
 export type CourseStatus = 'published' | 'draft' | 'archived';
 
+/** 考试科目（上传必填，用户端主筛选） */
+export type CourseExamType = 'ielts' | 'alevel' | 'other';
+/** 内容形态（上传必填，用户端第二筛选） */
+export type CourseContentForm = 'open' | 'lecture' | 'skill' | 'mock';
+
+export const COURSE_EXAM_TYPE_OPTIONS: { value: CourseExamType; label: string }[] = [
+  { value: 'ielts', label: '雅思' },
+  { value: 'alevel', label: 'A-Level' },
+  { value: 'other', label: '其他' },
+];
+
+export const COURSE_CONTENT_FORM_OPTIONS: { value: CourseContentForm; label: string }[] = [
+  { value: 'open', label: '公开课' },
+  { value: 'lecture', label: '精讲' },
+  { value: 'skill', label: '技巧课' },
+  { value: 'mock', label: '模考讲解' },
+];
+
+export const COURSE_EXAM_TYPE_LABEL: Record<CourseExamType, string> = {
+  ielts: '雅思',
+  alevel: 'A-Level',
+  other: '其他',
+};
+
+export const COURSE_CONTENT_FORM_LABEL: Record<CourseContentForm, string> = {
+  open: '公开课',
+  lecture: '精讲',
+  skill: '技巧课',
+  mock: '模考讲解',
+};
+
+export interface CourseCollectionRef {
+  id: number;
+  title: string;
+  coverUrl?: string | null;
+  episode?: number;
+  episodeCount?: number;
+}
+
+export interface CourseCollectionDto {
+  id: number;
+  title: string;
+  coverUrl?: string | null;
+  description?: string | null;
+  sortOrder?: number;
+  status?: CourseStatus | string;
+  isPublic?: boolean;
+  episodeCount?: number;
+  items?: CourseCollectionItemDto[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CourseCollectionItemDto {
+  courseId: number;
+  sortOrder?: number;
+  episode?: number;
+  title?: string;
+  coverUrl?: string | null;
+  hasVideo?: boolean;
+  examType?: CourseExamType | string;
+  contentForm?: CourseContentForm | string;
+  videoDuration?: number | null;
+  needPaid?: number;
+  isFree?: boolean;
+  progressSeconds?: number;
+  completed?: boolean;
+}
+
 export interface CourseDto {
   id: number;
   title: string;
@@ -13,8 +82,9 @@ export interface CourseDto {
   teacherTitle?: string;
   isPublic: boolean;
   createdAt: string;
-  /** 目录分类，对齐用户端 CourseCatalogItem */
+  /** @deprecated 旧目录分类，不再写入 */
   category?: CourseCategory;
+  /** @deprecated 旧形态字段，不再写入 */
   format?: CourseFormat;
   subject?: string;
   durationLabel?: string;
@@ -26,7 +96,18 @@ export interface CourseDto {
   isNew?: boolean;
   href?: string;
   status?: CourseStatus;
+  /** recorded | live */
+  courseType?: string;
+  examType?: CourseExamType;
+  contentForm?: CourseContentForm;
+  collections?: CourseCollectionRef[];
+  collectionIds?: number[];
+  needPaid?: number;
+  trialSeconds?: number;
+  hasVideo?: boolean;
   videoUrl?: string;
+  /** 视频时长（秒），上传后由浏览器元数据回填 */
+  videoDuration?: number;
   classinUrl?: string;
   liveStartAt?: string;
   liveEndAt?: string;
@@ -108,6 +189,45 @@ export interface ScheduleDto {
   status?: ScheduleStatus;
   subject?: string;
   remark?: string;
+  hoursCost?: number;
+  forceBooked?: boolean;
+  forceReason?: string;
+}
+
+export interface TeacherAvailRuleDto {
+  id?: number;
+  teacherId?: number;
+  weekday: number;
+  startTod: string;
+  endTod: string;
+  timezone?: string;
+  status?: 'active' | 'inactive';
+}
+
+export interface TeacherAvailExceptionDto {
+  id?: number;
+  teacherId?: number;
+  date: string;
+  kind: 'block' | 'extra';
+  startTod?: string | null;
+  endTod?: string | null;
+  reason?: string;
+}
+
+export interface TimeWindowDto {
+  startTime: string;
+  endTime: string;
+}
+
+export interface TeacherAvailPreviewDto {
+  teacherId: number;
+  timezone: string;
+  rules: TeacherAvailRuleDto[];
+  exceptions: TeacherAvailExceptionDto[];
+  freeWindows: TimeWindowDto[];
+  booked: ScheduleDto[];
+  /** 未公布周规则时为 false，默认全不可约 */
+  published?: boolean;
 }
 
 /** 管理员端全局参数 */
@@ -211,6 +331,54 @@ export interface AdminUserDetailDto {
     aiCount: number;
     wordCount: number;
   };
+}
+
+/** 雅思听力管理端题目类型（入库值，用户端会 map 成 QuestionType） */
+export type IeltsListeningAdminQType = 'fill' | 'choice' | 'matching' | 'multi';
+
+export interface IeltsListeningAdminOption {
+  key: string;
+  label: string;
+}
+
+export interface IeltsListeningQuestionAdmin {
+  id?: number;
+  qType?: string;
+  type?: string;
+  stem?: string;
+  text?: string;
+  optionsJson?: string | IeltsListeningAdminOption[];
+  options?: IeltsListeningAdminOption[];
+  answerJson?: string | unknown;
+  answer?: unknown;
+  score?: number;
+  sortOrder?: number;
+  explanation?: string | null;
+}
+
+/** 管理端 GET/PUT /api/v1/admin/ielts-sets/:id/listening/:part */
+export interface IeltsListeningPartAdmin {
+  setId: number;
+  setNo?: string;
+  part: number;
+  exists?: boolean;
+  sectionId?: number;
+  title?: string;
+  audioUrl?: string | null;
+  audioPlayUrl?: string | null;
+  audioUrlFallback?: string | null;
+  audioFallbackPlayUrl?: string | null;
+  durationSeconds?: number;
+  transferMinutes?: number;
+  audioOffset?: number;
+  layout?: string;
+  instruction?: string | null;
+  bodyHtml?: string | null;
+  optionBank?: IeltsListeningAdminOption[] | null;
+  images?: string[];
+  imagePlayUrls?: string[];
+  contentJson?: Record<string, unknown>;
+  questions?: IeltsListeningQuestionAdmin[];
 }
 
 /** 雅思套题管理元信息（对齐 /api/v1/admin/ielts-sets） */

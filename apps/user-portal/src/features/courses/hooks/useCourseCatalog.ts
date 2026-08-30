@@ -1,97 +1,91 @@
-import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { fetchCourseList, type CourseApiItem } from '../api';
-import { FALLBACK_COURSES } from '../data/catalog';
-import type { CourseCatalogItem, CourseCategory, CourseFormat } from '../types';
+import {
+  COURSE_CONTENT_FORM_LABEL,
+  COURSE_EXAM_TYPE_LABEL,
+  type CourseContentForm,
+  type CourseExamType,
+} from '@qhxh/types';
+import { fetchCourseList, type CourseApiItem, type CourseListQuery } from '../api';
+import type { CourseCatalogItem } from '../types';
 
-function mapApiCourse(c: CourseApiItem): CourseCatalogItem {
-  const isLive = (c.courseType || '').toLowerCase() === 'live';
-  const format: CourseFormat = isLive ? 'live' : 'recorded';
-  const category: Exclude<CourseCategory, 'all'> = isLive ? 'open' : 'recorded';
-  const free = c.needPaid === 0;
-  const durationLabel =
-    c.videoDuration && c.videoDuration > 0
-      ? c.videoDuration >= 3600
-        ? `${Math.floor(c.videoDuration / 3600)} 小时`
-        : `${Math.max(1, Math.round(c.videoDuration / 60))} 分钟`
-      : isLive
-        ? '直播'
-        : '录播';
+const EXAM_TYPES: CourseExamType[] = ['ielts', 'alevel', 'other'];
+const CONTENT_FORMS: CourseContentForm[] = ['open', 'lecture', 'skill', 'mock'];
 
+export function isExamType(value: string | null | undefined): value is CourseExamType {
+  return Boolean(value && EXAM_TYPES.includes(value as CourseExamType));
+}
+
+export function isContentForm(value: string | null | undefined): value is CourseContentForm {
+  return Boolean(value && CONTENT_FORMS.includes(value as CourseContentForm));
+}
+
+export function formatDuration(sec?: number | null): string {
+  if (sec == null || sec <= 0) return '';
+  const m = Math.round(sec / 60);
+  if (m < 1) return `${sec} 秒`;
+  return m >= 60 ? `${Math.floor(m / 60)} 小时 ${m % 60} 分钟` : `${m} 分钟`;
+}
+
+export function mapApiCourse(c: CourseApiItem, collectionId?: number): CourseCatalogItem {
+  const examType: CourseExamType = isExamType(c.examType) ? c.examType : 'other';
+  const contentForm: CourseContentForm = isContentForm(c.contentForm) ? c.contentForm : 'open';
+  const params = collectionId ? `?collection=${collectionId}` : '';
   return {
     id: String(c.id),
     title: c.title,
     description: c.description || '',
-    coverUrl: c.coverUrl || (isLive ? '/course-open.svg' : '/course-recorded.svg'),
+    coverUrl: c.coverUrl || '',
     teacherName: c.teacherName || '启汇曦和',
-    category,
-    format,
-    subject: isLive ? '直播课' : '录播课',
-    durationLabel,
-    students: 0,
-    rating: 5,
-    ratingCount: 0,
-    tags: [free ? '免费' : '会员', c.hasVideo ? '可在线播放' : isLive ? '直播' : '待上传视频'],
-    level: free ? '入门' : '进阶',
-    isFree: free,
-    isPopular: free || Boolean(c.hasVideo),
-    isNew: Boolean(c.hasVideo),
-    href: isLive ? `/courses?tab=open` : `/courses/recorded/${c.id}`,
+    examType,
+    contentForm,
+    durationSeconds: c.videoDuration ?? null,
+    durationLabel: formatDuration(c.videoDuration) || (c.hasVideo ? '录播' : '待上传'),
+    isFree: c.isFree === true || c.needPaid === 0,
+    hasVideo: Boolean(c.hasVideo),
+    episode: c.episode,
+    collections: c.collections ?? [],
+    href: `/courses/recorded/${c.id}${params}`,
+    createdAt: c.createdAt,
   };
 }
 
-async function fetchCourses(): Promise<CourseCatalogItem[]> {
-  try {
-    const rows = await fetchCourseList();
-    if (rows.length > 0) {
-      return rows.map(mapApiCourse);
-    }
-    return FALLBACK_COURSES;
-  } catch {
-    return FALLBACK_COURSES;
-  }
+export function examLabel(type: CourseExamType): string {
+  return COURSE_EXAM_TYPE_LABEL[type];
 }
 
-export function useCourseCatalog(options?: { category?: CourseCategory; search?: string }) {
-  const category = options?.category ?? 'all';
-  const search = (options?.search ?? '').trim().toLowerCase();
+export function formLabel(type: CourseContentForm): string {
+  return COURSE_CONTENT_FORM_LABEL[type];
+}
 
-  const query = useQuery({
-    queryKey: ['courses', 'catalog'],
-    queryFn: fetchCourses,
-    staleTime: 5 * 60 * 1000,
+export function useCourseCatalog(query: CourseListQuery) {
+  const pageNum = query.pageNum ?? 1;
+  const pageSize = query.pageSize ?? 12;
+
+  const listQuery = useQuery({
+    queryKey: ['courses', 'catalog', query],
+    queryFn: () => fetchCourseList(query),
+    staleTime: 30_000,
+    placeholderData: (prev) => prev,
   });
 
-  const filtered = useMemo(() => {
-    const list = query.data ?? [];
-    return list.filter((course) => {
-      if (category !== 'all' && course.category !== category) return false;
-      if (!search) return true;
-      const haystack = [
-        course.title,
-        course.description,
-        course.teacherName,
-        course.subject,
-        ...course.tags,
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(search);
-    });
-  }, [query.data, category, search]);
-
-  const popular = useMemo(
-    () => (query.data ?? []).filter((c) => c.isPopular).slice(0, 8),
-    [query.data],
-  );
-
-  const newest = useMemo(() => (query.data ?? []).filter((c) => c.isNew).slice(0, 6), [query.data]);
+  const rows = (listQuery.data?.rows ?? []).map((row) => mapApiCourse(row, query.collectionId));
 
   return {
-    ...query,
-    courses: filtered,
-    popular,
-    newest,
-    total: filtered.length,
+    ...listQuery,
+    courses: rows,
+    total: listQuery.data?.total ?? 0,
+    pageNum: listQuery.data?.pageNum ?? pageNum,
+    pageSize: listQuery.data?.pageSize ?? pageSize,
   };
+}
+
+export function useLatestCourses(limit = 6) {
+  return useQuery({
+    queryKey: ['courses', 'latest', limit],
+    queryFn: async () => {
+      const res = await fetchCourseList({ pageNum: 1, pageSize: limit });
+      return res.rows.map((row) => mapApiCourse(row));
+    },
+    staleTime: 60_000,
+  });
 }

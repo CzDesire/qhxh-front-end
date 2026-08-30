@@ -1,38 +1,79 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Stack, TextInput } from '@qhxh/ui';
+import { Badge, Selector, Stack, TextInput } from '@qhxh/ui';
 import { Search } from 'lucide-react';
-import type { CourseDto } from '@qhxh/types';
+import {
+  COURSE_CONTENT_FORM_LABEL,
+  COURSE_CONTENT_FORM_OPTIONS,
+  COURSE_EXAM_TYPE_LABEL,
+  COURSE_EXAM_TYPE_OPTIONS,
+  type CourseContentForm,
+  type CourseDto,
+  type CourseExamType,
+} from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { PageHeader } from '../../features/content/components/PageHeader';
 
+const EXAM_FILTER = [{ value: '', label: '全部科目' }, ...COURSE_EXAM_TYPE_OPTIONS];
+const FORM_FILTER = [{ value: '', label: '全部形态' }, ...COURSE_CONTENT_FORM_OPTIONS];
+
 export default function CourseListPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  const [examType, setExamType] = useState('');
+  const [contentForm, setContentForm] = useState('');
   const { list, remove } = useContentCrud<CourseDto>('courses');
 
-  const filtered = (list.data || []).filter((item) =>
-    item.title.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (list.data || []).filter((item) => {
+      if (examType && item.examType !== examType) return false;
+      if (contentForm && item.contentForm !== contentForm) return false;
+      if (!q) return true;
+      const hay = `${item.title} ${item.teacherName ?? ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [list.data, search, examType, contentForm]);
 
   return (
     <Stack gap={4} padding={0}>
       <PageHeader
-        title="课程目录管理"
-        description="对齐用户端 /courses 目录卡片"
+        title="课程目录"
+        description="上传录播视频，选择考试科目与内容形态，可加入合集"
+        createLabel="上传视频"
         onCreate={() => navigate('/content/courses/new')}
       />
 
-      <TextInput
-        label="按标题搜索"
-        isLabelHidden
-        placeholder="按标题搜索"
-        value={search}
-        onChange={setSearch}
-        startIcon={<Search size={16} />}
-        style={{ maxWidth: 384 }}
-      />
+      <Stack direction="horizontal" gap={3} style={{ flexWrap: 'wrap' }}>
+        <TextInput
+          label="按标题搜索"
+          isLabelHidden
+          placeholder="按标题 / 教师搜索"
+          value={search}
+          onChange={setSearch}
+          startIcon={<Search size={16} />}
+          style={{ maxWidth: 280 }}
+        />
+        <div style={{ width: 160 }}>
+          <Selector
+            label="考试科目"
+            isLabelHidden
+            options={EXAM_FILTER}
+            value={examType}
+            onChange={setExamType}
+          />
+        </div>
+        <div style={{ width: 160 }}>
+          <Selector
+            label="内容形态"
+            isLabelHidden
+            options={FORM_FILTER}
+            value={contentForm}
+            onChange={setContentForm}
+          />
+        </div>
+      </Stack>
 
       <CrudTable
         loading={list.isLoading}
@@ -60,16 +101,38 @@ export default function CourseListPage() {
               ),
           },
           { key: 'title', header: '标题', render: (row) => row.title },
-          { key: 'category', header: '分类', render: (row) => row.category || '-' },
-          { key: 'format', header: '形态', render: (row) => row.format || '-' },
+          {
+            key: 'examType',
+            header: '科目',
+            render: (row) =>
+              row.examType
+                ? (COURSE_EXAM_TYPE_LABEL[row.examType as CourseExamType] ?? row.examType)
+                : '-',
+          },
+          {
+            key: 'contentForm',
+            header: '形态',
+            render: (row) =>
+              row.contentForm
+                ? (COURSE_CONTENT_FORM_LABEL[row.contentForm as CourseContentForm] ??
+                  row.contentForm)
+                : '-',
+          },
+          {
+            key: 'collections',
+            header: '合集',
+            render: (row) => {
+              const n = row.collections?.length ?? row.collectionIds?.length ?? 0;
+              return n > 0 ? `${n}` : '-';
+            },
+          },
           { key: 'teacher', header: '教师', render: (row) => row.teacherName || '-' },
-          { key: 'level', header: '难度', render: (row) => row.level || '-' },
           {
             key: 'free',
             header: '免费',
             render: (row) => (
               <Badge
-                label={row.isFree ? '免费' : '付费'}
+                label={row.isFree ? '免费' : '会员'}
                 variant={row.isFree ? 'success' : 'neutral'}
               />
             ),
@@ -77,7 +140,15 @@ export default function CourseListPage() {
           {
             key: 'status',
             header: '状态',
-            render: (row) => row.status || (row.isPublic ? 'published' : 'draft'),
+            render: (row) => {
+              const published = row.status === 'published' || row.isPublic;
+              return (
+                <Badge
+                  label={published ? '已发布' : '草稿'}
+                  variant={published ? 'success' : 'neutral'}
+                />
+              );
+            },
           },
         ]}
       />

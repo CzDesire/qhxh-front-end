@@ -1,21 +1,21 @@
 import { Link } from 'react-router-dom';
-import { Clock, Star, Users } from 'lucide-react';
+import { Clock, Play } from 'lucide-react';
 import { Badge, Stack, Text } from '@qhxh/ui';
 import type { CourseCatalogItem } from '../types';
+import { examLabel, formLabel } from '../hooks/useCourseCatalog';
 
 interface CourseCardProps {
   course: CourseCatalogItem;
 }
 
-const FORMAT_LABEL: Record<CourseCatalogItem['format'], string> = {
-  open: '公开课',
-  recorded: '录播课',
-  practice: '练习',
-  material: '资料',
-  live: '直播课',
-};
-
 export function CourseCard({ course }: CourseCardProps) {
+  const collectionHint =
+    course.collections.length === 1
+      ? course.collections[0].title
+      : course.collections.length > 1
+        ? `${course.collections[0].title} +${course.collections.length - 1}`
+        : null;
+
   return (
     <Link
       to={course.href}
@@ -28,143 +28,108 @@ export function CourseCard({ course }: CourseCardProps) {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: 12,
+          borderRadius: 14,
           overflow: 'hidden',
           backgroundColor: 'var(--color-background-surface)',
           border: '1px solid var(--color-border)',
-          boxShadow: '0 2px 2px rgba(0, 0, 0, 0.04)',
-          transition: 'box-shadow 200ms ease, transform 200ms ease, border-color 200ms ease',
+          boxShadow: '0 1px 2px rgba(15, 15, 15, 0.04)',
         }}
       >
         <div
           style={{
             position: 'relative',
-            aspectRatio: '16 / 10',
+            aspectRatio: '16 / 9',
             overflow: 'hidden',
-            backgroundColor: 'var(--color-background-muted)',
+            backgroundColor: '#111',
           }}
         >
-          <img
-            src={course.coverUrl}
-            alt={course.title}
-            loading="lazy"
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              display: 'block',
-              transition: 'transform 200ms ease',
-            }}
-            className="course-card-cover"
-          />
-          <div
-            style={{
-              position: 'absolute',
-              top: 12,
-              left: 12,
-              display: 'flex',
-              gap: 8,
-              flexWrap: 'wrap',
-            }}
-          >
-            <Badge
-              label={course.isFree ? '免费' : FORMAT_LABEL[course.format]}
+          {course.coverUrl ? (
+            <img
+              src={course.coverUrl}
+              alt=""
+              loading="lazy"
+              className="course-card-cover"
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            />
+          ) : (
+            <div
               style={{
-                backgroundColor:
-                  course.format === 'open' || course.isFree
-                    ? 'var(--geist-blue-100)'
-                    : 'var(--geist-gray-100)',
-                color:
-                  course.format === 'open' || course.isFree
-                    ? 'var(--geist-blue-800)'
-                    : 'var(--geist-gray-900)',
+                width: '100%',
+                height: '100%',
+                background: 'linear-gradient(145deg, #1a1a1a 0%, #2a241c 55%, #3a2f22 100%)',
               }}
             />
-            {course.isNew && (
-              <Badge
-                label="新课"
-                style={{ backgroundColor: 'var(--geist-amber-100)', color: 'var(--geist-amber-900)' }}
-              />
-            )}
+          )}
+          <div
+            className="course-card-play"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.45) 100%)',
+            }}
+          >
+            <span
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 999,
+                background: 'rgba(255,255,255,0.92)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#111',
+              }}
+            >
+              <Play size={18} fill="currentColor" />
+            </span>
           </div>
+          {typeof course.episode === 'number' ? (
+            <span className="course-card-ep">{`第 ${course.episode} 集`}</span>
+          ) : null}
+          <span className="course-card-duration">
+            <Clock size={12} />
+            {course.durationLabel}
+          </span>
         </div>
 
-        <Stack gap={2} style={{ padding: 'var(--spacing-4)', flex: 1 }}>
-          <Text type="supporting" size="sm" color="secondary">
-            {course.teacherName}
-            {course.subject ? ` · ${course.subject}` : ''}
-          </Text>
+        <Stack gap={2} style={{ padding: '14px 14px 16px', flex: 1 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <Badge
+              label={examLabel(course.examType)}
+              style={{ backgroundColor: 'var(--geist-gray-100)', color: 'var(--geist-gray-900)' }}
+            />
+            <Badge
+              label={formLabel(course.contentForm)}
+              style={{ backgroundColor: 'var(--geist-amber-100)', color: 'var(--geist-amber-900)' }}
+            />
+            {course.isFree ? (
+              <Badge
+                label="免费"
+                style={{ backgroundColor: 'var(--geist-blue-100)', color: 'var(--geist-blue-800)' }}
+              />
+            ) : (
+              <Badge label="会员" style={{ backgroundColor: 'var(--geist-gray-100)' }} />
+            )}
+          </div>
 
-          <Text type="label" weight="semibold" maxLines={2} style={{ lineHeight: 1.4, minHeight: '2.8em' }}>
+          <Text
+            type="label"
+            weight="semibold"
+            maxLines={2}
+            style={{ lineHeight: 1.4, minHeight: '2.8em' }}
+          >
             {course.title}
           </Text>
 
-          <Text type="supporting" size="sm" color="secondary" maxLines={2} style={{ lineHeight: 1.5 }}>
-            {course.description}
+          <Text type="supporting" size="sm" color="secondary" maxLines={1}>
+            {course.teacherName}
+            {collectionHint ? ` · ${collectionHint}` : ''}
           </Text>
-
-          <div
-            style={{
-              marginTop: 'auto',
-              paddingTop: 'var(--spacing-3)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-            }}
-          >
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {course.tags.slice(0, 2).map((tag) => (
-                <span
-                  key={tag}
-                  style={{
-                    fontSize: 12,
-                    lineHeight: '18px',
-                    padding: '2px 8px',
-                    borderRadius: 9999,
-                    backgroundColor: 'var(--geist-gray-100)',
-                    color: 'var(--geist-gray-800)',
-                  }}
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-                color: 'var(--color-text-secondary)',
-                fontSize: 13,
-              }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <Star size={14} fill="var(--geist-amber-600)" color="var(--geist-amber-600)" />
-                <strong style={{ color: 'var(--color-text-primary)' }}>{course.rating.toFixed(1)}</strong>
-                <span>({course.ratingCount})</span>
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <Users size={14} />
-                  {formatStudents(course.students)}
-                </span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <Clock size={14} />
-                  {course.durationLabel}
-                </span>
-              </span>
-            </div>
-          </div>
         </Stack>
       </article>
     </Link>
   );
-}
-
-function formatStudents(n: number): string {
-  if (n >= 10000) return `${(n / 10000).toFixed(1)} 万`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return String(n);
 }

@@ -1,123 +1,210 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Thinking } from '@qhxh/ui';
+import { useQuery } from '@tanstack/react-query';
+import { Button, EmptyState, Text, Thinking } from '@qhxh/ui';
 import { CoursesHero } from '../../features/courses/components/CoursesHero';
-import { PathwayCards } from '../../features/courses/components/PathwayCards';
+import { CatalogFilters } from '../../features/courses/components/CatalogFilters';
+import { CourseCard } from '../../features/courses/components/CourseCard';
 import { PopularCourses } from '../../features/courses/components/PopularCourses';
-import { CourseCatalogSection } from '../../features/courses/components/CourseCatalogSection';
-import { ExploreCategories } from '../../features/courses/components/ExploreCategories';
-import { CoursesCTA } from '../../features/courses/components/CoursesCTA';
-import { FALLBACK_COURSES } from '../../features/courses/data/catalog';
-import { useCourseCatalog } from '../../features/courses/hooks/useCourseCatalog';
-import type { CourseCategory } from '../../features/courses/types';
+import { fetchCourseCollections } from '../../features/courses/api';
+import {
+  isContentForm,
+  isExamType,
+  useCourseCatalog,
+  useLatestCourses,
+} from '../../features/courses/hooks/useCourseCatalog';
+import type { CourseContentForm, CourseExamType } from '../../features/courses/types';
 import '../../features/courses/courses.css';
 
-const VALID_TABS: CourseCategory[] = [
-  'all',
-  'open',
-  'recorded',
-  'ielts',
-  'alevel',
-  'jijing',
-  'materials',
-];
+const PAGE_SIZE = 12;
 
-function parseTab(value: string | null): CourseCategory {
-  if (value && VALID_TABS.includes(value as CourseCategory)) {
-    return value as CourseCategory;
-  }
-  return 'all';
+function parseExam(params: URLSearchParams): CourseExamType | '' {
+  const exam = params.get('exam') || params.get('examType');
+  if (isExamType(exam)) return exam;
+  const tab = params.get('tab');
+  if (tab === 'ielts' || tab === 'alevel') return tab;
+  return '';
 }
 
 export default function CoursesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [search, setSearch] = useState(searchParams.get('search') ?? '');
-  const [category, setCategory] = useState<CourseCategory>(() => parseTab(searchParams.get('tab')));
-
-  const { courses, popular, newest, total, isLoading, isFetching } = useCourseCatalog({
-    category,
-    search,
+  const [search, setSearch] = useState(searchParams.get('q') ?? searchParams.get('search') ?? '');
+  const [examType, setExamType] = useState<CourseExamType | ''>(() => parseExam(searchParams));
+  const [contentForm, setContentForm] = useState<CourseContentForm | ''>(() => {
+    const form = searchParams.get('form') || searchParams.get('contentForm');
+    return isContentForm(form) ? form : '';
   });
+  const [collectionId, setCollectionId] = useState<number | ''>(() => {
+    const raw = searchParams.get('collection');
+    const n = raw ? Number(raw) : NaN;
+    return Number.isFinite(n) && n > 0 ? n : '';
+  });
+  const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get('page') || 1)));
 
-  // Sync URL → state when browser navigation changes params
   useEffect(() => {
-    setCategory(parseTab(searchParams.get('tab')));
-    const q = searchParams.get('search') ?? '';
+    setExamType(parseExam(searchParams));
+    const form = searchParams.get('form') || searchParams.get('contentForm');
+    setContentForm(isContentForm(form) ? form : '');
+    const raw = searchParams.get('collection');
+    const n = raw ? Number(raw) : NaN;
+    setCollectionId(Number.isFinite(n) && n > 0 ? n : '');
+    const q = searchParams.get('q') ?? searchParams.get('search') ?? '';
     setSearch((prev) => (prev === q ? prev : q));
+    setPage(Math.max(1, Number(searchParams.get('page') || 1)));
   }, [searchParams]);
 
-  // Debounced URL sync for search + immediate for tab
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const next = new URLSearchParams(searchParams);
-      if (category === 'all') next.delete('tab');
-      else next.set('tab', category);
-
-      if (search.trim()) next.set('search', search.trim());
-      else next.delete('search');
-
+      const next = new URLSearchParams();
+      if (examType) next.set('exam', examType);
+      if (contentForm) next.set('form', contentForm);
+      if (collectionId) next.set('collection', String(collectionId));
+      if (search.trim()) next.set('q', search.trim());
+      if (page > 1) next.set('page', String(page));
       if (next.toString() !== searchParams.toString()) {
         setSearchParams(next, { replace: true });
       }
     }, 250);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-sync when filter inputs change
-  }, [category, search]);
+  }, [examType, contentForm, collectionId, search, page, searchParams, setSearchParams]);
 
-  const counts = useMemo(() => {
-    const base = FALLBACK_COURSES;
-    const result: Partial<Record<CourseCategory, number>> = {
-      all: base.length,
-    };
-    for (const item of base) {
-      result[item.category] = (result[item.category] ?? 0) + 1;
-    }
-    return result;
-  }, []);
+  const { courses, total, isLoading, isFetching, isError } = useCourseCatalog({
+    keyword: search.trim() || undefined,
+    examType: examType || undefined,
+    contentForm: contentForm || undefined,
+    collectionId: collectionId || undefined,
+    pageNum: page,
+    pageSize: PAGE_SIZE,
+  });
 
-  const handleCategoryChange = (next: CourseCategory, scrollToCatalog = false) => {
-    setCategory(next);
-    if (scrollToCatalog) {
-      requestAnimationFrame(() => {
-        document
-          .getElementById('course-catalog')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    }
+  const collectionsQuery = useQuery({
+    queryKey: ['courses', 'collections'],
+    queryFn: fetchCourseCollections,
+    staleTime: 60_000,
+  });
+
+  const latest = useLatestCourses(6);
+  const showLatest =
+    !search.trim() &&
+    !examType &&
+    !contentForm &&
+    !collectionId &&
+    page === 1 &&
+    total > PAGE_SIZE &&
+    (latest.data?.length ?? 0) > 0;
+
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const hasFilter = Boolean(search.trim() || examType || contentForm || collectionId);
+
+  const handleClear = () => {
+    setSearch('');
+    setExamType('');
+    setContentForm('');
+    setCollectionId('');
+    setPage(1);
   };
 
-  if (isLoading && courses.length === 0) {
+  const changeFilter =
+    <T,>(setter: (v: T) => void) =>
+    (value: T) => {
+      setter(value);
+      setPage(1);
+    };
+
+  const emptyDescription = useMemo(() => {
+    if (isError) return '列表加载失败，请稍后重试。';
+    if (hasFilter) return '没有匹配的视频，试试其他关键词或清除筛选。';
+    return '运营还没有上架录播课。';
+  }, [hasFilter, isError]);
+
+  if (isLoading && courses.length === 0 && !latest.data) {
     return <Thinking variant="page" />;
   }
 
   return (
     <div style={{ backgroundColor: 'var(--color-background-surface)' }}>
-      <CoursesHero
-        search={search}
-        onSearchChange={setSearch}
-        total={total || courses.length || FALLBACK_COURSES.length}
-      />
+      <CoursesHero search={search} onSearchChange={changeFilter(setSearch)} total={total} />
 
-      <PathwayCards />
+      <div style={{ maxWidth: 1120, margin: '0 auto', paddingInline: 'var(--spacing-6)' }}>
+        <div style={{ paddingBlock: 'var(--spacing-6)' }}>
+          <CatalogFilters
+            examType={examType}
+            contentForm={contentForm}
+            collectionId={collectionId}
+            collections={collectionsQuery.data ?? []}
+            onExamType={changeFilter(setExamType)}
+            onContentForm={changeFilter(setContentForm)}
+            onCollectionId={changeFilter(setCollectionId)}
+          />
+        </div>
 
-      <PopularCourses courses={popular} />
+        {showLatest ? (
+          <PopularCourses
+            courses={latest.data ?? []}
+            title="最近上线"
+            subtitle="刚加入课程中心的录播"
+          />
+        ) : null}
 
-      {newest.length > 0 ? (
-        <PopularCourses courses={newest} title="新上线" subtitle="最新加入课程中心的内容" />
-      ) : null}
-
-      <CourseCatalogSection
-        courses={courses}
-        category={category}
-        onCategoryChange={(next) => handleCategoryChange(next)}
-        search={search}
-        onClearSearch={() => setSearch('')}
-        counts={counts}
-      />
-
-      <ExploreCategories onSelectCategory={(next) => handleCategoryChange(next, true)} />
-
-      <CoursesCTA />
+        <section style={{ paddingBottom: 'var(--spacing-10)' }}>
+          {courses.length === 0 ? (
+            <EmptyState
+              title={isError ? '加载失败' : '暂无视频'}
+              description={emptyDescription}
+              actions={
+                hasFilter ? (
+                  <Button label="清除筛选条件" variant="secondary" onClick={handleClear} />
+                ) : undefined
+              }
+            />
+          ) : (
+            <>
+              <Text
+                type="supporting"
+                color="secondary"
+                style={{ display: 'block', marginBottom: 16 }}
+              >
+                {collectionId ? '按合集顺序' : '共'} {total} 条
+              </Text>
+              <div className="course-video-grid">
+                {courses.map((course) => (
+                  <CourseCard key={course.id} course={course} />
+                ))}
+              </div>
+              {pageCount > 1 ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    gap: 8,
+                    marginTop: 28,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Button
+                    label="上一页"
+                    variant="secondary"
+                    size="sm"
+                    isDisabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  />
+                  <Text type="supporting">
+                    {page} / {pageCount}
+                  </Text>
+                  <Button
+                    label="下一页"
+                    variant="secondary"
+                    size="sm"
+                    isDisabled={page >= pageCount}
+                    onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+                  />
+                </div>
+              ) : null}
+            </>
+          )}
+        </section>
+      </div>
 
       {isFetching ? (
         <span

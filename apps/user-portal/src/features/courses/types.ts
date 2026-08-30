@@ -1,13 +1,6 @@
-export type CourseCategory =
-  | 'all'
-  | 'open'
-  | 'recorded'
-  | 'ielts'
-  | 'alevel'
-  | 'jijing'
-  | 'materials';
+import type { CourseCollectionRef, CourseContentForm, CourseExamType } from '@qhxh/types';
 
-export type CourseFormat = 'open' | 'recorded' | 'practice' | 'material' | 'live';
+export type { CourseCollectionRef, CourseContentForm, CourseExamType };
 
 export interface CourseCatalogItem {
   id: string;
@@ -15,37 +8,43 @@ export interface CourseCatalogItem {
   description: string;
   coverUrl: string;
   teacherName: string;
-  teacherTitle?: string;
-  category: Exclude<CourseCategory, 'all'>;
-  format: CourseFormat;
-  subject: string;
+  examType: CourseExamType;
+  contentForm: CourseContentForm;
+  durationSeconds: number | null;
   durationLabel: string;
-  lessonCount?: number;
-  students: number;
-  rating: number;
-  ratingCount: number;
-  tags: string[];
-  level: '入门' | '进阶' | '冲刺';
   isFree: boolean;
-  isPopular?: boolean;
-  isNew?: boolean;
+  hasVideo: boolean;
+  episode?: number;
+  collections: CourseCollectionRef[];
   href: string;
+  createdAt?: string;
 }
 
-export interface CourseCategoryMeta {
-  id: CourseCategory;
-  label: string;
-  description: string;
-  href?: string;
-}
-
-export interface CoursePathway {
-  id: string;
-  eyebrow: string;
+export interface CourseCollectionSummary {
+  id: number;
   title: string;
-  description: string;
-  cta: string;
-  href: string;
-  coverUrl: string;
-  accent: string;
+  coverUrl?: string | null;
+  description?: string | null;
+  episodeCount: number;
+  sortOrder?: number;
+}
+
+export interface CourseCollectionEpisode {
+  courseId: number;
+  title: string;
+  coverUrl?: string | null;
+  videoDuration?: number | null;
+  examType?: string;
+  contentForm?: string;
+  sortOrder: number;
+  episode: number;
+  hasVideo: boolean;
+  needPaid?: number;
+  isFree?: boolean;
+  progressSeconds?: number;
+  completed?: boolean;
+}
+
+export interface CourseCollectionDetail extends CourseCollectionSummary {
+  items: CourseCollectionEpisode[];
 }

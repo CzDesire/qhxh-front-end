@@ -15,6 +15,7 @@ import {
   GraduationCap,
   Newspaper,
   BookOpen,
+  Layers,
   Sparkles,
   UserRound,
   Calendar,
@@ -35,6 +36,7 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   testimonials: <MessageSquareQuote size={16} />,
   scoreBoard: <Trophy size={16} />,
   courses: <Video size={16} />,
+  collections: <Layers size={16} />,
   materials: <FileText size={16} />,
   ieltsSets: <FileQuestion size={16} />,
   alevelPapers: <GraduationCap size={16} />,
@@ -106,6 +108,11 @@ const MENU_GROUPS: MenuGroup[] = [
       },
       { name: '课程目录', path: '/content/courses', meta: { title: '课程目录', icon: 'courses' } },
       {
+        name: '视频合集',
+        path: '/content/collections',
+        meta: { title: '视频合集', icon: 'collections' },
+      },
+      {
         name: '教辅资料',
         path: '/content/materials',
         meta: { title: '教辅资料', icon: 'materials' },
@@ -145,6 +152,7 @@ const MENU_GROUPS: MenuGroup[] = [
   {
     title: '排课',
     items: [
+      { name: '预约排课', path: '/schedule/book', meta: { title: '预约排课', icon: 'schedule' } },
       { name: '排课管理', path: '/schedule/list', meta: { title: '排课管理', icon: 'schedule' } },
     ],
   },

@@ -18,6 +18,8 @@ const TestimonialListPage = lazy(() => import('../pages/testimonials/Testimonial
 const TestimonialFormPage = lazy(() => import('../pages/testimonials/TestimonialFormPage'));
 const CourseListPage = lazy(() => import('../pages/courses/CourseListPage'));
 const CourseFormPage = lazy(() => import('../pages/courses/CourseFormPage'));
+const CollectionListPage = lazy(() => import('../pages/collections/CollectionListPage'));
+const CollectionFormPage = lazy(() => import('../pages/collections/CollectionFormPage'));
 const MaterialListPage = lazy(() => import('../pages/materials/MaterialListPage'));
 const MaterialFormPage = lazy(() => import('../pages/materials/MaterialFormPage'));
 const ScoreBoardListPage = lazy(() => import('../pages/scoreBoard/ScoreBoardListPage'));
@@ -40,6 +42,7 @@ const AiTopicListPage = lazy(() => import('../pages/aiTopics/AiTopicListPage'));
 const UserListPage = lazy(() => import('../pages/users/UserListPage'));
 const UserDetailPage = lazy(() => import('../pages/users/UserDetailPage'));
 const ScheduleListPage = lazy(() => import('../pages/schedule/ScheduleListPage'));
+const ScheduleBookPage = lazy(() => import('../pages/schedule/ScheduleBookPage'));
 const ScheduleDetailPage = lazy(() => import('../pages/schedule/ScheduleDetailPage'));
 const SubjectsPage = lazy(() => import('../pages/system/SubjectsPage'));
 const KnowledgePointsPage = lazy(() => import('../pages/system/KnowledgePointsPage'));
@@ -97,6 +100,9 @@ export function AppRouter() {
                 { path: '/content/courses', element: lazyPage(CourseListPage) },
                 { path: '/content/courses/new', element: lazyPage(CourseFormPage) },
                 { path: '/content/courses/:id/edit', element: lazyPage(CourseFormPage) },
+                { path: '/content/collections', element: lazyPage(CollectionListPage) },
+                { path: '/content/collections/new', element: lazyPage(CollectionFormPage) },
+                { path: '/content/collections/:id/edit', element: lazyPage(CollectionFormPage) },
                 { path: '/content/materials', element: lazyPage(MaterialListPage) },
                 { path: '/content/materials/new', element: lazyPage(MaterialFormPage) },
                 { path: '/content/materials/:id/edit', element: lazyPage(MaterialFormPage) },
@@ -129,6 +135,7 @@ export function AppRouter() {
                 { path: '/users/:id', element: lazyPage(UserDetailPage) },
                 // 排课
                 { path: '/schedule/list', element: lazyPage(ScheduleListPage) },
+                { path: '/schedule/book', element: lazyPage(ScheduleBookPage) },
                 { path: '/schedule/:id', element: lazyPage(ScheduleDetailPage) },
                 // 系统
                 { path: '/system/subjects', element: lazyPage(SubjectsPage) },

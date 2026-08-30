@@ -121,6 +121,8 @@ export const MOCK_COURSES: CourseDto[] = [
     teacherTitle: '雅思听力主讲',
     isPublic: true,
     createdAt: '2026-01-01T00:00:00Z',
+    examType: 'ielts',
+    contentForm: 'lecture',
     category: 'ielts',
     format: 'recorded',
     subject: '雅思听力',

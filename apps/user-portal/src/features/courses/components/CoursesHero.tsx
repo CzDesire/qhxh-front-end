@@ -13,10 +13,9 @@ export function CoursesHero({ search, onSearchChange, total }: CoursesHeroProps)
       style={{
         position: 'relative',
         overflow: 'hidden',
-        background:
-          'linear-gradient(135deg, #0a0a0a 0%, #171717 45%, #1a2332 100%)',
+        background: 'linear-gradient(135deg, #0a0a0a 0%, #171717 45%, #1c1914 100%)',
         color: '#fff',
-        paddingBlock: 'clamp(48px, 8vw, 88px)',
+        paddingBlock: 'clamp(40px, 7vw, 72px)',
       }}
     >
       <div
@@ -34,12 +33,12 @@ export function CoursesHero({ search, onSearchChange, total }: CoursesHeroProps)
       <div
         style={{
           position: 'absolute',
-          width: 420,
-          height: 420,
-          right: '-80px',
-          top: '-120px',
+          width: 480,
+          height: 480,
+          right: '-120px',
+          top: '-160px',
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(0,107,255,0.28) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(201,162,39,0.22) 0%, transparent 70%)',
           pointerEvents: 'none',
         }}
         aria-hidden="true"
@@ -59,7 +58,7 @@ export function CoursesHero({ search, onSearchChange, total }: CoursesHeroProps)
             type="label"
             size="sm"
             weight="semibold"
-            style={{ color: 'rgba(255,255,255,0.62)', letterSpacing: '0.08em' }}
+            style={{ color: 'rgba(255,255,255,0.62)', letterSpacing: '0.12em' }}
           >
             COURSE CENTER
           </Text>
@@ -67,24 +66,24 @@ export function CoursesHero({ search, onSearchChange, total }: CoursesHeroProps)
             level={1}
             style={{
               color: '#fff',
-              fontSize: 'clamp(32px, 5vw, 52px)',
+              fontSize: 'clamp(32px, 5vw, 48px)',
               letterSpacing: '-0.03em',
               lineHeight: 1.12,
             }}
           >
-            探索适合你的学习路径
+            课程中心
           </Heading>
           <Text
             type="body"
             size="lg"
             style={{ color: 'rgba(255,255,255,0.72)', lineHeight: 1.6, maxWidth: 560 }}
           >
-            公开课、录播课、真题练习与教辅资料一站聚合。从入门到冲刺，找到下一步该学什么。
+            名师录播，按考试科目与课型筛选。合集可连续选集播放。
           </Text>
 
           <div
             style={{
-              marginTop: 'var(--spacing-4)',
+              marginTop: 'var(--spacing-3)',
               display: 'flex',
               alignItems: 'center',
               gap: 12,
@@ -93,9 +92,7 @@ export function CoursesHero({ search, onSearchChange, total }: CoursesHeroProps)
               paddingInline: 16,
               borderRadius: 12,
               backgroundColor: '#fff',
-              border: '1px solid rgba(255,255,255,0.12)',
-              boxShadow:
-                '0 1px 1px rgba(0, 0, 0, 0.02), 0 8px 16px -4px rgba(0, 0, 0, 0.12)',
+              boxShadow: '0 8px 24px -8px rgba(0,0,0,0.35)',
             }}
           >
             <Search size={18} color="var(--geist-gray-700)" aria-hidden="true" />
@@ -103,8 +100,8 @@ export function CoursesHero({ search, onSearchChange, total }: CoursesHeroProps)
               type="search"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="搜索课程名称、教师或学科..."
-              aria-label="搜索课程"
+              placeholder="搜索视频标题、教师或简介…"
+              aria-label="搜索视频"
               style={{
                 flex: 1,
                 border: 'none',
@@ -138,7 +135,7 @@ export function CoursesHero({ search, onSearchChange, total }: CoursesHeroProps)
           </div>
 
           <Text type="supporting" size="sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
-            当前可浏览 {total} 门课程与学习资源
+            {total > 0 ? `共 ${total} 条视频` : '浏览已上架的录播课'}
           </Text>
         </Stack>
       </div>

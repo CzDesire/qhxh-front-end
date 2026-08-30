@@ -1,8 +1,10 @@
 import { apiClient } from '../../../lib/api';
 import type {
+  ScheduleDto,
   StudentAdminDto,
   StudentCreatePayload,
   TeacherAdminDto,
+  TeacherAvailPreviewDto,
   TeacherCreatePayload,
   TeacherStudentBindingDto,
 } from '@qhxh/types';
@@ -44,6 +46,25 @@ export async function fetchTeachers(params?: {
 
 export async function fetchTeacher(userId: number) {
   return (await apiClient.get(adminPath('teachers', userId))) as TeacherAdminDto;
+}
+
+export async function fetchTeacherAvailability(
+  teacherId: number,
+  params?: { from?: string; to?: string },
+) {
+  return (await apiClient.get(adminPath('teachers', teacherId, 'availability'), {
+    params,
+  })) as TeacherAvailPreviewDto;
+}
+
+export async function createSchedule(
+  payload: Partial<ScheduleDto> & {
+    force?: boolean;
+    forceReason?: string;
+    hoursCost?: number;
+  },
+) {
+  return (await apiClient.post(adminPath('schedules'), payload)) as ScheduleDto;
 }
 
 export async function createTeacher(payload: TeacherCreatePayload) {
