@@ -19,7 +19,7 @@ export default function AlevelPage() {
   const navigate = useNavigate();
   const { isAuthenticated, canPractice, isPaid } = useMembership();
   const { setPreferredSubject } = useAlevelStore();
-  const { data: subjects = [], isLoading } = useAlevelSubjects();
+  const { data: subjects = [], isLoading, isError } = useAlevelSubjects();
   const { data: recent = [] } = useAlevelRecentActivity();
   const [unlockOpen, setUnlockOpen] = useState(false);
 
@@ -55,8 +55,13 @@ export default function AlevelPage() {
         <div className="alevel-section-title">科目入口</div>
         {isLoading ? (
           <Thinking variant="inline" label="加载科目…" />
+        ) : isError ? (
+          <EmptyState title="科目加载失败" description="无法读取已上架试卷，请稍后重试" />
         ) : subjects.length === 0 ? (
-          <EmptyState title="暂无科目数据" description="请稍后重试" />
+          <EmptyState
+            title="暂无已上架科目"
+            description="科目入口来自管理端实际上传的试卷。当前题库尚未发布任何科目。"
+          />
         ) : (
           <div className="alevel-subject-grid">
             {subjects.map((s) => (

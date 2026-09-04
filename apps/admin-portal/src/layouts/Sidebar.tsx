@@ -8,7 +8,6 @@ import {
   Image,
   Users,
   MessageSquareQuote,
-  Trophy,
   Video,
   FileText,
   FileQuestion,
@@ -34,7 +33,6 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   carousel: <Image size={16} />,
   teachers: <Users size={16} />,
   testimonials: <MessageSquareQuote size={16} />,
-  scoreBoard: <Trophy size={16} />,
   courses: <Video size={16} />,
   collections: <Layers size={16} />,
   materials: <FileText size={16} />,
@@ -100,11 +98,6 @@ const MENU_GROUPS: MenuGroup[] = [
         name: '学员评价',
         path: '/content/testimonials',
         meta: { title: '学员评价', icon: 'testimonials' },
-      },
-      {
-        name: '提分案例',
-        path: '/content/score-board',
-        meta: { title: '提分案例', icon: 'scoreBoard' },
       },
       { name: '课程目录', path: '/content/courses', meta: { title: '课程目录', icon: 'courses' } },
       {

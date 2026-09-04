@@ -1,5 +1,5 @@
 import type { AlevelSubjectMeta } from '@qhxh/types';
-import { SUBJECT_ACCENT } from '../utils/labels';
+import { subjectAccent } from '../utils/labels';
 
 interface SubjectCardProps {
   subject: AlevelSubjectMeta;
@@ -14,7 +14,7 @@ export function SubjectCard({ subject, onClick }: SubjectCardProps) {
       onClick={() => onClick(subject)}
       aria-label={`进入 ${subject.name} 真题`}
     >
-      <div className="cover" style={{ background: SUBJECT_ACCENT[subject.id] }}>
+      <div className="cover" style={{ background: subjectAccent(subject.id) }}>
         {subject.name.slice(0, 1)}
       </div>
       <div className="name">{subject.name}</div>

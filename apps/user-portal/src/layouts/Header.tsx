@@ -1,10 +1,13 @@
 import { Link, useLocation } from 'react-router-dom';
 import { LionIcon } from '../features/home/components/LionIcon';
 import { UserNavActions } from '../features/profile/components/UserNavActions';
-import { BRAND_NAME, NAV_LINKS, isNavLinkActive } from './navConfig';
+import { useCurrentUser } from '../features/profile/hooks/useCurrentUser';
+import { BRAND_NAME, isNavLinkActive, navLinksForSession } from './navConfig';
 
 export function Header() {
   const { pathname } = useLocation();
+  const { isAuthenticated, hydrated } = useCurrentUser();
+  const links = navLinksForSession(hydrated && isAuthenticated);
 
   return (
     <header
@@ -52,7 +55,7 @@ export function Header() {
             gap: 'clamp(var(--spacing-4), 2vw, var(--spacing-8))',
           }}
         >
-          {NAV_LINKS.map((link) => {
+          {links.map((link) => {
             const isActive = isNavLinkActive(link, pathname);
 
             return (

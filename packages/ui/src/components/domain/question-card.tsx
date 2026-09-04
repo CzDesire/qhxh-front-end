@@ -33,11 +33,13 @@ export function QuestionCard({ question, answer, onChange, style }: QuestionCard
           />
         ))}
 
-        {(question.type === 'single_choice' || question.type === 'multiple_choice') &&
+        {(question.type === 'single_choice' ||
+          question.type === 'multiple_choice' ||
+          question.type === 'matching') &&
           question.content.options && (
             <Stack gap={2}>
               {question.content.options.map((opt) => {
-                const isSingle = question.type === 'single_choice';
+                const isSingle = question.type !== 'multiple_choice';
                 const selected = isSingle
                   ? answer === opt.key
                   : Array.isArray(answer) && answer.includes(opt.key);

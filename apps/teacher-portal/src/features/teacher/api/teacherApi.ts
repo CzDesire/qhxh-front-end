@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost, apiPut } from '@qhxh/api';
+import { apiClient, apiDelete, apiGet, apiPost, apiPut } from '@qhxh/api';
 import type {
   ClassNoteDto,
   CourseLiteDto,
@@ -10,11 +10,20 @@ import type {
   PptFileDto,
   RowsResult,
   ScheduleDto,
+  SprintAnswerPayload,
+  SprintDownloadDto,
+  SprintTaskDto,
+  SprintUploadResultDto,
   StudentProgressDto,
+  TeacherAvailExceptionDto,
+  TeacherAvailPreviewDto,
+  TeacherAvailRuleDto,
   TeacherDashboardDto,
   TeacherStudentDto,
 } from '@qhxh/types';
 import {
+  MOCK_AVAIL_EXCEPTIONS,
+  MOCK_AVAIL_RULES,
   MOCK_COURSES,
   MOCK_HOMEWORK,
   MOCK_NOTES,
@@ -23,32 +32,34 @@ import {
   MOCK_SCHEDULES,
   MOCK_STUDENTS,
   MOCK_SUBMISSIONS,
+  addMockAvailException,
+  buildMockAvailPreview,
   buildMockDashboard,
   createMockHomework,
+  deleteMockAvailException,
   deleteMockHomework,
   deleteMockNote,
   gradeMockSubmission,
+  replaceMockAvailRules,
   saveMockNote,
   updateMockHomework,
 } from '../mocks/teacherMockData';
+import {
+  answerMockSprintTask,
+  claimMockSprintTask,
+  getMockSprintTask,
+  listMockSprintTasks,
+} from '../mocks/sprintMockData';
 import { deriveHomeworkStatus } from '../utils/format';
 
-/** 开发默认走 mock；联调时设置 VITE_TEACHER_MOCK=false */
-function useMock() {
-  return import.meta.env.VITE_TEACHER_MOCK !== 'false';
+/** 仅显式 VITE_TEACHER_MOCK=true 才走假数据；默认打真实后端 */
+function isTeacherMock() {
+  return import.meta.env.VITE_TEACHER_MOCK === 'true';
 }
 
 async function withFallback<T>(apiFn: () => Promise<T>, mockFn: () => T | Promise<T>): Promise<T> {
-  if (useMock()) return mockFn();
-  try {
-    return await apiFn();
-  } catch (err) {
-    if (import.meta.env.DEV) {
-      console.warn('[teacherApi] fallback to mock', err);
-      return mockFn();
-    }
-    throw err;
-  }
+  if (isTeacherMock()) return mockFn();
+  return apiFn();
 }
 
 function asRows<T>(rows: T[]): RowsResult<T> {
@@ -66,12 +77,20 @@ export function fetchDashboard() {
 
 // ── Schedule ───────────────────────────────────────────────
 
+function asScheduleRows(r: RowsResult<ScheduleDto> | ScheduleDto[] | null | undefined) {
+  if (Array.isArray(r)) return asRows(r);
+  if (r?.rows) return r;
+  return asRows([]);
+}
+
 export function fetchSchedules(params?: { from?: string; to?: string; status?: string }) {
   return withFallback(
     () =>
-      apiGet<RowsResult<ScheduleDto>>('/api/v1/teacher/schedule', { params }).then(
-        (r) => r ?? asRows([]),
-      ),
+      apiGet<RowsResult<ScheduleDto> | ScheduleDto[]>('/api/v1/teacher/schedules', { params })
+        .catch(() =>
+          apiGet<RowsResult<ScheduleDto> | ScheduleDto[]>('/api/v1/teacher/schedule', { params }),
+        )
+        .then((r) => asScheduleRows(r)),
     () => {
       let rows = [...MOCK_SCHEDULES];
       if (params?.from) {
@@ -90,9 +109,140 @@ export function fetchSchedules(params?: { from?: string; to?: string; status?: s
   );
 }
 
+function emptyAvail(teacherId = 0): TeacherAvailPreviewDto {
+  return {
+    teacherId,
+    timezone: 'Asia/Shanghai',
+    rules: [],
+    exceptions: [],
+    freeWindows: [],
+    booked: [],
+  };
+}
+
+function unwrapAvail(payload: unknown): TeacherAvailPreviewDto {
+  const empty = emptyAvail();
+  if (!payload || typeof payload !== 'object') return empty;
+  const raw = payload as TeacherAvailPreviewDto & { data?: TeacherAvailPreviewDto };
+  const src = raw.rules || raw.exceptions || raw.freeWindows ? raw : raw.data;
+  if (!src) return empty;
+  return {
+    teacherId: Number(src.teacherId || 0),
+    timezone: src.timezone || 'Asia/Shanghai',
+    rules: (src.rules || []).map((r) => ({
+      ...r,
+      weekday: Number(r.weekday),
+      startTod: String(r.startTod || '').slice(0, 5),
+      endTod: String(r.endTod || '').slice(0, 5),
+    })),
+    exceptions: src.exceptions || [],
+    freeWindows: src.freeWindows || [],
+    booked: src.booked || [],
+    published: src.published ?? (src.rules || []).length > 0,
+  };
+}
+
+export function fetchAvailability(params?: { from?: string; to?: string }) {
+  return withFallback(
+    () =>
+      apiGet<TeacherAvailPreviewDto>('/api/v1/teacher/availability', { params }).then((r) =>
+        unwrapAvail(r),
+      ),
+    () => ({
+      teacherId: 9,
+      timezone: 'Asia/Shanghai',
+      rules: MOCK_AVAIL_RULES,
+      exceptions: MOCK_AVAIL_EXCEPTIONS.filter((e) => {
+        if (params?.from && e.date < params.from) return false;
+        if (params?.to && e.date > params.to) return false;
+        return true;
+      }),
+      freeWindows: [],
+      booked: MOCK_SCHEDULES,
+    }),
+  );
+}
+
+export function fetchAvailabilityPreview(params?: { from?: string; to?: string }) {
+  return withFallback(
+    () =>
+      apiGet<TeacherAvailPreviewDto>('/api/v1/teacher/availability/preview', { params }).then((r) =>
+        unwrapAvail(r),
+      ),
+    () => buildMockAvailPreview(params?.from, params?.to),
+  );
+}
+
+export function saveAvailabilityRules(rules: TeacherAvailRuleDto[]) {
+  return withFallback(
+    () => apiPut<TeacherAvailRuleDto[]>('/api/v1/teacher/availability/rules', rules),
+    () => replaceMockAvailRules(rules),
+  );
+}
+
+export function addAvailabilityRule(
+  rule: Pick<TeacherAvailRuleDto, 'weekday' | 'startTod' | 'endTod'>,
+) {
+  return withFallback(
+    () => apiPost<TeacherAvailRuleDto>('/api/v1/teacher/availability/rules', rule),
+    () => {
+      const rows = replaceMockAvailRules([
+        ...MOCK_AVAIL_RULES,
+        { weekday: rule.weekday, startTod: rule.startTod, endTod: rule.endTod },
+      ]);
+      return rows[rows.length - 1];
+    },
+  );
+}
+
+export function deleteAvailabilityRule(id: number) {
+  return withFallback(
+    () => apiDelete<void>(`/api/v1/teacher/availability/rules/${id}`),
+    () => {
+      replaceMockAvailRules(MOCK_AVAIL_RULES.filter((r) => r.id !== id));
+    },
+  );
+}
+
+export function saveAvailabilityDay(date: string, windows: { startTod: string; endTod: string }[]) {
+  return withFallback(
+    () =>
+      apiPut<TeacherAvailExceptionDto[]>(`/api/v1/teacher/availability/days/${date}`, {
+        windows,
+      }),
+    async () => [],
+  );
+}
+
+export function clearAvailabilityDay(date: string) {
+  return withFallback(
+    () => apiDelete<void>(`/api/v1/teacher/availability/days/${date}`),
+    async () => undefined,
+  );
+}
+
+export function createAvailabilityException(payload: Omit<TeacherAvailExceptionDto, 'id'>) {
+  return withFallback(
+    () => apiPost<TeacherAvailExceptionDto>('/api/v1/teacher/availability/exceptions', payload),
+    () => addMockAvailException(payload),
+  );
+}
+
+export function deleteAvailabilityException(id: number) {
+  return withFallback(
+    () => apiDelete<void>(`/api/v1/teacher/availability/exceptions/${id}`),
+    () => {
+      deleteMockAvailException(id);
+    },
+  );
+}
+
 export function fetchScheduleById(id: number) {
   return withFallback(
-    () => apiGet<ScheduleDto>(`/api/v1/teacher/schedule/${id}`),
+    () =>
+      apiGet<ScheduleDto>(`/api/v1/teacher/schedules/${id}`).catch(() =>
+        apiGet<ScheduleDto>(`/api/v1/teacher/schedule/${id}`),
+      ),
     () => {
       const item = MOCK_SCHEDULES.find((s) => s.id === id);
       if (!item) throw new Error('课次不存在');
@@ -106,12 +256,12 @@ export function fetchScheduleById(id: number) {
 export function fetchStudents() {
   return withFallback(
     () =>
-      apiGet<RowsResult<TeacherStudentDto> | TeacherStudentDto[]>(
-        '/api/v1/teacher/students',
-      ).then((r) => {
-        if (Array.isArray(r)) return r;
-        return r?.rows ?? [];
-      }),
+      apiGet<RowsResult<TeacherStudentDto> | TeacherStudentDto[]>('/api/v1/teacher/students').then(
+        (r) => {
+          if (Array.isArray(r)) return r;
+          return r?.rows ?? [];
+        },
+      ),
     () => MOCK_STUDENTS,
   );
 }
@@ -154,9 +304,7 @@ export function fetchHomeworkList(params?: {
       if (params?.search) {
         const q = params.search.toLowerCase();
         rows = rows.filter(
-          (h) =>
-            h.title.toLowerCase().includes(q) ||
-            (h.subject || '').toLowerCase().includes(q),
+          (h) => h.title.toLowerCase().includes(q) || (h.subject || '').toLowerCase().includes(q),
         );
       }
       return asRows(rows);
@@ -247,9 +395,7 @@ export function fetchPendingGrading(params?: {
         params,
       }).then((r) => r ?? asRows([])),
     () => {
-      let rows = MOCK_SUBMISSIONS.filter(
-        (s) => s.status === 'submitted' || s.status === 'late',
-      );
+      let rows = MOCK_SUBMISSIONS.filter((s) => s.status === 'submitted' || s.status === 'late');
       if (params?.search) {
         const q = params.search.toLowerCase();
         rows = rows.filter(
@@ -311,7 +457,8 @@ export function fetchGradingDetail(id: number) {
 
 export function submitGrade(id: number, payload: GradePayload) {
   return withFallback(
-    () => apiPost<HomeworkSubmissionDto>(`/api/v1/teacher/grading/submissions/${id}/grade`, payload),
+    () =>
+      apiPost<HomeworkSubmissionDto>(`/api/v1/teacher/grading/submissions/${id}/grade`, payload),
     () => {
       const item = gradeMockSubmission(id, payload);
       if (!item) throw new Error('提交不存在');
@@ -325,12 +472,10 @@ export function submitGrade(id: number, payload: GradePayload) {
 export function fetchCourses() {
   return withFallback(
     () =>
-      apiGet<RowsResult<CourseLiteDto> | CourseLiteDto[]>('/api/v1/teacher/courses').then(
-        (r) => {
-          if (Array.isArray(r)) return r;
-          return r?.rows ?? [];
-        },
-      ),
+      apiGet<RowsResult<CourseLiteDto> | CourseLiteDto[]>('/api/v1/teacher/courses').then((r) => {
+        if (Array.isArray(r)) return r;
+        return r?.rows ?? [];
+      }),
     () => MOCK_COURSES,
   );
 }
@@ -338,12 +483,12 @@ export function fetchCourses() {
 export function fetchCoursePpt(courseId: number) {
   return withFallback(
     () =>
-      apiGet<RowsResult<PptFileDto> | PptFileDto[]>(
-        `/api/v1/teacher/courses/${courseId}/ppt`,
-      ).then((r) => {
-        if (Array.isArray(r)) return r;
-        return r?.rows ?? [];
-      }),
+      apiGet<RowsResult<PptFileDto> | PptFileDto[]>(`/api/v1/teacher/courses/${courseId}/ppt`).then(
+        (r) => {
+          if (Array.isArray(r)) return r;
+          return r?.rows ?? [];
+        },
+      ),
     () => MOCK_PPTS[courseId] || [],
   );
 }
@@ -401,5 +546,87 @@ export function removeNote(id: number) {
     () => {
       deleteMockNote(id);
     },
+  );
+}
+
+function sprintPath(suffix = '') {
+  return `/api/v1/teacher/sprint-tasks${suffix}`;
+}
+
+function sprintGet<T>(suffix: string, config?: { params?: Record<string, unknown> }) {
+  return apiGet<T>(sprintPath(suffix), config).catch(() =>
+    apiGet<T>(`/api/v1/teacher/sprint-task${suffix}`, config),
+  );
+}
+
+function sprintPost<T>(suffix: string, body?: unknown) {
+  return apiPost<T>(sprintPath(suffix), body).catch(() =>
+    apiPost<T>(`/api/v1/teacher/sprint-task${suffix}`, body),
+  );
+}
+
+export function fetchSprintTasks(params?: {
+  status?: string;
+  pageNum?: number;
+  pageSize?: number;
+}) {
+  return withFallback(
+    () => sprintGet<RowsResult<SprintTaskDto>>('', { params }).then((r) => r ?? asRows([])),
+    () => listMockSprintTasks(params?.status),
+  );
+}
+
+export function fetchSprintTask(id: number) {
+  return withFallback(
+    () => sprintGet<SprintTaskDto>(`/${id}`),
+    () => getMockSprintTask(id),
+  );
+}
+
+export function claimSprintTask(id: number) {
+  return withFallback(
+    () => sprintPost<SprintTaskDto>(`/${id}/claim`),
+    () => claimMockSprintTask(id),
+  );
+}
+
+export async function uploadSprintFile(file: File): Promise<SprintUploadResultDto> {
+  if (isTeacherMock()) {
+    return {
+      ossId: String(Date.now()),
+      url: `mock://${file.name}`,
+      fileName: file.name,
+      contentType: file.type || 'application/octet-stream',
+      fileSize: file.size,
+    };
+  }
+  const form = new FormData();
+  form.append('file', file);
+  try {
+    return (await apiClient.post(sprintPath('/files'), form, {
+      timeout: 120_000,
+    })) as SprintUploadResultDto;
+  } catch {
+    return (await apiClient.post(`/api/v1/teacher/sprint-task/files`, form, {
+      timeout: 120_000,
+    })) as SprintUploadResultDto;
+  }
+}
+
+export function answerSprintTask(id: number, payload: SprintAnswerPayload) {
+  return withFallback(
+    () => sprintPost<SprintTaskDto>(`/${id}/answer`, payload),
+    () => answerMockSprintTask(id, payload),
+  );
+}
+
+export function downloadSprintFile(taskId: number, fileId: number) {
+  return withFallback(
+    () => sprintGet<SprintDownloadDto>(`/${taskId}/files/${fileId}/download`),
+    () => ({
+      downloadUrl: '#',
+      expiresIn: 300,
+      fileName: 'file',
+    }),
   );
 }

@@ -20,6 +20,7 @@ import {
   resetTeacherPassword,
   updateTeacher,
 } from '../../features/people/api/peopleApi';
+import { toStableOssUrl } from '../../features/content/api/ossUpload';
 
 export default function TeacherFormPage() {
   const navigate = useNavigate();
@@ -59,7 +60,7 @@ export default function TeacherFormPage() {
         password: '',
         displayName: t.displayName || '',
         title: t.title || '',
-        avatarUrl: t.avatarUrl || t.avatar || '',
+        avatarUrl: toStableOssUrl(t.avatarUrl || t.avatar || ''),
         intro: t.intro || '',
         subjectsText: t.subjects?.join(', ') || '',
         employeeNo: t.employeeNo || '',
@@ -191,8 +192,8 @@ export default function TeacherFormPage() {
             label="头像"
             value={form.avatarUrl}
             onChange={(url) => setForm((p) => ({ ...p, avatarUrl: url }))}
-            variant="avatar"
-            hint="可选，建议方形清晰头像"
+            variant="portrait"
+            hint="建议竖图或方形清晰人像。勾选「在首页名师区展示」后会出现在用户端首页。"
           />
           <TextInput
             label="授课科目（逗号分隔）"

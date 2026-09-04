@@ -6,6 +6,9 @@ import type {
   PptFileDto,
   ScheduleDto,
   StudentProgressDto,
+  TeacherAvailExceptionDto,
+  TeacherAvailPreviewDto,
+  TeacherAvailRuleDto,
   TeacherDashboardDto,
   TeacherStudentDto,
 } from '@qhxh/types';
@@ -80,8 +83,50 @@ export const MOCK_SCHEDULES: ScheduleDto[] = [
   },
 ];
 
+export let MOCK_AVAIL_RULES: TeacherAvailRuleDto[] = [];
+
+export let MOCK_AVAIL_EXCEPTIONS: TeacherAvailExceptionDto[] = [];
+let exceptionSeq = 1;
+
+export function replaceMockAvailRules(rules: TeacherAvailRuleDto[]): TeacherAvailRuleDto[] {
+  MOCK_AVAIL_RULES = rules.map((r, i) => ({
+    ...r,
+    id: i + 1,
+    timezone: 'Asia/Shanghai',
+    status: 'active',
+  }));
+  return MOCK_AVAIL_RULES;
+}
+
+export function addMockAvailException(
+  payload: Omit<TeacherAvailExceptionDto, 'id'>,
+): TeacherAvailExceptionDto {
+  const row: TeacherAvailExceptionDto = { ...payload, id: exceptionSeq++ };
+  MOCK_AVAIL_EXCEPTIONS = [...MOCK_AVAIL_EXCEPTIONS, row];
+  return row;
+}
+
+export function deleteMockAvailException(id: number) {
+  MOCK_AVAIL_EXCEPTIONS = MOCK_AVAIL_EXCEPTIONS.filter((e) => e.id !== id);
+}
+
+export function buildMockAvailPreview(from?: string, to?: string): TeacherAvailPreviewDto {
+  return {
+    teacherId: 9,
+    timezone: 'Asia/Shanghai',
+    rules: MOCK_AVAIL_RULES,
+    exceptions: MOCK_AVAIL_EXCEPTIONS.filter((e) => {
+      if (from && e.date < from) return false;
+      if (to && e.date > to) return false;
+      return true;
+    }),
+    freeWindows: [],
+    booked: MOCK_SCHEDULES,
+  };
+}
+
 let homeworkSeq = 3;
-let submissionSeq = 4;
+const submissionSeq = 4;
 let noteSeq = 3;
 
 export let MOCK_HOMEWORK: HomeworkDto[] = [
@@ -354,11 +399,7 @@ export function gradeMockSubmission(
     comment: payload.comment,
     status: payload.status === 'graded' ? 'graded' : prev.status,
   };
-  MOCK_SUBMISSIONS = [
-    ...MOCK_SUBMISSIONS.slice(0, idx),
-    next,
-    ...MOCK_SUBMISSIONS.slice(idx + 1),
-  ];
+  MOCK_SUBMISSIONS = [...MOCK_SUBMISSIONS.slice(0, idx), next, ...MOCK_SUBMISSIONS.slice(idx + 1)];
 
   if (payload.status === 'graded') {
     const hw = MOCK_HOMEWORK.find((h) => h.id === prev.homeworkId);

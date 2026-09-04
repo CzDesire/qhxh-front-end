@@ -1,18 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../../lib/api';
-import {
-  FALLBACK_CAROUSEL,
-  FALLBACK_TEACHERS,
-  FALLBACK_SCOREBOARD,
-  FALLBACK_TESTIMONIALS,
-} from '../data/fallback';
-import type {
-  CarouselDto,
-  CourseDto,
-  ScoreBoardCaseDto,
-  TeacherDto,
-  TestimonialDto,
-} from '@qhxh/types';
+import { FALLBACK_CAROUSEL, FALLBACK_TEACHERS, FALLBACK_TESTIMONIALS } from '../data/fallback';
+import type { CarouselDto, CourseDto, TeacherDto, TestimonialDto } from '@qhxh/types';
 
 type LooseRecord = Record<string, unknown>;
 
@@ -21,8 +10,6 @@ type HomeAggregate = {
   carousel?: unknown;
   teachers?: unknown;
   testimonials?: unknown;
-  scoreCases?: unknown;
-  scoreBoard?: unknown;
   courses?: unknown;
 };
 
@@ -119,27 +106,6 @@ function normalizeTestimonial(raw: TestimonialDto, index: number): TestimonialDt
   };
 }
 
-function normalizeScoreCase(raw: ScoreBoardCaseDto): ScoreBoardCaseDto | null {
-  const r = raw as ScoreBoardCaseDto & LooseRecord;
-  if (!isEnabledStatus(r)) return null;
-  const studentName = pickStr(raw.studentName, r.student_name);
-  if (!studentName) return null;
-  const before = raw.beforeScore ?? r.beforeScoreText;
-  const after = raw.afterScore ?? r.afterScoreText;
-  return {
-    id: Number(raw.id) || 0,
-    studentName,
-    beforeScore: typeof before === 'number' ? before : Number(before) || 0,
-    afterScore: typeof after === 'number' ? after : Number(after) || 0,
-    examType:
-      (pickStr(raw.examType, r.exam_type, 'ielts') as ScoreBoardCaseDto['examType']) || 'ielts',
-    subject: pickStr(raw.subject) || undefined,
-    testDate: pickStr(raw.testDate, r.test_date) || undefined,
-    comment: pickStr(raw.comment, r.summary) || undefined,
-    description: pickStr(raw.description, r.detail) || undefined,
-  };
-}
-
 function normalizeCourse(raw: CourseDto): CourseDto | null {
   const r = raw as CourseDto & LooseRecord;
   if (r.status !== undefined && r.status !== null && !isEnabledStatus(r)) {
@@ -170,7 +136,6 @@ async function fetchHomeAggregate(): Promise<{
   carousel: CarouselDto[];
   teachers: TeacherDto[];
   testimonials: TestimonialDto[];
-  scoreBoard: ScoreBoardCaseDto[];
   courses: CourseDto[];
   fromApi: boolean;
 }> {
@@ -188,10 +153,6 @@ async function fetchHomeAggregate(): Promise<{
       .map((t, i) => normalizeTestimonial(t, i))
       .filter((x): x is TestimonialDto => Boolean(x));
 
-    const scoreBoard = asArray<ScoreBoardCaseDto>(payload.scoreCases ?? payload.scoreBoard)
-      .map(normalizeScoreCase)
-      .filter((x): x is ScoreBoardCaseDto => Boolean(x));
-
     const courses = asArray<CourseDto>(payload.courses)
       .map(normalizeCourse)
       .filter((x): x is CourseDto => Boolean(x));
@@ -200,7 +161,6 @@ async function fetchHomeAggregate(): Promise<{
       carousel: carousel.length > 0 ? carousel : FALLBACK_CAROUSEL,
       teachers: teachers.length > 0 ? teachers : FALLBACK_TEACHERS,
       testimonials: testimonials.length > 0 ? testimonials : FALLBACK_TESTIMONIALS,
-      scoreBoard: scoreBoard.length > 0 ? scoreBoard : FALLBACK_SCOREBOARD,
       courses,
       fromApi: true,
     };
@@ -209,7 +169,6 @@ async function fetchHomeAggregate(): Promise<{
       carousel: FALLBACK_CAROUSEL,
       teachers: FALLBACK_TEACHERS,
       testimonials: FALLBACK_TESTIMONIALS,
-      scoreBoard: FALLBACK_SCOREBOARD,
       courses: [],
       fromApi: false,
     };
@@ -234,10 +193,6 @@ export function useHomeData() {
     teachers: {
       ...home,
       data: data?.teachers ?? FALLBACK_TEACHERS,
-    },
-    scoreBoard: {
-      ...home,
-      data: data?.scoreBoard ?? FALLBACK_SCOREBOARD,
     },
     courses: {
       ...home,

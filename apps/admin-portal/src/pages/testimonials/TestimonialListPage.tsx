@@ -22,7 +22,7 @@ export default function TestimonialListPage() {
     <Stack gap={4} padding={0}>
       <PageHeader
         title="学员评价管理"
-        description="首页口碑评价卡片（与提分案例拆分）"
+        description="首页口碑评价卡片"
         onCreate={() => navigate('/content/testimonials/new')}
       />
 

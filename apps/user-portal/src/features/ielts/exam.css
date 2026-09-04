@@ -1,0 +1,449 @@
+/* 机考界面 — IELTS 四科答题页（顶栏 / 可拖拽分栏 / 底部 Part 导航）
+   由 PracticeTopBar / ExamSplitPane / ExamFooterNav 引入，
+   沿用 --color-* / --spacing-* / --geist-* 变量与 768px 断点惯例。 */
+
+.exam-page {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* —— 顶栏 —— */
+.exam-topbar {
+  position: sticky;
+  top: 64px;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--spacing-3, 12px);
+  background: var(--color-background-surface, #fff);
+  border-bottom: 1px solid var(--color-border, #eaeaea);
+  padding: 10px var(--spacing-4, 16px);
+}
+
+.exam-topbar__left {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2, 8px);
+  min-width: 0;
+}
+
+.exam-topbar__center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--geist-amber-700, #ffae00);
+}
+
+.exam-topbar__timer {
+  font-size: 20px !important;
+  font-weight: 600;
+}
+
+.exam-topbar__right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-2, 8px);
+}
+
+.exam-topbar__saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--geist-green-700, #28a948);
+}
+
+.exam-topbar__saved--pending {
+  color: var(--color-text-secondary, #4d4d4d);
+}
+
+/* —— 可拖拽分栏 —— */
+.exam-split {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.exam-split__mobile-tabs {
+  display: none;
+  gap: 8px;
+  padding: var(--spacing-2, 8px) var(--spacing-4, 16px);
+  border-bottom: 1px solid var(--color-border, #eaeaea);
+  background: var(--color-background-surface, #fff);
+}
+
+.exam-split__mobile-tab {
+  appearance: none;
+  height: 32px;
+  padding-inline: 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border, #eaeaea);
+  background: transparent;
+  color: var(--color-text-primary, #171717);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.exam-split__mobile-tab.active {
+  background: var(--color-text-primary, #171717);
+  border-color: var(--color-text-primary, #171717);
+  color: #fff;
+}
+
+.exam-split__panes {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.exam-split__panes.is-dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.exam-split__pane {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 64px - 57px - 73px);
+  min-height: 360px;
+  overflow-y: auto;
+  padding: var(--spacing-4, 16px);
+}
+
+.exam-split__handle {
+  flex: 0 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  border-inline: 1px solid var(--color-border, #eaeaea);
+  color: var(--color-text-secondary, #4d4d4d);
+}
+
+.exam-split__handle:hover {
+  color: var(--color-text-primary, #171717);
+}
+
+.exam-split__handle-grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 44px;
+  margin-left: -2px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border, #eaeaea);
+  background: var(--color-background-surface, #fff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  pointer-events: none;
+}
+
+/* —— 底部 Part 导航 —— */
+.exam-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: stretch;
+  gap: var(--spacing-3, 12px);
+  background: var(--color-background-surface, #fff);
+  border-top: 1px solid var(--color-border, #eaeaea);
+  padding: 10px var(--spacing-4, 16px);
+}
+
+.exam-footer__items {
+  flex: 1;
+  display: flex;
+  gap: var(--spacing-3, 12px);
+  min-width: 0;
+}
+
+.exam-footer__item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 53px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border, #eaeaea);
+  border-radius: 12px;
+  background: var(--color-background-surface, #fff);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.exam-footer__item:hover {
+  border-color: var(--color-text-secondary, #4d4d4d);
+}
+
+.exam-footer__item.is-active {
+  border-color: var(--color-text-primary, #171717);
+  box-shadow: 0 0 0 1px var(--color-text-primary, #171717);
+}
+
+.exam-footer__item-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary, #171717);
+  white-space: nowrap;
+}
+
+.exam-footer__done {
+  display: inline-flex;
+  color: var(--geist-green-700, #28a948);
+}
+
+.exam-footer__summary {
+  font-size: 12px;
+  color: var(--color-text-secondary, #4d4d4d);
+  white-space: nowrap;
+}
+
+.exam-footer__dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.exam-footer__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border, #eaeaea);
+  background: transparent;
+  color: var(--color-text-primary, #171717);
+  font: inherit;
+  font-size: 11px;
+  cursor: default;
+}
+
+button.exam-footer__dot {
+  cursor: pointer;
+}
+
+.exam-footer__dot.is-answered {
+  background: var(--color-text-primary, #171717);
+  border-color: var(--color-text-primary, #171717);
+  color: #fff;
+}
+
+.exam-footer__dot.is-current {
+  box-shadow: 0 0 0 2px var(--geist-blue-700, #006bff);
+}
+
+.exam-footer__arrows {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.exam-footer__arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border, #eaeaea);
+  background: transparent;
+  color: var(--color-text-primary, #171717);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.exam-footer__arrow:not(:disabled):hover {
+  border-color: var(--color-text-primary, #171717);
+}
+
+.exam-footer__arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* —— 写作页 —— */
+.exam-writing-task__title {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-text-primary, #171717);
+}
+
+.exam-writing-task__meta {
+  margin: 0 0 16px;
+  color: var(--color-text-primary, #171717);
+}
+
+.exam-writing-task__desc {
+  margin: 0 0 16px;
+  line-height: 1.75;
+  color: var(--color-text-primary, #171717);
+}
+
+.exam-writing-task__min {
+  margin: 0 0 16px;
+  color: var(--color-text-primary, #171717);
+}
+
+.exam-highlight {
+  background: var(--geist-amber-200, #fff1a8);
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.exam-writing-task__chart {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--color-border, #eaeaea);
+  border-radius: 8px;
+  background: transparent;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+
+.exam-writing-task__chart img {
+  display: block;
+  width: 100%;
+}
+
+.exam-writing-editor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.exam-writing-editor > :first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.exam-writing-editor__area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.exam-writing-editor__area textarea {
+  flex: 1;
+  height: 100%;
+  min-height: 280px;
+  resize: none;
+}
+
+.exam-writing-editor__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+/* —— 阅读 / 听力 右栏 —— */
+.exam-panel-progress {
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--color-text-secondary, #4d4d4d);
+}
+
+.exam-reading-passage__title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-text-primary, #171717);
+}
+
+.exam-reading-passage__body {
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--color-text-primary, #171717);
+}
+
+/* —— 移动端：塌成单栏 + 材料/题目切换 —— */
+@media (max-width: 768px) {
+  .exam-split__mobile-tabs {
+    display: flex;
+  }
+
+  .exam-split__panes {
+    display: block;
+  }
+
+  .exam-split__pane {
+    display: none;
+    width: 100% !important;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .exam-split__pane.is-mobile-active {
+    display: block;
+  }
+
+  .exam-split__handle {
+    display: none;
+  }
+
+  .exam-topbar__timer {
+    font-size: 16px !important;
+  }
+
+  .exam-topbar__left h1,
+  .exam-topbar__left h2,
+  .exam-topbar__left h3,
+  .exam-topbar__left h4 {
+    display: none;
+  }
+
+  .exam-footer {
+    gap: 8px;
+  }
+
+  .exam-footer__items {
+    gap: 8px;
+  }
+
+  .exam-footer__item {
+    min-height: 44px;
+    padding: 4px 8px;
+  }
+
+  .exam-footer__summary {
+    display: none;
+  }
+
+  .exam-footer__arrow {
+    width: 34px;
+    height: 34px;
+  }
+}

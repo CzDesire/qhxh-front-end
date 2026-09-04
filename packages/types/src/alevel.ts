@@ -1,6 +1,7 @@
 import type { QuestionDto } from './question';
 
-export type AlevelSubject = 'math' | 'physics' | 'chemistry' | 'biology' | 'economics';
+export type AlevelSubject =
+  'math' | 'further_math' | 'physics' | 'chemistry' | 'biology' | 'economics';
 
 export type AlevelSeason = 'summer' | 'winter';
 
@@ -215,6 +216,7 @@ export interface AlevelPaperSubmitResult {
 
 export const ALEVEL_SUBJECT_LABELS: Record<AlevelSubject, string> = {
   math: '数学',
+  further_math: '进阶数学',
   physics: '物理',
   chemistry: '化学',
   biology: '生物',
@@ -227,7 +229,7 @@ export const ALEVEL_SEASON_LABELS: Record<AlevelSeason, string> = {
 };
 
 export interface AlevelSubjectMeta {
-  id: AlevelSubject;
+  id: string;
   name: string;
   description: string;
   category: 'science' | 'humanities' | 'other';
@@ -236,6 +238,8 @@ export interface AlevelSubjectMeta {
   setCount: number;
   knowledgePointCount: number;
   latestSeason?: string;
+  years?: number[];
+  seasons?: string[];
 }
 
 export interface AlevelPaperDto {
@@ -275,7 +279,7 @@ export interface AlevelPaperListItem {
   title: string;
   subject: AlevelSubject;
   year: number;
-  season: AlevelSeason;
+  season?: AlevelSeason | string | null;
   paperNumber: string;
   allowsImageAnswer: boolean;
   durationSeconds: number;

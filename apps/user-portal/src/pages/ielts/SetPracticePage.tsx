@@ -19,7 +19,8 @@ import { SubjectEntryCard } from '../../features/ielts/components/SubjectEntryCa
 import { UnlockDialog } from '../../features/ielts/components/UnlockDialog';
 import { useIeltsSetDetail } from '../../features/ielts/hooks/useIeltsSetDetail';
 import { useMembership } from '../../features/ielts/hooks/useMembership';
-import type { IeltsSubject, SubjectMeta } from '@qhxh/types';
+import type { IeltsSetDetail, IeltsSubject, SubjectMeta } from '@qhxh/types';
+import { setDisplayTitle } from '../../features/ielts/utils/score';
 
 const SUBJECT_PATH: Record<IeltsSubject, string> = {
   listening: 'listening',
@@ -28,25 +29,44 @@ const SUBJECT_PATH: Record<IeltsSubject, string> = {
   speaking: 'speaking',
 };
 
+const MOCK_FREE_SET_IDS = ['2024-01-13', '2024-02-03', '2024-03-09'];
+
+function setHeading(detail: IeltsSetDetail) {
+  const date = detail.date?.trim() ?? '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(date)) {
+    return `${date.slice(0, 4)}年${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
+  }
+  return setDisplayTitle(detail);
+}
+
 export default function SetPracticePage() {
   const { setId = '' } = useParams();
   const navigate = useNavigate();
-  const { data: detail, isLoading } = useIeltsSetDetail(setId);
+  const { data: detail, isLoading, isError, refetch } = useIeltsSetDetail(setId);
   const { canPractice } = useMembership();
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [mockOpen, setMockOpen] = useState(false);
 
   if (isLoading) return <Thinking variant="page" />;
-  if (!detail) {
+  if (isError || !detail) {
     return (
       <IeltsPageShell>
-        <Text>套题不存在</Text>
-        <Button label="返回列表" onClick={() => navigate('/ielts/practice')} />
+        <Text>套题不存在或加载失败</Text>
+        <Stack direction="horizontal" gap={2}>
+          <Button label="重试" onClick={() => refetch()} />
+          <Button
+            label="返回列表"
+            variant="secondary"
+            onClick={() => navigate('/ielts/practice')}
+          />
+        </Stack>
       </IeltsPageShell>
     );
   }
 
-  const isFreeSet = ['2024-01-13', '2024-02-03', '2024-03-09'].includes(detail.setId);
+  const isFreeSet = Boolean(detail.isFree) || MOCK_FREE_SET_IDS.includes(detail.setId);
+  const history = detail.history ?? [];
+  const heading = setHeading(detail);
 
   const goSubject = (meta: SubjectMeta) => {
     if (!canPractice && !isFreeSet) {
@@ -66,34 +86,34 @@ export default function SetPracticePage() {
       setUnlockOpen(true);
       return;
     }
+    const first = (detail.subjects ?? []).find((s) => (s.questionCount ?? 0) > 0);
+    if (!first) {
+      setMockOpen(false);
+      return;
+    }
     setMockOpen(false);
-    navigate(`/ielts/practice/${detail.setId}/listening?mock=1`);
+    navigate(`/ielts/practice/${detail.setId}/${SUBJECT_PATH[first.subject]}?mock=1`);
   };
 
   return (
     <IeltsPageShell>
       <Stack gap={1}>
         <Text type="supporting">
-          <Link to="/ielts" style={{ color: 'var(--geist-blue-700, #006bff)' }}>
-            雅思
-          </Link>
-          {' / '}
           <Link to="/ielts/practice" style={{ color: 'var(--geist-blue-700, #006bff)' }}>
             真题练习
           </Link>
           {' / '}
-          {detail.date}
+          {heading}
         </Text>
-        <Heading level={1}>
-          {detail.date.slice(0, 4)}年{Number(detail.date.slice(5, 7))}月
-          {Number(detail.date.slice(8, 10))}日
-        </Heading>
+        <Heading level={1}>{heading}</Heading>
         <Stack direction="horizontal" gap={3} vAlign="center" wrap="wrap">
           <Text type="supporting">
             {detail.examType} · {detail.region}
           </Text>
           <DifficultyStars value={detail.difficulty} />
-          <Text type="supporting">难度：{detail.difficultyLabel}</Text>
+          {detail.difficultyLabel ? (
+            <Text type="supporting">难度：{detail.difficultyLabel}</Text>
+          ) : null}
         </Stack>
       </Stack>
 
@@ -102,15 +122,20 @@ export default function SetPracticePage() {
           <Text type="label" color="secondary">
             本套进度
           </Text>
-          <ProgressBar value={detail.overallProgress * 100} max={100} />
+          <ProgressBar value={(detail.overallProgress ?? 0) * 100} max={100} />
         </Stack>
       </Card>
 
       <Grid columns={{ minWidth: 220, max: 4 }} gap={4}>
-        {detail.subjects.map((meta) => (
-          <SubjectEntryCard key={meta.subject} meta={meta} onAction={goSubject} />
-        ))}
+        {(detail.subjects ?? [])
+          .filter((meta) => (meta.questionCount ?? 0) > 0)
+          .map((meta) => (
+            <SubjectEntryCard key={meta.subject} meta={meta} onAction={goSubject} />
+          ))}
       </Grid>
+      {(detail.subjects ?? []).every((m) => (m.questionCount ?? 0) === 0) && (
+        <Text type="supporting">该套题尚未录入分科题目，请改练其他套题或进入单科题库。</Text>
+      )}
 
       <Card padding={5}>
         <Stack gap={3}>
@@ -128,11 +153,11 @@ export default function SetPracticePage() {
         </Stack>
       </Card>
 
-      {detail.history.length > 0 && (
+      {history.length > 0 && (
         <Card padding={4}>
           <Stack gap={3}>
-            <Heading level={4}>历史练习记录（{detail.history.length} 次）</Heading>
-            {detail.history.map((h) => (
+            <Heading level={4}>历史练习记录（{history.length} 次）</Heading>
+            {history.map((h) => (
               <Stack
                 key={h.recordId}
                 direction="horizontal"
@@ -147,8 +172,8 @@ export default function SetPracticePage() {
               >
                 <Text type="body">{h.date}</Text>
                 <Text type="supporting">
-                  {h.subjects.length} 科 · {Math.round(h.durationSeconds / 60)} 分钟 · 总分{' '}
-                  {h.totalScore}
+                  {(h.subjects ?? []).length} 科 · {Math.round((h.durationSeconds ?? 0) / 60)} 分钟
+                  · 总分 {h.totalScore}
                 </Text>
               </Stack>
             ))}

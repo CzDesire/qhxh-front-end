@@ -1,18 +1,9 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import {
-  Button,
-  Card,
-  Grid,
-  Heading,
-  RadarChart,
-  BarChart,
-  Stack,
-  Text,
-  Thinking,
-} from '@qhxh/ui';
+import { Button, Card, Grid, Heading, RadarChart, BarChart, Stack, Text, Thinking } from '@qhxh/ui';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import { useIeltsReport } from '../../features/ielts/hooks/useIeltsReport';
+import { formatScore } from '../../features/ielts/utils/score';
 
 export default function PracticeReportPage() {
   const { recordId = '' } = useParams();
@@ -28,14 +19,15 @@ export default function PracticeReportPage() {
     );
   }
 
-  const radarData = report.subjects.map((s) => ({
-    subject: IELTS_SUBJECT_LABELS[s.subject],
+  const subjects = Array.isArray(report.subjects) ? report.subjects : [];
+  const radarData = subjects.map((s) => ({
+    subject: IELTS_SUBJECT_LABELS[s.subject] ?? s.subject,
     score: s.score,
   }));
 
-  const barData = report.subjects.map((s) => ({
-    name: IELTS_SUBJECT_LABELS[s.subject],
-    value: Math.round(s.durationSeconds / 60),
+  const barData = subjects.map((s) => ({
+    name: IELTS_SUBJECT_LABELS[s.subject] ?? s.subject,
+    value: Math.round((s.durationSeconds ?? 0) / 60),
   }));
 
   return (
@@ -47,7 +39,13 @@ export default function PracticeReportPage() {
           </Link>
           {' / 练习报告'}
         </Text>
-        <Stack direction="horizontal" hAlign="between" vAlign="center" wrap="wrap" style={{ gap: 12 }}>
+        <Stack
+          direction="horizontal"
+          hAlign="between"
+          vAlign="center"
+          wrap="wrap"
+          style={{ gap: 12 }}
+        >
           <Heading level={1}>{report.title}</Heading>
           <Button
             variant="secondary"
@@ -55,9 +53,7 @@ export default function PracticeReportPage() {
             onClick={() => navigate(`/ielts/practice/${report.setId}`)}
           />
         </Stack>
-        <Text type="supporting">
-          生成时间：{new Date(report.generatedAt).toLocaleString()}
-        </Text>
+        <Text type="supporting">生成时间：{new Date(report.generatedAt).toLocaleString()}</Text>
       </Stack>
 
       <Card padding={6}>
@@ -66,23 +62,30 @@ export default function PracticeReportPage() {
             Band Score
           </Text>
           <Heading level={1} style={{ color: 'var(--geist-blue-700, #006bff)', fontSize: 48 }}>
-            {report.bandScore.toFixed(1)}
+            {formatScore(report.bandScore)}
           </Heading>
           <Text type="supporting">
-            总分 {report.totalScore} · 用时 {Math.round(report.durationSeconds / 60)} 分钟
+            {report.details && report.subjects?.[0]?.totalCount
+              ? `正确 ${report.subjects[0].correctCount ?? '—'}/${report.subjects[0].totalCount} · `
+              : null}
+            客观分 {formatScore(report.totalScore, 0)} · 用时{' '}
+            {Math.round(report.durationSeconds / 60)} 分钟
           </Text>
         </Stack>
       </Card>
 
       <Grid columns={{ minWidth: 160, max: 4 }} gap={3}>
-        {report.subjects.map((s) => (
+        {subjects.map((s) => (
           <Card key={s.subject} padding={4}>
             <Stack gap={1}>
               <Text type="label" color="secondary">
                 {IELTS_SUBJECT_LABELS[s.subject]}
               </Text>
-              <Heading level={2}>{s.score.toFixed(1)}</Heading>
-              <Text type="supporting">{Math.round(s.durationSeconds / 60)} 分钟</Text>
+              <Heading level={2}>{formatScore(s.score)}</Heading>
+              <Text type="supporting">
+                {s.totalCount ? `${s.correctCount ?? 0}/${s.totalCount} 题 · ` : null}
+                {Math.round((s.durationSeconds ?? 0) / 60)} 分钟
+              </Text>
             </Stack>
           </Card>
         ))}
@@ -93,12 +96,7 @@ export default function PracticeReportPage() {
           <Heading level={4} style={{ marginBottom: 12 }}>
             四科雷达图
           </Heading>
-          <RadarChart
-            data={radarData}
-            dataKey="score"
-            angleKey="subject"
-            height={280}
-          />
+          <RadarChart data={radarData} dataKey="score" angleKey="subject" height={280} />
         </Card>
         <Card padding={4}>
           <Heading level={4} style={{ marginBottom: 12 }}>
@@ -113,7 +111,7 @@ export default function PracticeReportPage() {
           知识点掌握度
         </Heading>
         <Stack gap={2}>
-          {report.knowledgePoints.map((kp) => (
+          {(report.knowledgePoints ?? []).map((kp) => (
             <Stack
               key={kp.id}
               direction="horizontal"
@@ -162,7 +160,12 @@ export default function PracticeReportPage() {
 
       {report.details && (
         <Card padding={0}>
-          <div style={{ padding: 'var(--spacing-3) var(--spacing-4)', borderBottom: '1px solid var(--color-border)' }}>
+          <div
+            style={{
+              padding: 'var(--spacing-3) var(--spacing-4)',
+              borderBottom: '1px solid var(--color-border)',
+            }}
+          >
             <Heading level={4}>答题详情</Heading>
           </div>
           {report.details.map((d, idx) => (
@@ -206,7 +209,7 @@ export default function PracticeReportPage() {
               {report.aiFeedback.dimensions.map((dim) => (
                 <Card key={dim.key} padding={3}>
                   <Text type="supporting">{dim.label}</Text>
-                  <Heading level={3}>{dim.score.toFixed(1)}</Heading>
+                  <Heading level={3}>{formatScore(dim.score)}</Heading>
                 </Card>
               ))}
             </Grid>

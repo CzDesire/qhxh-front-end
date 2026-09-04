@@ -5,11 +5,13 @@ import { SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core'
 import {
   Presentation,
   ClipboardCheck,
+  CalendarClock,
   CalendarDays,
   BookOpen,
   TrendingUp,
   StickyNote,
   LayoutDashboard,
+  Rocket,
 } from 'lucide-react';
 import { RouterLink } from '../components/RouterLink';
 import { useDashboard } from '../features/teacher/hooks/useDashboard';
@@ -17,7 +19,9 @@ import { useDashboard } from '../features/teacher/hooks/useDashboard';
 const MENU_ITEMS = [
   { path: '/', title: '首页', icon: LayoutDashboard },
   { path: '/schedule', title: '课表', icon: CalendarDays },
+  { path: '/availability', title: '可用时间', icon: CalendarClock },
   { path: '/homework', title: '作业', icon: BookOpen },
+  { path: '/sprint', title: '满绩冲刺', icon: Rocket, badgeKey: 'sprint' as const },
   { path: '/grading', title: '批改', icon: ClipboardCheck, badgeKey: 'pending' as const },
   { path: '/progress', title: '学生进度', icon: TrendingUp },
   { path: '/classroom', title: '课堂', icon: Presentation },
@@ -34,6 +38,7 @@ export function Sidebar() {
   const location = useLocation();
   const { data } = useDashboard();
   const pending = data?.pendingGrading ?? 0;
+  const pendingSprint = data?.pendingSprintTasks ?? 0;
 
   return (
     <SideNav
@@ -52,6 +57,8 @@ export function Sidebar() {
             endContent={
               item.badgeKey === 'pending' && pending > 0 ? (
                 <Badge label={String(pending)} variant="warning" />
+              ) : item.badgeKey === 'sprint' && pendingSprint > 0 ? (
+                <Badge label={String(pendingSprint)} variant="warning" />
               ) : undefined
             }
           />

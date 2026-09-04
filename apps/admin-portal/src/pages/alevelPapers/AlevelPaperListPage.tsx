@@ -25,7 +25,7 @@ export default function AlevelPaperListPage() {
     <Stack gap={4} padding={0}>
       <PageHeader
         title="A-Level 试卷管理"
-        description="CIE 一季多卷（qp_11/12/…）请点右上角「批量导入季考 PDF」。单卷维护后点「录入题目」做 Agents 拆题。"
+        description="CIE 一季多卷请用「批量导入」。新建单卷只填元数据；试题 / 评分细则上传与 AI 拆题请在「录入题目」中完成。"
         onCreate={() => navigate('/content/alevel-papers/new')}
         createLabel="新建单卷"
         extra={

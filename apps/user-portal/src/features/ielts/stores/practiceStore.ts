@@ -28,13 +28,16 @@ export const usePracticeStore = create<PracticeState>((set) => ({
   answers: {},
   mockExam: false,
   setSession: ({ setId, subject, part = 1, mockExam = false }) =>
-    set({
-      setId,
-      subject,
-      part,
-      mockExam,
-      startAt: Date.now(),
-      answers: {},
+    set((state) => {
+      const same = state.setId === setId && state.subject === subject;
+      return {
+        setId,
+        subject,
+        part,
+        mockExam,
+        startAt: same && state.startAt ? state.startAt : Date.now(),
+        answers: same ? state.answers : {},
+      };
     }),
   setAnswer: (questionId, value) =>
     set((state) => ({

@@ -20,12 +20,7 @@ export interface HomeworkDto {
   updatedAt?: string;
 }
 
-export type SubmissionStatus =
-  | 'not_submitted'
-  | 'submitted'
-  | 'graded'
-  | 'late'
-  | 'returned';
+export type SubmissionStatus = 'not_submitted' | 'submitted' | 'graded' | 'late' | 'returned';
 
 export interface HomeworkSubmissionDto {
   id: number;
@@ -84,6 +79,7 @@ export interface StudentProgressDto {
 export interface TeacherDashboardDto {
   weeklyLessons: number;
   pendingGrading: number;
+  pendingSprintTasks?: number;
   activeHomework?: number;
   activeStudents: number;
   todaySchedules: import('./domain').ScheduleDto[];

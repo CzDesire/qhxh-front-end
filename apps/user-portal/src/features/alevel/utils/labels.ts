@@ -36,8 +36,15 @@ export function formatRelativeTime(iso: string) {
 
 export const SUBJECT_ACCENT: Record<AlevelSubject, string> = {
   math: 'linear-gradient(145deg, #0b3d91 0%, #1d6fd8 55%, #5ba3ff 100%)',
+  further_math: 'linear-gradient(145deg, #1e1b4b 0%, #3730a3 55%, #818cf8 100%)',
   physics: 'linear-gradient(145deg, #0d3b36 0%, #0f766e 55%, #2dd4bf 100%)',
   chemistry: 'linear-gradient(145deg, #3b0764 0%, #7e22ce 55%, #c084fc 100%)',
   biology: 'linear-gradient(145deg, #14532d 0%, #15803d 55%, #86efac 100%)',
   economics: 'linear-gradient(145deg, #3f1d0a 0%, #b45309 55%, #fbbf24 100%)',
 };
+
+export function subjectAccent(subject: string) {
+  return (
+    SUBJECT_ACCENT[subject as AlevelSubject] ?? 'linear-gradient(145deg, #171717 0%, #525252 100%)'
+  );
+}

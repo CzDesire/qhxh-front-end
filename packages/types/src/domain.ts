@@ -149,18 +149,6 @@ export interface TeacherDto {
   displayOrder?: number;
 }
 
-export interface ScoreBoardCaseDto {
-  id: number;
-  studentName: string;
-  beforeScore: number;
-  afterScore: number;
-  examType: 'ielts' | 'alevel';
-  subject?: string;
-  testDate?: string;
-  comment?: string;
-  description?: string;
-}
-
 export interface TestimonialDto {
   id: number;
   nickname: string;
@@ -377,6 +365,58 @@ export interface IeltsListeningPartAdmin {
   optionBank?: IeltsListeningAdminOption[] | null;
   images?: string[];
   imagePlayUrls?: string[];
+  contentJson?: Record<string, unknown>;
+  questions?: IeltsListeningQuestionAdmin[];
+}
+
+/** 管理端 GET/PUT /api/v1/admin/ielts-sets/:id/reading/:passage */
+export interface IeltsReadingPassageAdmin {
+  setId: number;
+  setNo?: string;
+  passage: number;
+  exists?: boolean;
+  sectionId?: number;
+  title?: string;
+  bodyHtml?: string | null;
+  durationMinutes?: number;
+  contentJson?: Record<string, unknown>;
+  questions?: IeltsListeningQuestionAdmin[];
+}
+
+/** 管理端 GET/PUT /api/v1/admin/ielts-sets/:id/writing/:task */
+export interface IeltsWritingTaskAdmin {
+  setId: number;
+  setNo?: string;
+  task: number;
+  exists?: boolean;
+  sectionId?: number;
+  title?: string;
+  description?: string | null;
+  chartImageUrl?: string | null;
+  /** 预览用签名地址（若后端返回） */
+  chartImagePlayUrl?: string | null;
+  wordCountMin?: number;
+  durationMinutes?: number;
+  contentJson?: Record<string, unknown>;
+  questions?: IeltsListeningQuestionAdmin[];
+}
+
+export interface IeltsSpeakingCueCardAdmin {
+  topic?: string;
+  prompts?: string[];
+}
+
+/** 管理端 GET/PUT /api/v1/admin/ielts-sets/:id/speaking/:part */
+export interface IeltsSpeakingPartAdmin {
+  setId: number;
+  setNo?: string;
+  part: number;
+  exists?: boolean;
+  sectionId?: number;
+  title?: string;
+  durationMinutes?: number;
+  prepareSeconds?: number;
+  cueCard?: IeltsSpeakingCueCardAdmin | null;
   contentJson?: Record<string, unknown>;
   questions?: IeltsListeningQuestionAdmin[];
 }

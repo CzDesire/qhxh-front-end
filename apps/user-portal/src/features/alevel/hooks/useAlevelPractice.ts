@@ -3,7 +3,6 @@ import { alevelPath } from '@qhxh/config';
 import { useQuery } from '@tanstack/react-query';
 import type { AlevelPaperDto } from '@qhxh/types';
 import { apiClient } from '../../../lib/api';
-import { getAlevelPaper } from '../../../mocks/alevel-data';
 import { unwrapApiData } from '../utils/apiResult';
 
 function draftKey(paperId: number) {
@@ -40,19 +39,11 @@ export function useAlevelPractice(paperId: number) {
   } = useQuery({
     queryKey: ['alevel', 'paper', paperId],
     queryFn: async (): Promise<AlevelPaperDto> => {
-      try {
-        const res = await apiClient.get(alevelPath('papers', paperId));
-        const data = unwrapApiData<Record<string, unknown>>(res);
-        if (data && !data.locked) {
-          const normalized = normalizePaper(data);
-          if (normalized?.questions?.length) return normalized;
-        }
-      } catch {
-        // fall through
-      }
-      const fallback = getAlevelPaper(paperId);
-      if (!fallback) throw new Error('套题不存在');
-      return fallback;
+      const res = await apiClient.get(alevelPath('papers', paperId));
+      const data = unwrapApiData<Record<string, unknown>>(res);
+      const normalized = normalizePaper(data);
+      if (!normalized) throw new Error('套题不存在');
+      return normalized;
     },
     enabled: Number.isFinite(paperId) && paperId > 0,
     staleTime: 5 * 60 * 1000,

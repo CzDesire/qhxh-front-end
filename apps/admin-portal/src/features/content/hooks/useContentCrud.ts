@@ -21,8 +21,6 @@ export function adminPath(...parts: (string | number)[]) {
  */
 const RESOURCE_ALIASES: Record<string, string> = {
   carousel: 'carousels',
-  scoreBoard: 'score-cases',
-  'score-board': 'score-cases',
   schedule: 'schedules',
 };
 

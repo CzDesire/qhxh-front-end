@@ -1,18 +1,22 @@
 import { useLocation, NavLink } from 'react-router-dom';
-import { Home, BookOpen, GraduationCap, Trophy, Wrench } from 'lucide-react';
+import { Home, BookOpen, GraduationCap, Wrench, Rocket } from 'lucide-react';
 import { Stack, Text } from '@qhxh/ui';
-import { NAV_LINKS, isNavLinkActive } from './navConfig';
+import { useCurrentUser } from '../features/profile/hooks/useCurrentUser';
+import { isNavLinkActive, navLinksForSession } from './navConfig';
 
 const MOBILE_ICONS: Record<string, typeof Home> = {
   '/': Home,
   '/courses': GraduationCap,
   '/ielts': BookOpen,
+  '/ielts/practice': BookOpen,
   '/tools': Wrench,
-  '/score-board': Trophy,
+  '/sprint': Rocket,
 };
 
 export function MobileNav() {
   const { pathname } = useLocation();
+  const { isAuthenticated, hydrated } = useCurrentUser();
+  const links = navLinksForSession(hydrated && isAuthenticated);
 
   return (
     <>
@@ -37,7 +41,7 @@ export function MobileNav() {
         }}
       >
         <Stack direction="horizontal" justify="around" vAlign="center" style={{ height: '100%' }}>
-          {NAV_LINKS.map((link) => {
+          {links.map((link) => {
             const Icon = MOBILE_ICONS[link.to];
             const active = isNavLinkActive(link, pathname);
             return (

@@ -1,5 +1,5 @@
 export type QuestionType =
-  'single_choice' | 'multiple_choice' | 'fill_blank' | 'essay' | 'speaking';
+  'single_choice' | 'multiple_choice' | 'fill_blank' | 'matching' | 'essay' | 'speaking';
 
 export interface QuestionOption {
   key: string;
@@ -19,6 +19,8 @@ export interface QuestionDto {
   type: QuestionType;
   content: QuestionContent;
   score: number;
+  qNo?: number;
+  sortOrder?: number;
   correctAnswer?: string | string[];
 }
 

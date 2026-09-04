@@ -6,25 +6,15 @@ import type {
   AlevelSubject,
 } from '@qhxh/types';
 import { apiClient } from '../../../lib/api';
-import {
-  createPhotoCorrection,
-  MOCK_PHOTO_HISTORY,
-  MOCK_PHOTO_RESULTS,
-} from '../../../mocks/alevel-data';
 import { unwrapApiData } from '../utils/apiResult';
 
 export function usePhotoHistory() {
   return useQuery({
     queryKey: ['alevel', 'photo-history'],
     queryFn: async (): Promise<AlevelPhotoHistoryItem[]> => {
-      try {
-        const res = await apiClient.get(alevelPath('photo-history'));
-        const data = unwrapApiData<AlevelPhotoHistoryItem[]>(res);
-        if (Array.isArray(data) && data.length > 0) return data;
-        return MOCK_PHOTO_HISTORY;
-      } catch {
-        return MOCK_PHOTO_HISTORY;
-      }
+      const res = await apiClient.get(alevelPath('photo-history'));
+      const data = unwrapApiData<AlevelPhotoHistoryItem[]>(res);
+      return Array.isArray(data) ? data : [];
     },
     staleTime: 60 * 1000,
     retry: 1,
@@ -93,18 +83,12 @@ export function usePhotoResult(id?: string) {
   return useQuery({
     queryKey: ['alevel', 'photo-result', id],
     queryFn: async (): Promise<AlevelPhotoCorrectionResult> => {
-      try {
-        const res = await apiClient.get(alevelPath('ai-correction', id!, 'result'));
-        const data = unwrapApiData<Record<string, unknown>>(res);
-        if (data && (data.id || data.correctionId || data.score != null)) {
-          return normalizePhotoResult(data, id!);
-        }
-      } catch {
-        // fall through
+      const res = await apiClient.get(alevelPath('ai-correction', id!, 'result'));
+      const data = unwrapApiData<Record<string, unknown>>(res);
+      if (!data || (data.id == null && data.correctionId == null && data.score == null)) {
+        throw new Error('批改记录不存在');
       }
-      const fallback = id ? MOCK_PHOTO_RESULTS[id] : undefined;
-      if (!fallback) throw new Error('批改记录不存在');
-      return fallback;
+      return normalizePhotoResult(data, id!);
     },
     enabled: Boolean(id),
     staleTime: 5 * 60 * 1000,
@@ -114,26 +98,18 @@ export function usePhotoResult(id?: string) {
 
 export function useSubmitPhotoCorrection() {
   return useMutation({
-    mutationFn: async (payload: { imageUrl: string; subject?: AlevelSubject }) => {
-      try {
-        const res = await apiClient.post(alevelPath('ai-correction'), {
-          ossUrl: payload.imageUrl,
-          oss_url: payload.imageUrl,
-          subject: payload.subject,
-          scene: 'photo_correction',
-        });
-        const data = unwrapApiData<{ id: string; status: string; correctionId?: string }>(res);
-        if (data?.id || data?.correctionId) {
-          return { id: String(data.id ?? data.correctionId), status: data.status };
-        }
-      } catch {
-        // fall through to local mock
-      }
-      const result = createPhotoCorrection({
-        imageUrl: payload.imageUrl,
+    mutationFn: async (payload: { imageUrl: string; subject?: AlevelSubject | string }) => {
+      const res = await apiClient.post(alevelPath('ai-correction'), {
+        ossUrl: payload.imageUrl,
+        oss_url: payload.imageUrl,
         subject: payload.subject,
+        scene: 'photo_correction',
       });
-      return { id: result.id, status: result.status };
+      const data = unwrapApiData<{ id: string; status: string; correctionId?: string }>(res);
+      if (!data?.id && !data?.correctionId) {
+        throw new Error('提交批改失败');
+      }
+      return { id: String(data.id ?? data.correctionId), status: data.status };
     },
   });
 }

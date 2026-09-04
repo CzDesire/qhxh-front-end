@@ -6,6 +6,7 @@ import type { CarouselDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { PageHeader } from '../../features/content/components/PageHeader';
+import { SignedThumb } from '../../features/content/components/SignedThumb';
 
 export default function CarouselListPage() {
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ export default function CarouselListPage() {
     <Stack gap={4} padding={0}>
       <PageHeader
         title="轮播图管理"
-        description="首页 Hero 轮播，对齐 CarouselDto"
+        description="用户端首屏背景。多张已启用时按排序取第一张。"
         onCreate={() => navigate('/content/carousel/new')}
       />
 
@@ -45,15 +46,11 @@ export default function CarouselListPage() {
             header: '缩略图',
             render: (row) =>
               row.imageUrl ? (
-                <img
+                <SignedThumb
                   src={row.imageUrl}
-                  alt=""
-                  style={{
-                    height: 40,
-                    width: 80,
-                    objectFit: 'cover',
-                    borderRadius: 'var(--radius-element)',
-                  }}
+                  width={80}
+                  height={40}
+                  radius="var(--radius-element)"
                 />
               ) : (
                 '-'

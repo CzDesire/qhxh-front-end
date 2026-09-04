@@ -3,9 +3,9 @@ import type { AlevelSubject } from '@qhxh/types';
 
 interface AlevelState {
   currentPaperId: number | null;
-  preferredSubject: AlevelSubject;
+  preferredSubject: AlevelSubject | string;
   setCurrentPaperId: (id: number | null) => void;
-  setPreferredSubject: (subject: AlevelSubject) => void;
+  setPreferredSubject: (subject: AlevelSubject | string) => void;
 }
 
 export const useAlevelStore = create<AlevelState>((set) => ({

@@ -13,10 +13,14 @@ export interface SubjectMeta {
   status: PracticeStatus;
   score?: number;
   lastPracticedAt?: string;
+  /** 该科已录入的 Part / Passage / Task 序号 */
+  parts?: number[];
 }
 
 export interface IeltsSetListItem {
   setId: string;
+  title?: string;
+  setNo?: string;
   date: string;
   weekday: string;
   examType: string;
@@ -31,6 +35,8 @@ export interface IeltsSetListItem {
 
 export interface IeltsSetDetail {
   setId: string;
+  title?: string;
+  setNo?: string;
   date: string;
   weekday: string;
   examType: string;
@@ -40,6 +46,8 @@ export interface IeltsSetDetail {
   subjects: SubjectMeta[];
   overallProgress: number;
   history: PracticeHistoryItem[];
+  isFree?: boolean;
+  locked?: boolean;
 }
 
 export interface PracticeHistoryItem {
@@ -64,6 +72,11 @@ export interface QuestionBankFilters {
   months: number[];
 }
 
+export interface ListeningOptionBankItem {
+  key: string;
+  label: string;
+}
+
 export interface ListeningPartContent {
   setId: string;
   part: number;
@@ -71,7 +84,14 @@ export interface ListeningPartContent {
   audioUrlFallback?: string;
   durationSeconds: number;
   transferMinutes: number;
+  audioOffset?: number;
+  layout?: 'form' | 'notes' | 'questions' | 'matching' | string;
+  instruction?: string;
+  bodyHtml?: string;
+  optionBank?: ListeningOptionBankItem[];
+  images?: string[];
   questions: import('./question').QuestionDto[];
+  availableParts?: number[];
 }
 
 export interface ReadingPassageContent {
@@ -81,6 +101,7 @@ export interface ReadingPassageContent {
   bodyHtml: string;
   durationMinutes: number;
   questions: import('./question').QuestionDto[];
+  availableParts?: number[];
 }
 
 export interface WritingTaskContent {
@@ -90,6 +111,8 @@ export interface WritingTaskContent {
   chartImageUrl?: string;
   wordCountMin: number;
   durationMinutes: number;
+  questions?: import('./question').QuestionDto[];
+  availableParts?: number[];
 }
 
 export interface SpeakingCueCard {
@@ -104,6 +127,7 @@ export interface SpeakingPartContent {
   prepareSeconds?: number;
   questions: import('./question').QuestionDto[];
   cueCard?: SpeakingCueCard;
+  availableParts?: number[];
 }
 
 export interface PracticeSubmitPayload {
@@ -113,6 +137,8 @@ export interface PracticeSubmitPayload {
   answers: Record<number | string, unknown>;
   durationSeconds: number;
   content?: string;
+  /** false 时只存草稿，不交卷 */
+  finish?: boolean;
 }
 
 export interface PracticeDraftPayload {

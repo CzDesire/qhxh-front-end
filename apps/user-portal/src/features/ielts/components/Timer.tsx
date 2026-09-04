@@ -6,9 +6,17 @@ interface TimerProps {
   onExpire?: () => void;
   paused?: boolean;
   className?: string;
+  /** 'mmss'（默认）显示 40:00；'minutes' 显示 "N minutes remaining"（最后 2 分钟退回 MM:SS） */
+  format?: 'mmss' | 'minutes';
 }
 
-export function Timer({ seconds, onExpire, paused = false, className }: TimerProps) {
+export function Timer({
+  seconds,
+  onExpire,
+  paused = false,
+  className,
+  format = 'mmss',
+}: TimerProps) {
   const [remaining, setRemaining] = useState(seconds);
 
   useEffect(() => {
@@ -35,6 +43,11 @@ export function Timer({ seconds, onExpire, paused = false, className }: TimerPro
   const isCritical = remaining < 60;
   const isWarn = remaining < 300 && !isCritical;
 
+  const display =
+    format === 'minutes' && remaining >= 120
+      ? `${Math.ceil(remaining / 60)} minutes remaining`
+      : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
   return (
     <Text
       type="large"
@@ -50,7 +63,7 @@ export function Timer({ seconds, onExpire, paused = false, className }: TimerPro
         animation: isCritical ? 'pulse 1s ease-in-out infinite' : undefined,
       }}
     >
-      {String(m).padStart(2, '0')}:{String(s).padStart(2, '0')}
+      {display}
     </Text>
   );
 }

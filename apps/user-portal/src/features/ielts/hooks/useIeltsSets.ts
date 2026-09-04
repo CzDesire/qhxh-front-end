@@ -4,6 +4,7 @@ import type { IeltsSetListItem, PracticeStats, QuestionBankFilters } from '@qhxh
 import { apiClient } from '../../../lib/api';
 import { filterSets, MOCK_PRACTICE_STATS, MOCK_SETS } from '../../../mocks/ielts-data';
 import { unwrapApiData } from '../utils/apiResult';
+import { asNumber, normalizeSetListItem } from '../utils/score';
 
 export interface SetListQuery {
   year?: string;
@@ -54,7 +55,9 @@ export function useIeltsSets(query: SetListQuery) {
       try {
         const res = await apiClient.get(ieltsPath('sets'), { params: query });
         const data = unwrapApiData<SetListResult>(res);
-        if (data?.rows) return data;
+        if (data?.rows) {
+          return { ...data, rows: data.rows.map(normalizeSetListItem) };
+        }
         if (allowMockFallback()) return fallbackSetList(query);
         return { rows: [], total: 0, pageNum: query.page ?? 1, pageSize: query.pageSize ?? 20 };
       } catch (err) {
@@ -87,14 +90,20 @@ export function useIeltsFilters() {
   });
 }
 
-export function usePracticeStats() {
+export function usePracticeStats(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['ielts', 'practice-stats'],
+    enabled: options?.enabled ?? true,
     queryFn: async (): Promise<PracticeStats> => {
       try {
         const res = await apiClient.get(ieltsPath('practice', 'stats'));
         const data = unwrapApiData<PracticeStats>(res);
-        if (data && typeof data.totalSets === 'number') return data;
+        if (data && typeof data.totalSets === 'number') {
+          return {
+            ...data,
+            averageScore: asNumber(data.averageScore) ?? undefined,
+          };
+        }
         if (allowMockFallback()) return MOCK_PRACTICE_STATS;
         return {
           totalSets: 0,

@@ -1,0 +1,576 @@
+/* Tech Hero1 — 对齐 Figma 1920×993 首屏 */
+
+.tech-hero1 {
+  --th-ink: #232d37;
+  --th-ink-deep: #19352d;
+  --th-muted: #514f4f;
+  --th-nav: #1e293b;
+  --th-brand: #045049;
+  --th-brand-hover: #033d38;
+  --th-badge-border: #10a957;
+  --th-badge-bg: rgba(231, 255, 216, 0.7);
+  --th-badge-text: #067b0a;
+  --th-dot: #00b831;
+  --th-font: 'Geist Sans', 'Satoshi', 'Segoe UI', sans-serif;
+  --th-max: 1440px;
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #f7fbf8;
+  font-family: var(--th-font);
+  color: var(--th-ink);
+  box-sizing: border-box;
+}
+
+.tech-hero1 *,
+.tech-hero1 *::before,
+.tech-hero1 *::after {
+  box-sizing: border-box;
+}
+
+.tech-hero1 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tech-hero1 a.tech-hero1__cta {
+  color: #fff;
+  background: var(--th-brand);
+}
+
+/* —— 背景：竖条 + 青绿光晕 + 中部提亮 —— */
+.tech-hero1__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0.42) 42%,
+      rgba(255, 255, 255, 0.22) 72%,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #e8f4ec 0 86px,
+      #f4faf6 86px 172px
+    );
+}
+
+.tech-hero1__bg::before,
+.tech-hero1__bg::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+}
+
+.tech-hero1__bg::before {
+  left: -80px;
+  bottom: 40px;
+  width: 380px;
+  height: 320px;
+  background: rgba(163, 214, 132, 0.55);
+}
+
+.tech-hero1__bg::after {
+  right: -80px;
+  bottom: 80px;
+  width: 480px;
+  height: 280px;
+  background: rgba(4, 80, 73, 0.16);
+}
+
+/* —— 导航 —— */
+.tech-hero1__nav {
+  position: relative;
+  z-index: 20;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 clamp(20px, 4vw, 240px);
+  background: #fff;
+}
+
+.tech-hero1__nav-inner {
+  width: 100%;
+  max-width: var(--th-max);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.tech-hero1__logo {
+  display: block;
+  width: 119px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.tech-hero1__logo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.tech-hero1__menu {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+
+.tech-hero1__link {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 28px;
+  color: var(--th-nav);
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.tech-hero1__link:hover,
+.tech-hero1__link[aria-current='page'] {
+  color: var(--th-brand);
+}
+
+.tech-hero1__link--service {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tech-hero1__chevron {
+  width: 20px;
+  height: 20px;
+  display: block;
+  transition: transform 160ms ease;
+}
+
+.tech-hero1__link--service[aria-expanded='true'] .tech-hero1__chevron {
+  transform: rotate(180deg);
+}
+
+.tech-hero1__service {
+  position: relative;
+}
+
+.tech-hero1__dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 220px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(25, 53, 45, 0.12);
+  display: none;
+  z-index: 30;
+}
+
+.tech-hero1__dropdown.is-open {
+  display: grid;
+  gap: 2px;
+}
+
+.tech-hero1__dropdown a {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--th-nav);
+}
+
+.tech-hero1__dropdown a:hover {
+  background: #f3faf6;
+  color: var(--th-brand);
+}
+
+.tech-hero1__cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid #fff;
+  background: #045049;
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 1px rgba(38, 171, 127, 0.48);
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.tech-hero1__cta:hover {
+  background: var(--th-brand-hover);
+}
+
+.tech-hero1__cta:active {
+  transform: translateY(1px);
+}
+
+.tech-hero1__burger {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.tech-hero1__burger span {
+  display: block;
+  width: 20px;
+  height: 2px;
+  margin: 5px auto;
+  background: var(--th-nav);
+  border-radius: 2px;
+}
+
+/* —— 主内容 —— */
+.tech-hero1__main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px 180px;
+  text-align: center;
+}
+
+.tech-hero1__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 29px;
+  padding: 4px 14px 4px 10px;
+  border-radius: 56px;
+  border: 1px solid var(--th-badge-border);
+  background: var(--th-badge-bg);
+  backdrop-filter: blur(3px);
+  box-shadow:
+    0 2px 2px -1px rgba(7, 1, 19, 0.04),
+    0 1px 1px -0.5px rgba(7, 1, 19, 0.04);
+}
+
+.tech-hero1__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 100px;
+  background: var(--th-dot);
+  box-shadow: 0 0 4px 4px rgba(4, 255, 70, 0.2);
+  flex-shrink: 0;
+}
+
+.tech-hero1__badge-text {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 21px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--th-badge-text);
+  opacity: 0.95;
+  white-space: nowrap;
+}
+
+.tech-hero1__title {
+  margin: 12px 0 0;
+  max-width: 812px;
+  font-size: clamp(40px, 5.2vw, 72px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.028em;
+  background-image: linear-gradient(98deg, #232d37 41%, #143f40 71%, #045049 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.tech-hero1__subtitle {
+  margin: 24px auto 0;
+  max-width: 638px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: -0.02em;
+  color: var(--th-muted);
+}
+
+.tech-hero1__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 60px;
+}
+
+.tech-hero1__ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 12px 20px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 28px;
+  color: #000;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.tech-hero1__ghost:hover {
+  color: var(--th-brand);
+}
+
+/* —— 底部数据条 —— */
+.tech-hero1__stats {
+  position: relative;
+  z-index: 2;
+  width: min(1205px, calc(100% - 48px));
+  margin: 0 auto 40px;
+  padding: 18px 23px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  border-radius: 24px;
+  box-shadow:
+    0 0 0 8px rgba(0, 0, 0, 0.04),
+    0 21px 8px rgba(0, 0, 0, 0.01),
+    0 12px 7px rgba(0, 0, 0, 0.02),
+    0 5px 5px rgba(0, 0, 0, 0.03),
+    0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.tech-hero1__stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tech-hero1__stat-icon {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.tech-hero1__stat-icon::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(179, 217, 140, 0.55) 0%, rgba(179, 217, 140, 0) 72%);
+}
+
+.tech-hero1__stat-icon img {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+
+.tech-hero1__stat-copy {
+  text-align: left;
+  min-width: 0;
+}
+
+.tech-hero1__stat-value {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--th-ink-deep);
+}
+
+.tech-hero1__stat-label {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: rgba(0, 0, 0, 0.7);
+}
+
+/* 入场 */
+.tech-hero1__main > *,
+.tech-hero1__stats {
+  animation: th-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tech-hero1__title {
+  animation-delay: 80ms;
+}
+
+.tech-hero1__subtitle {
+  animation-delay: 140ms;
+}
+
+.tech-hero1__actions {
+  animation-delay: 200ms;
+}
+
+.tech-hero1__stats {
+  animation-delay: 280ms;
+}
+
+@keyframes th-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-hero1__main > *,
+  .tech-hero1__stats {
+    animation: none;
+  }
+}
+
+/* —— 响应式 —— */
+@media (max-width: 1100px) {
+  .tech-hero1__menu {
+    gap: 22px;
+  }
+
+  .tech-hero1__stat-icon {
+    width: 64px;
+    height: 64px;
+  }
+
+  .tech-hero1__stat-value {
+    font-size: 32px;
+  }
+
+  .tech-hero1__stat-label {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 860px) {
+  .tech-hero1__nav {
+    height: 72px;
+    padding: 0 20px;
+  }
+
+  .tech-hero1__burger {
+    display: block;
+  }
+
+  .tech-hero1__cta--nav {
+    display: none;
+  }
+
+  .tech-hero1__menu {
+    display: none;
+    position: absolute;
+    top: 72px;
+    left: 16px;
+    right: 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 12px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 18px 40px rgba(25, 53, 45, 0.14);
+  }
+
+  .tech-hero1__menu.is-open {
+    display: flex;
+  }
+
+  .tech-hero1__link {
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+
+  .tech-hero1__dropdown {
+    position: static;
+    transform: none;
+    min-width: 0;
+    box-shadow: none;
+    border: 0;
+    padding: 0 0 0 12px;
+  }
+
+  .tech-hero1__main {
+    padding: 28px 20px 32px;
+  }
+
+  .tech-hero1__subtitle {
+    font-size: 16px;
+  }
+
+  .tech-hero1__actions {
+    margin-top: 32px;
+    flex-wrap: wrap;
+  }
+
+  .tech-hero1__stats {
+    width: calc(100% - 32px);
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 16px;
+    gap: 12px 8px;
+  }
+
+  .tech-hero1__stat-icon {
+    width: 52px;
+    height: 52px;
+  }
+
+  .tech-hero1__stat-icon img {
+    width: 22px;
+    height: 22px;
+  }
+
+  .tech-hero1__stat-value {
+    font-size: 28px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tech-hero1__badge-text {
+    font-size: 11px;
+  }
+}

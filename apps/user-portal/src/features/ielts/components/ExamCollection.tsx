@@ -47,23 +47,31 @@ export interface YearCollection {
   totalSets: number;
 }
 
+function isExamYear(year: number) {
+  return Number.isInteger(year) && year >= 1990 && year <= 2100;
+}
+
 export function buildYearCollections(rows: IeltsSetListItem[]): YearCollection[] {
   const byYear = new Map<number, IeltsSetListItem[]>();
+  const undated: IeltsSetListItem[] = [];
   for (const row of rows) {
-    const year = Number(row.date.slice(0, 4));
-    if (!Number.isFinite(year)) continue;
+    const year = Number(row.date?.slice(0, 4));
+    if (!isExamYear(year)) {
+      undated.push(row);
+      continue;
+    }
     const list = byYear.get(year) ?? [];
     list.push(row);
     byYear.set(year, list);
   }
 
-  return Array.from(byYear.entries())
+  const collections = Array.from(byYear.entries())
     .sort((a, b) => b[0] - a[0])
     .map(([year, sets]) => {
       const byMonth = new Map<number, IeltsSetListItem[]>();
       for (const s of sets) {
-        const m = Number(s.date.slice(5, 7));
-        if (!Number.isFinite(m)) continue;
+        const m = Number(s.date?.slice(5, 7));
+        if (!Number.isInteger(m) || m < 1 || m > 12) continue;
         const list = byMonth.get(m) ?? [];
         list.push(s);
         byMonth.set(m, list);
@@ -100,7 +108,34 @@ export function buildYearCollections(rows: IeltsSetListItem[]): YearCollection[]
         volumes,
         totalSets: sets.length,
       };
+    })
+    .filter((c) => c.volumes.length > 0);
+
+  if (undated.length > 0) {
+    const sorted = [...undated];
+    collections.push({
+      year: 0,
+      title: '其他套题',
+      volumes: [
+        {
+          month: 0,
+          label: '未标注日期',
+          sets: sorted,
+          takenCount: sorted.length,
+          status: sorted.some((s) => s.overallStatus === 'in_progress')
+            ? 'in_progress'
+            : sorted.every((s) => s.overallStatus === 'completed')
+              ? 'completed'
+              : 'not_started',
+          isFree: sorted.some((s) => s.isFree),
+          primarySet: sorted[0],
+        },
+      ],
+      totalSets: undated.length,
     });
+  }
+
+  return collections;
 }
 
 function formatTaken(n: number) {
@@ -128,7 +163,7 @@ export function ExamCollection({ collection, onSelectVolume }: ExamCollectionPro
       <div className="ielts-collection-cover" style={coverStyle(year)} aria-hidden>
         <div className="ielts-collection-cover-inner">
           <span className="ielts-collection-cover-kicker">雅思真题</span>
-          <span className="ielts-collection-cover-year">{year}</span>
+          <span className="ielts-collection-cover-year">{year > 0 ? year : '其他'}</span>
           <span className="ielts-collection-cover-foot">共 {totalSets} 套</span>
         </div>
         <div className="ielts-collection-cover-deco" />
@@ -140,20 +175,19 @@ export function ExamCollection({ collection, onSelectVolume }: ExamCollectionPro
           <p>请选择月份卷开始练习 · 支持完整模考与分科练习</p>
         </header>
 
-        <div className="ielts-volume-grid" role="list">
+        <div className="ielts-volume-grid">
           {volumes.map((vol) => (
             <button
               key={`${year}-${vol.month}`}
               type="button"
-              role="listitem"
               className={`ielts-volume-card status-${vol.status}${vol.isFree ? ' is-free' : ''}`}
               onClick={() => onSelectVolume(vol, collection)}
             >
               <span className="ielts-volume-month">{vol.label}</span>
-              <span className="ielts-volume-meta">
-                {formatTaken(vol.takenCount)} 人次练习
-              </span>
-              {vol.status === 'completed' && <span className="ielts-volume-badge done">已完成</span>}
+              <span className="ielts-volume-meta">{formatTaken(vol.takenCount)} 人次练习</span>
+              {vol.status === 'completed' && (
+                <span className="ielts-volume-badge done">已完成</span>
+              )}
               {vol.status === 'in_progress' && (
                 <span className="ielts-volume-badge doing">进行中</span>
               )}

@@ -161,7 +161,11 @@ export default function ToolsPage() {
                 </button>
               ))}
             </div>
-            <button type="button" className="tools-hero-link" onClick={() => navigate('/ielts')}>
+            <button
+              type="button"
+              className="tools-hero-link"
+              onClick={() => navigate('/ielts/practice')}
+            >
               打开真题库 <span className="tools-arrow">→</span>
             </button>
           </div>
@@ -215,7 +219,11 @@ export default function ToolsPage() {
         <section className="tools-stats" aria-label="工具亮点">
           <div className="tools-stats-lead">
             <p className="tools-stats-kicker">为什么用备考工具箱</p>
-            <button type="button" className="tools-stats-link" onClick={() => navigate('/ielts')}>
+            <button
+              type="button"
+              className="tools-stats-link"
+              onClick={() => navigate('/ielts/practice')}
+            >
               了解真题库 <span className="tools-arrow">→</span>
             </button>
           </div>

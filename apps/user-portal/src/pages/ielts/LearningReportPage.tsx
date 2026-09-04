@@ -16,6 +16,7 @@ import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import { UnlockDialog } from '../../features/ielts/components/UnlockDialog';
 import { useLearningReport } from '../../features/ielts/hooks/useIeltsReport';
 import { useMembership } from '../../features/ielts/hooks/useMembership';
+import { formatScore } from '../../features/ielts/utils/score';
 
 export default function LearningReportPage() {
   const { canPractice } = useMembership();
@@ -46,10 +47,7 @@ export default function LearningReportPage() {
   }
 
   const accuracyPct = Math.round((data.overallAccuracy ?? 0) * 100);
-  const bandLabel =
-    data.averageBand != null && Number.isFinite(data.averageBand)
-      ? data.averageBand.toFixed(1)
-      : '—';
+  const bandLabel = formatScore(data.averageBand);
 
   // Chart series: convert 0–1 accuracy to percent; drop null subject points as 0 for series continuity
   const trendData = (data.subjectTrend ?? []).map((row) => ({

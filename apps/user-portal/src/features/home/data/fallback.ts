@@ -1,4 +1,4 @@
-import type { CarouselDto, ScoreBoardCaseDto, TeacherDto, TestimonialDto } from '@qhxh/types';
+import type { CarouselDto, TeacherDto, TestimonialDto } from '@qhxh/types';
 
 export const FALLBACK_CAROUSEL: CarouselDto[] = [
   {
@@ -81,59 +81,6 @@ export const FALLBACK_TEACHERS: TeacherDto[] = [
     avatar: '/teachers/teacher-06-liuyang.jpg',
     subjects: ['留学规划', '背景提升'],
     introduction: '多年留学申请经验，擅长根据学生特点定制选校与备考时间线。',
-  },
-];
-
-export const FALLBACK_SCOREBOARD: ScoreBoardCaseDto[] = [
-  {
-    id: 1,
-    studentName: '张同学',
-    beforeScore: 5.5,
-    afterScore: 7.0,
-    examType: 'ielts',
-    subject: 'IELTS 总分',
-    testDate: '2026-03-15',
-    comment: '从 5.5 到 7.0，感谢老师一直耐心纠正我的口语逻辑。',
-  },
-  {
-    id: 2,
-    studentName: '李同学',
-    beforeScore: 6.0,
-    afterScore: 7.5,
-    examType: 'ielts',
-    subject: 'IELTS 总分',
-    testDate: '2026-04-02',
-    comment: '写作框架太有用了，考试时思路清晰很多。',
-  },
-  {
-    id: 3,
-    studentName: '王同学',
-    beforeScore: 5.0,
-    afterScore: 6.5,
-    examType: 'ielts',
-    subject: 'IELTS 总分',
-    testDate: '2026-02-20',
-    comment: '听力精听方法让我从听不懂到能抓住关键词。',
-  },
-  {
-    id: 4,
-    studentName: '陈同学',
-    beforeScore: 78,
-    afterScore: 92,
-    examType: 'alevel',
-    subject: 'A-Level Math',
-    testDate: '2026-03-28',
-    comment: '数学老师把真题套路讲得很透，考试时节省了很多时间。',
-  },
-  {
-    id: 5,
-    studentName: '刘同学',
-    beforeScore: 6.0,
-    afterScore: 7.0,
-    examType: 'ielts',
-    subject: 'IELTS 总分',
-    testDate: '2026-05-10',
-    comment: '口语模考让我提前适应了考场节奏，不再紧张。',
   },
 ];
 

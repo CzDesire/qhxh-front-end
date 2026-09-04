@@ -1,0 +1,94 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchLanding, heroImageForView } from './useLandingContent';
+
+vi.mock('../lib/api', () => ({
+  apiClient: {
+    get: vi.fn(),
+  },
+}));
+
+import { apiClient } from '../lib/api';
+
+const mockedGet = vi.mocked(apiClient.get);
+
+describe('fetchLanding', () => {
+  beforeEach(() => {
+    mockedGet.mockReset();
+  });
+
+  it('skips placeholder carousel images', async () => {
+    mockedGet.mockResolvedValue({
+      carousels: [
+        {
+          id: 1,
+          title: '占位',
+          imageUrl: 'https://cdn.example.com/banner1.jpg',
+          sortOrder: 1,
+          isEnabled: true,
+        },
+      ],
+      teachers: [],
+    });
+    const data = await fetchLanding();
+    expect(data.heroImage).toContain('hero-ripple.jpg');
+  });
+
+  it('uses the first enabled carousel image and maps home teachers', async () => {
+    mockedGet.mockResolvedValue({
+      carousels: [
+        {
+          id: 2,
+          title: '第二',
+          imageUrl: 'https://oss.example/hero-2.jpg',
+          sortOrder: 2,
+          isEnabled: true,
+        },
+        {
+          id: 1,
+          title: '第一',
+          imageUrl: 'https://oss.example/hero-1.jpg',
+          sortOrder: 1,
+          isEnabled: true,
+        },
+      ],
+      teachers: [
+        {
+          id: 9,
+          name: '林安然',
+          intro: '剑桥语言学硕士',
+          subjects: '雅思口语,剑桥硕士',
+          avatarUrl: 'https://oss.example/teacher.jpg',
+        },
+      ],
+    });
+
+    const data = await fetchLanding();
+    expect(data.heroImage).toBe('https://oss.example/hero-1.jpg');
+    expect(data.teachers).toHaveLength(1);
+    expect(data.teachers[0]).toMatchObject({
+      name: '林安然',
+      blurb: '剑桥语言学硕士',
+      tags: ['雅思口语', '剑桥硕士'],
+      image: 'https://oss.example/teacher.jpg',
+    });
+  });
+
+  it('falls back to local hero when carousel is empty', async () => {
+    mockedGet.mockResolvedValue({ carousels: [], teachers: [] });
+    const data = await fetchLanding();
+    expect(data.heroImage).toContain('hero-ripple.jpg');
+    expect(data.teachers.length).toBeGreaterThan(0);
+  });
+});
+
+describe('heroImageForView', () => {
+  it('does not expose a hero src before the home query resolves', () => {
+    expect(heroImageForView(undefined)).toBeUndefined();
+  });
+
+  it('uses the resolved carousel image once home data is available', () => {
+    expect(heroImageForView({ heroImage: 'https://oss.example/hero-1.jpg' })).toBe(
+      'https://oss.example/hero-1.jpg',
+    );
+  });
+});

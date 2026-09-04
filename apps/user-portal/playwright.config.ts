@@ -23,7 +23,7 @@ export default defineConfig({
     },
     {
       name: 'ui',
-      testMatch: /toolbox-ui\.spec\.ts/,
+      testMatch: /toolbox-ui\.spec\.ts|listening-audio\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
   ],

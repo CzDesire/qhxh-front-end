@@ -8,9 +8,9 @@ import { MainLayout } from '../layouts/MainLayout';
 
 const LoginPage = lazy(() => import('../pages/LoginPage'));
 const HomePage = lazy(() => import('../pages/home/HomePage'));
+const TechHero1Page = lazy(() => import('../pages/hero/TechHero1Page'));
 
 // 雅思模块
-const IeltsPage = lazy(() => import('../pages/ielts/IeltsPage'));
 const ToolsPage = lazy(() => import('../pages/ielts/ToolsPage'));
 const PracticeListPage = lazy(() => import('../pages/ielts/PracticeListPage'));
 const SetPracticePage = lazy(() => import('../pages/ielts/SetPracticePage'));
@@ -50,10 +50,12 @@ const CoursesPage = lazy(() => import('../pages/courses/CoursesPage'));
 const RecordedCoursePage = lazy(() => import('../pages/courses/RecordedCoursePage'));
 const MaterialsPage = lazy(() => import('../pages/materials/MaterialsPage'));
 const MaterialPreviewPage = lazy(() => import('../pages/materials/MaterialPreviewPage'));
-const ScoreBoardPage = lazy(() => import('../pages/scoreBoard/ScoreBoardPage'));
 const ProfilePage = lazy(() => import('../pages/profile/ProfilePage'));
 const ProfileInfoPage = lazy(() => import('../pages/profile/InfoPage'));
 const ProfileSecurityPage = lazy(() => import('../pages/profile/SecurityPage'));
+const SprintListPage = lazy(() => import('../pages/sprint/SprintListPage'));
+const SprintCreatePage = lazy(() => import('../pages/sprint/SprintCreatePage'));
+const SprintDetailPage = lazy(() => import('../pages/sprint/SprintDetailPage'));
 
 function Lazy({ children }: { children: React.ReactNode }) {
   // 路由懒加载只是在拉 JS chunk，不是 AI 推理——文案用「加载中」
@@ -85,6 +87,14 @@ export function AppRouter() {
                 </Lazy>
               ),
             },
+            {
+              path: '/hero',
+              element: (
+                <Lazy>
+                  <TechHero1Page />
+                </Lazy>
+              ),
+            },
           ],
         },
         {
@@ -93,11 +103,7 @@ export function AppRouter() {
             // —— 雅思：公开浏览 ——
             {
               path: '/ielts',
-              element: (
-                <Lazy>
-                  <IeltsPage />
-                </Lazy>
-              ),
+              element: <Navigate to="/ielts/practice" replace />,
             },
             // —— 备考工具箱（与真题库平行） ——
             {
@@ -228,11 +234,7 @@ export function AppRouter() {
             },
             {
               path: '/score-board',
-              element: (
-                <Lazy>
-                  <ScoreBoardPage />
-                </Lazy>
-              ),
+              element: <Navigate to="/" replace />,
             },
             // —— 需登录 ——
             {
@@ -420,6 +422,30 @@ export function AppRouter() {
                   element: (
                     <Lazy>
                       <AlevelReportPage />
+                    </Lazy>
+                  ),
+                },
+                {
+                  path: '/sprint',
+                  element: (
+                    <Lazy>
+                      <SprintListPage />
+                    </Lazy>
+                  ),
+                },
+                {
+                  path: '/sprint/new',
+                  element: (
+                    <Lazy>
+                      <SprintCreatePage />
+                    </Lazy>
+                  ),
+                },
+                {
+                  path: '/sprint/:id',
+                  element: (
+                    <Lazy>
+                      <SprintDetailPage />
                     </Lazy>
                   ),
                 },

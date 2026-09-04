@@ -2,7 +2,7 @@ import { Button } from '@qhxh/ui';
 import { Lock } from 'lucide-react';
 import type { AlevelPaperListItem } from '@qhxh/types';
 import { DifficultyStars } from '../../ielts/components/DifficultyStars';
-import { formatDuration, seasonLabel, subjectLabel, SUBJECT_ACCENT } from '../utils/labels';
+import { formatDuration, seasonLabel, subjectAccent, subjectLabel } from '../utils/labels';
 
 interface PracticeSetCardProps {
   paper: AlevelPaperListItem;
@@ -14,7 +14,7 @@ interface PracticeSetCardProps {
 export function PracticeSetCard({ paper, locked, onStart, onUnlock }: PracticeSetCardProps) {
   return (
     <article className="alevel-paper-card">
-      <div className="cover" style={{ background: SUBJECT_ACCENT[paper.subject] }}>
+      <div className="cover" style={{ background: subjectAccent(paper.subject) }}>
         <span>{paper.year}</span>
         <span style={{ opacity: 0.9 }}>{paper.paperNumber}</span>
       </div>
@@ -22,8 +22,12 @@ export function PracticeSetCard({ paper, locked, onStart, onUnlock }: PracticeSe
         <div className="title">{paper.title}</div>
         <div className="meta">
           <span>{subjectLabel(paper.subject)}</span>
-          <span>·</span>
-          <span>{seasonLabel(paper.season)}</span>
+          {paper.season ? (
+            <>
+              <span>·</span>
+              <span>{seasonLabel(paper.season)}</span>
+            </>
+          ) : null}
           <span>·</span>
           <span>{paper.questionCount} 题</span>
           <span>·</span>

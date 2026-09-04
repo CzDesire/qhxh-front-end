@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Selector, Stack, TextArea, TextInput } from '@qhxh/ui';
+import { Button, Selector, Stack, Text, TextArea, TextInput } from '@qhxh/ui';
 import type { ScheduleDto, ScheduleStatus } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
@@ -67,15 +67,17 @@ export default function ScheduleDetailPage() {
             onChange={(value) => handleChange('endTime', value)}
           />
           <TextInput
-            label="教师"
-            value={values.teacherName || ''}
-            onChange={(value) => handleChange('teacherName', value)}
+            label="教师 ID"
+            value={values.teacherId ? String(values.teacherId) : ''}
+            onChange={(value) => handleChange('teacherId', Number(value) || undefined)}
           />
+          <Text type="supporting">{values.teacherName || '未解析教师名'}</Text>
           <TextInput
-            label="学员"
-            value={values.studentName || ''}
-            onChange={(value) => handleChange('studentName', value)}
+            label="学员 ID"
+            value={values.studentId ? String(values.studentId) : ''}
+            onChange={(value) => handleChange('studentId', Number(value) || undefined)}
           />
+          <Text type="supporting">{values.studentName || '未解析学员名'}</Text>
           <TextInput
             label="科目"
             value={values.subject || ''}

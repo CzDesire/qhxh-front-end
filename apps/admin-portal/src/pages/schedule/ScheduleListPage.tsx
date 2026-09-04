@@ -25,7 +25,7 @@ export default function ScheduleListPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'list' | 'calendar'>('list');
-  const { list, remove, create } = useContentCrud<ScheduleDto>('schedules');
+  const { list, remove } = useContentCrud<ScheduleDto>('schedules');
 
   const filtered = (list.data || []).filter(
     (item) =>
@@ -34,18 +34,8 @@ export default function ScheduleListPage() {
       (item.teacherName || '').includes(search),
   );
 
-  const handleQuickCreate = async () => {
-    const start = new Date();
-    start.setHours(start.getHours() + 2, 0, 0, 0);
-    const end = new Date(start.getTime() + 60 * 60 * 1000);
-    await create.mutateAsync({
-      title: '新建 1v1 课程',
-      startTime: start.toISOString(),
-      endTime: end.toISOString(),
-      status: 'scheduled',
-      subject: 'IELTS',
-      location: '线上 ClassIn',
-    });
+  const handleQuickCreate = () => {
+    navigate('/schedule/book');
   };
 
   return (
@@ -53,7 +43,7 @@ export default function ScheduleListPage() {
       <PageHeader
         title="排课管理"
         description="排课 / 调课 / 取消；消耗轨道 B 课时，不等于会员权益"
-        createLabel="快速排课"
+        createLabel="预约排课"
         onCreate={handleQuickCreate}
         extra={
           <Selector
@@ -128,10 +118,13 @@ export default function ScheduleListPage() {
               key: 'status',
               header: '状态',
               render: (row) => (
-                <Badge
-                  label={STATUS_LABEL[row.status || 'scheduled']}
-                  variant={STATUS_VARIANT[row.status || 'scheduled']}
-                />
+                <Stack direction="horizontal" gap={1}>
+                  <Badge
+                    label={STATUS_LABEL[row.status || 'scheduled']}
+                    variant={STATUS_VARIANT[row.status || 'scheduled']}
+                  />
+                  {row.forceBooked ? <Badge label="强制" variant="warning" /> : null}
+                </Stack>
               ),
             },
             {

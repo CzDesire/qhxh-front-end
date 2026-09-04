@@ -1,5 +1,5 @@
 import { Suspense, lazy, type ComponentType, useMemo } from 'react';
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { Navigate, createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { ProtectedRoute } from '@qhxh/auth';
 import { Thinking } from '@qhxh/ui';
 import { AuthLayout } from '../layouts/AuthLayout';
@@ -22,8 +22,6 @@ const CollectionListPage = lazy(() => import('../pages/collections/CollectionLis
 const CollectionFormPage = lazy(() => import('../pages/collections/CollectionFormPage'));
 const MaterialListPage = lazy(() => import('../pages/materials/MaterialListPage'));
 const MaterialFormPage = lazy(() => import('../pages/materials/MaterialFormPage'));
-const ScoreBoardListPage = lazy(() => import('../pages/scoreBoard/ScoreBoardListPage'));
-const ScoreBoardFormPage = lazy(() => import('../pages/scoreBoard/ScoreBoardFormPage'));
 const IeltsSetListPage = lazy(() => import('../pages/ieltsSets/IeltsSetListPage'));
 const IeltsSetDetailPage = lazy(() => import('../pages/ieltsSets/IeltsSetDetailPage'));
 const AlevelPaperListPage = lazy(() => import('../pages/alevelPapers/AlevelPaperListPage'));
@@ -106,9 +104,9 @@ export function AppRouter() {
                 { path: '/content/materials', element: lazyPage(MaterialListPage) },
                 { path: '/content/materials/new', element: lazyPage(MaterialFormPage) },
                 { path: '/content/materials/:id/edit', element: lazyPage(MaterialFormPage) },
-                { path: '/content/score-board', element: lazyPage(ScoreBoardListPage) },
-                { path: '/content/score-board/new', element: lazyPage(ScoreBoardFormPage) },
-                { path: '/content/score-board/:id/edit', element: lazyPage(ScoreBoardFormPage) },
+                { path: '/content/score-board', element: <Navigate to="/" replace /> },
+                { path: '/content/score-board/new', element: <Navigate to="/" replace /> },
+                { path: '/content/score-board/:id/edit', element: <Navigate to="/" replace /> },
                 { path: '/content/ielts-sets', element: lazyPage(IeltsSetListPage) },
                 { path: '/content/ielts-sets/new', element: lazyPage(IeltsSetDetailPage) },
                 { path: '/content/ielts-sets/:setId', element: lazyPage(IeltsSetDetailPage) },

@@ -4,11 +4,9 @@ import { Button, EmptyState, Text, Thinking } from '@qhxh/ui';
 import { Heading } from '@astryxdesign/core/Heading';
 import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
 import { useAlevelKnowledgePoints } from '../../features/alevel/hooks/useAlevelKnowledgePoints';
-import {
-  ALEVEL_SUBJECT_LABELS,
-  type AlevelKnowledgeNode,
-  type AlevelSubject,
-} from '@qhxh/types';
+import { useAlevelSubjects } from '../../features/alevel/hooks/useAlevelSubjects';
+import { subjectLabel } from '../../features/alevel/utils/labels';
+import type { AlevelKnowledgeNode } from '@qhxh/types';
 import '../../features/alevel/alevel.css';
 
 function KnowledgeNodeList({
@@ -48,10 +46,7 @@ function KnowledgeNodeList({
   );
 }
 
-function findNode(
-  nodes: AlevelKnowledgeNode[],
-  id: string,
-): AlevelKnowledgeNode | undefined {
+function findNode(nodes: AlevelKnowledgeNode[], id: string): AlevelKnowledgeNode | undefined {
   for (const n of nodes) {
     if (n.id === id) return n;
     if (n.children) {
@@ -65,7 +60,9 @@ function findNode(
 export default function KnowledgePointsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const subject = (searchParams.get('subject') as AlevelSubject) || 'math';
+  const { data: subjects = [], isLoading: subjectsLoading } = useAlevelSubjects();
+  const requested = searchParams.get('subject') || '';
+  const subject = subjects.find((s) => s.id === requested)?.id || subjects[0]?.id || '';
   const { data: tree = [], isLoading } = useAlevelKnowledgePoints(subject);
   const [activeId, setActiveId] = useState<string | undefined>();
 
@@ -85,26 +82,30 @@ export default function KnowledgePointsPage() {
         <Button variant="ghost" size="sm" label="返回" onClick={() => navigate('/alevel')} />
       </div>
 
-      <div className="alevel-chip-row" role="tablist" aria-label="科目">
-        {(Object.keys(ALEVEL_SUBJECT_LABELS) as AlevelSubject[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={subject === key}
-            className={`alevel-chip${subject === key ? ' active' : ''}`}
-            onClick={() => {
-              setSearchParams({ subject: key }, { replace: true });
-              setActiveId(undefined);
-            }}
-          >
-            {ALEVEL_SUBJECT_LABELS[key]}
-          </button>
-        ))}
-      </div>
+      {subjects.length > 0 ? (
+        <div className="alevel-chip-row" role="tablist" aria-label="科目">
+          {subjects.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={subject === item.id}
+              className={`alevel-chip${subject === item.id ? ' active' : ''}`}
+              onClick={() => {
+                setSearchParams({ subject: item.id }, { replace: true });
+                setActiveId(undefined);
+              }}
+            >
+              {item.name || subjectLabel(item.id)}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
-      {isLoading ? (
+      {subjectsLoading || isLoading ? (
         <Thinking variant="inline" label="加载知识点…" />
+      ) : subjects.length === 0 ? (
+        <EmptyState title="暂无已上架科目" description="管理端上传试卷后，对应科目会出现在这里" />
       ) : tree.length === 0 ? (
         <EmptyState title="暂无知识点" description="该科目知识点尚未配置" />
       ) : (

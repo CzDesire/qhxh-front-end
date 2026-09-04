@@ -2,6 +2,7 @@ import { Button, Heading, Stack, Text } from '@qhxh/ui';
 import type { SubjectMeta } from '@qhxh/types';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { PracticeStatusBadge } from './PracticeStatusBadge';
+import { formatScore } from '../utils/score';
 
 const ACCENT: Record<SubjectMeta['subject'], string> = {
   listening: 'var(--geist-blue-700, #006bff)',
@@ -17,11 +18,7 @@ interface SubjectEntryCardProps {
 
 export function SubjectEntryCard({ meta, onAction }: SubjectEntryCardProps) {
   const label =
-    meta.status === 'completed'
-      ? '重做'
-      : meta.status === 'in_progress'
-        ? '继续练习'
-        : '开始练习';
+    meta.status === 'completed' ? '重做' : meta.status === 'in_progress' ? '继续练习' : '开始练习';
 
   return (
     <div
@@ -59,9 +56,10 @@ export function SubjectEntryCard({ meta, onAction }: SubjectEntryCardProps) {
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          {meta.score.toFixed(1)}
+          {formatScore(meta.score)}
         </div>
       )}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- isolate button from card click */}
       <div style={{ marginTop: 'auto', width: '100%' }} onClick={(e) => e.stopPropagation()}>
         <Button
           label={label}

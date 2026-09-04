@@ -64,7 +64,13 @@ export const MOCK_ALEVEL_SUBJECTS: AlevelSubjectMeta[] = [
   },
 ];
 
-function makeChoice(id: number, text: string, options: string[], answer: string, score = 5): QuestionDto {
+function makeChoice(
+  id: number,
+  text: string,
+  options: string[],
+  answer: string,
+  score = 5,
+): QuestionDto {
   return {
     id,
     type: 'single_choice',
@@ -309,11 +315,7 @@ function buildQuestions(paper: Omit<AlevelPaperDto, 'questions'>): QuestionDto[]
           'A',
         ),
         makeFill(base + 2, '解方程：x² − 5x + 6 = 0（从小到大，用逗号分隔）', '2,3'),
-        makeEssay(
-          base + 3,
-          '证明：对任意正整数 n，n³ − n 能被 6 整除。请写出完整证明步骤。',
-          12,
-        ),
+        makeEssay(base + 3, '证明：对任意正整数 n，n³ − n 能被 6 整除。请写出完整证明步骤。', 12),
         makeChoice(
           base + 4,
           '函数 y = e^{2x} 在 x = 0 处的切线斜率为？',
@@ -358,22 +360,12 @@ function buildQuestions(paper: Omit<AlevelPaperDto, 'questions'>): QuestionDto[]
           14,
         ),
         makeEssay(base + 6, '设计实验验证欧姆定律，写出器材、步骤与误差来源分析。', 16),
-        makeChoice(
-          base + 7,
-          '下列哪一项属于矢量？',
-          ['质量', '温度', '动量', '时间'],
-          'C',
-        ),
+        makeChoice(base + 7, '下列哪一项属于矢量？', ['质量', '温度', '动量', '时间'], 'C'),
         makeEssay(base + 8, '解释为什么卫星在椭圆轨道近地点速度最大。', 10),
       ].slice(0, paper.questionCount);
     case 'chemistry':
       return [
-        makeChoice(
-          base + 1,
-          '下列分子中键角最大的是？',
-          ['CH₄', 'NH₃', 'H₂O', 'CO₂'],
-          'D',
-        ),
+        makeChoice(base + 1, '下列分子中键角最大的是？', ['CH₄', 'NH₃', 'H₂O', 'CO₂'], 'D'),
         makeChoice(
           base + 2,
           '元素周期表中，同一周期从左到右原子半径总体？',
@@ -384,12 +376,7 @@ function buildQuestions(paper: Omit<AlevelPaperDto, 'questions'>): QuestionDto[]
         makeEssay(base + 4, '写出乙醇与浓硫酸在 170°C 反应的主产物与反应类型。', 10),
         makeEssay(base + 5, '解释为什么 HF 的沸点高于 HCl。', 12),
         makeEssay(base + 6, '完成并配平：KMnO₄ + HCl → MnCl₂ + Cl₂ + …（酸性条件）', 14),
-        makeChoice(
-          base + 7,
-          '下列属于强电解质的是？',
-          ['氨水', '醋酸', '氢氧化钠', '葡萄糖'],
-          'C',
-        ),
+        makeChoice(base + 7, '下列属于强电解质的是？', ['氨水', '醋酸', '氢氧化钠', '葡萄糖'], 'C'),
         makeEssay(base + 8, '比较 SN1 与 SN2 反应机理的差异，并各举一例。', 12),
       ].slice(0, paper.questionCount);
     case 'biology':
@@ -542,8 +529,20 @@ export const MOCK_ALEVEL_REPORTS: AlevelReportDto[] = [
     manualReview: false,
     createdAt: '2024-12-18T10:25:00Z',
     corrections: [
-      { questionId: 10011, score: 5, maxScore: 5, comment: '导数计算正确。', knowledgePoints: ['微积分'] },
-      { questionId: 10012, score: 4, maxScore: 4, comment: '因式分解正确。', knowledgePoints: ['代数'] },
+      {
+        questionId: 10011,
+        score: 5,
+        maxScore: 5,
+        comment: '导数计算正确。',
+        knowledgePoints: ['微积分'],
+      },
+      {
+        questionId: 10012,
+        score: 4,
+        maxScore: 4,
+        comment: '因式分解正确。',
+        knowledgePoints: ['代数'],
+      },
       {
         questionId: 10013,
         score: 9,
@@ -551,7 +550,13 @@ export const MOCK_ALEVEL_REPORTS: AlevelReportDto[] = [
         comment: '证明思路正确，中间一步建议补充“n(n−1)(n+1) 为连续三整数”的说明。',
         knowledgePoints: ['数论'],
       },
-      { questionId: 10014, score: 5, maxScore: 5, comment: '切线斜率计算正确。', knowledgePoints: ['微积分'] },
+      {
+        questionId: 10014,
+        score: 5,
+        maxScore: 5,
+        comment: '切线斜率计算正确。',
+        knowledgePoints: ['微积分'],
+      },
       {
         questionId: 10015,
         score: 12,
@@ -559,7 +564,13 @@ export const MOCK_ALEVEL_REPORTS: AlevelReportDto[] = [
         comment: '速度加速度计算正确，运动状态描述略简略。',
         knowledgePoints: ['力学'],
       },
-      { questionId: 10016, score: 10, maxScore: 10, comment: '不定积分完整。', knowledgePoints: ['微积分'] },
+      {
+        questionId: 10016,
+        score: 10,
+        maxScore: 10,
+        comment: '不定积分完整。',
+        knowledgePoints: ['微积分'],
+      },
     ],
     knowledgeStats: [
       { name: '微积分', mastery: 88 },
@@ -621,7 +632,8 @@ export function buildAlevelReportFromSubmit(input: {
     totalScore: result?.maxScore ?? paper?.totalScore ?? 100,
     aiFeedback: result?.feedback ?? 'AI 批改完成，请结合解析巩固薄弱知识点。',
     requestId: result?.requestId ?? `req-alevel-${recordId}`,
-    manualReview: (result?.feedback ?? '').includes('人工') || (result?.feedback ?? '').includes('Manual'),
+    manualReview:
+      (result?.feedback ?? '').includes('人工') || (result?.feedback ?? '').includes('Manual'),
     createdAt: new Date().toISOString(),
     corrections:
       result?.corrections?.map((c) => ({
@@ -629,13 +641,13 @@ export function buildAlevelReportFromSubmit(input: {
         score: c.score,
         comment: c.comment,
       })) ??
-      (paper?.questions.map((q) => ({
+      paper?.questions.map((q) => ({
         questionId: q.id,
         score: Math.round(q.score * 0.8),
         maxScore: q.score,
         comment: '答案基本正确，细节可再完善。',
       })) ??
-      []),
+      [],
     knowledgeStats: (paper?.knowledgePoints ?? ['综合']).map((name, i) => ({
       name,
       mastery: 70 + ((i * 7) % 25),
@@ -644,6 +656,7 @@ export function buildAlevelReportFromSubmit(input: {
 }
 
 export const MOCK_ALEVEL_KNOWLEDGE: Record<AlevelSubject, AlevelKnowledgeNode[]> = {
+  further_math: [],
   math: [
     {
       id: 'math-algebra',
@@ -817,8 +830,7 @@ export const MOCK_PHOTO_RESULTS: Record<string, AlevelPhotoCorrectionResult> = {
     ],
     knowledgePoints: ['运动学', '匀加速直线运动'],
     difficulty: 2,
-    referenceAnswer:
-      '由 s = ut + ½at²，u=0，s=32，t=4 → a = 4 m/s²；v = u + at = 16 m/s。',
+    referenceAnswer: '由 s = ut + ½at²，u=0，s=32，t=4 → a = 4 m/s²；v = u + at = 16 m/s。',
     steps: [
       '确认初速度 u = 0，位移 s = 32 m，时间 t = 4 s',
       '代入 s = ut + ½at² 得 a = 2s/t² = 4 m/s²',

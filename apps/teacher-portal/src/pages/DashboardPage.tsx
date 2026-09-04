@@ -1,14 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import {
-  Button,
-  Card,
-  EmptyState,
-  Grid,
-  Stack,
-  StatCard,
-  Text,
-  Thinking,
-} from '@qhxh/ui';
+import { Button, Card, EmptyState, Grid, Stack, StatCard, Text, Thinking } from '@qhxh/ui';
 import { BookOpen, CalendarDays, TrendingUp } from 'lucide-react';
 import { useDashboard } from '../features/teacher/hooks/useDashboard';
 import { getClassInEnterState, openClassIn } from '../features/teacher/utils/classin';
@@ -51,9 +42,7 @@ export default function DashboardPage() {
     );
   }
 
-  const schedules = data.todaySchedules?.length
-    ? data.todaySchedules
-    : [];
+  const schedules = data.todaySchedules?.length ? data.todaySchedules : [];
 
   return (
     <Stack gap={6} padding={0}>
@@ -67,6 +56,7 @@ export default function DashboardPage() {
       <Grid columns={4} gap={4}>
         <StatCard title="本周课次" value={data.weeklyLessons} />
         <StatCard title="待批改" value={data.pendingGrading} />
+        <StatCard title="满绩冲刺" value={data.pendingSprintTasks ?? 0} />
         <StatCard title="进行中作业" value={data.activeHomework ?? 0} />
         <StatCard title="名下学员" value={data.activeStudents} />
       </Grid>
@@ -98,8 +88,8 @@ export default function DashboardPage() {
                         {s.title}
                       </Text>
                       <Text type="supporting" color="secondary">
-                        {formatTime(s.startTime)}–{formatTime(s.endTime)} ·{' '}
-                        {s.studentName || '-'} · {s.subject || '-'}
+                        {formatTime(s.startTime)}–{formatTime(s.endTime)} · {s.studentName || '-'} ·{' '}
+                        {s.subject || '-'}
                       </Text>
                     </Stack>
                     <EnterClassroomButton schedule={s} />

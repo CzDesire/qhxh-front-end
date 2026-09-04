@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { alevelPath } from '@qhxh/config';
 import type { AlevelReportDto } from '@qhxh/types';
 import { apiClient } from '../../../lib/api';
-import { getAlevelReport, MOCK_ALEVEL_REPORTS } from '../../../mocks/alevel-data';
 import { unwrapApiData } from '../utils/apiResult';
 
 function normalizeReport(data: Record<string, unknown>): AlevelReportDto {
@@ -55,18 +54,12 @@ export function useAlevelReport(recordId: number) {
   return useQuery({
     queryKey: ['alevel', 'report', recordId],
     queryFn: async (): Promise<AlevelReportDto> => {
-      try {
-        const res = await apiClient.get(alevelPath('report', recordId));
-        const data = unwrapApiData<Record<string, unknown>>(res);
-        if (data?.recordId != null || data?.practiceId != null) {
-          return normalizeReport(data);
-        }
-      } catch {
-        // fall through
+      const res = await apiClient.get(alevelPath('report', recordId));
+      const data = unwrapApiData<Record<string, unknown>>(res);
+      if (data?.recordId == null && data?.practiceId == null) {
+        throw new Error('报告不存在');
       }
-      const fallback = getAlevelReport(recordId);
-      if (!fallback) throw new Error('报告不存在');
-      return fallback;
+      return normalizeReport(data);
     },
     enabled: Number.isFinite(recordId) && recordId > 0,
     staleTime: 5 * 60 * 1000,
@@ -78,14 +71,15 @@ export function useAlevelReports() {
   return useQuery({
     queryKey: ['alevel', 'reports'],
     queryFn: async (): Promise<{ rows: AlevelReportDto[]; total: number }> => {
-      try {
-        const res = await apiClient.get(alevelPath('reports'));
-        const data = unwrapApiData<{ rows: AlevelReportDto[]; total: number }>(res);
-        if (data?.rows?.length) return data;
-        return { rows: MOCK_ALEVEL_REPORTS, total: MOCK_ALEVEL_REPORTS.length };
-      } catch {
-        return { rows: MOCK_ALEVEL_REPORTS, total: MOCK_ALEVEL_REPORTS.length };
+      const res = await apiClient.get(alevelPath('reports'));
+      const data = unwrapApiData<{ rows: AlevelReportDto[]; total: number } | AlevelReportDto[]>(
+        res,
+      );
+      if (Array.isArray(data)) {
+        return { rows: data, total: data.length };
       }
+      const rows = Array.isArray(data?.rows) ? data.rows : [];
+      return { rows, total: Number(data?.total ?? rows.length) };
     },
     staleTime: 2 * 60 * 1000,
     retry: 1,

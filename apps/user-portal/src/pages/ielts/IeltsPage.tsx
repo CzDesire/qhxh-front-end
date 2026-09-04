@@ -71,8 +71,7 @@ export default function IeltsPage() {
     if (sort === 'popular' || sort === 'ranking') {
       // 人气/排名：按派生 taken 总数倒序（build 内已有 takenCount）
       return [...built].sort((a, b) => {
-        const sum = (c: YearCollection) =>
-          c.volumes.reduce((acc, v) => acc + v.takenCount, 0);
+        const sum = (c: YearCollection) => c.volumes.reduce((acc, v) => acc + v.takenCount, 0);
         return sum(b) - sum(a);
       });
     }
@@ -84,6 +83,11 @@ export default function IeltsPage() {
     const set = volume.primarySet;
     if (!set.isFree && !canPractice) {
       setUnlockOpen(true);
+      return;
+    }
+    // 无考试日期的套题无法按年月筛选，进入完整列表
+    if (!collection.year || !volume.month) {
+      navigate('/ielts/practice');
       return;
     }
     // 单月多套 → 列表筛选；单套直接进入
@@ -110,9 +114,7 @@ export default function IeltsPage() {
             真题库
           </Text>
           <Heading level={1}>雅思真题库</Heading>
-          <Text type="supporting">
-            按年份合集浏览，选择月份卷开始模考
-          </Text>
+          <Text type="supporting">按年份合集浏览，选择月份卷开始模考</Text>
         </Stack>
         <Button
           label="全部列表"

@@ -18,6 +18,10 @@ import { ArrowLeft } from 'lucide-react';
 import type { IeltsSetAdminMeta } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { ImageUploadField } from '../../features/content/components/ImageUploadField';
+import { ListeningPartEditor } from './ListeningPartEditor';
+import { ReadingPassageEditor } from './ReadingPassageEditor';
+import { WritingTaskEditor } from './WritingTaskEditor';
+import { SpeakingPartEditor } from './SpeakingPartEditor';
 
 const TABS = [
   { id: 'meta', label: '元信息' },
@@ -58,12 +62,6 @@ export default function IeltsSetDetailPage() {
   const { list, create, update } = useContentCrud<IeltsSetAdminMeta & { id: number }>('ielts-sets');
   const [tab, setTab] = useState('meta');
   const [values, setValues] = useState<IeltsSetForm>(EMPTY);
-  const [contentNotes, setContentNotes] = useState({
-    listening: '',
-    reading: '',
-    writing: '',
-    speaking: '',
-  });
 
   const existing = useMemo(() => {
     if (isNew || !list.data) return undefined;
@@ -245,7 +243,7 @@ export default function IeltsSetDetailPage() {
                 />
               </Stack>
               <Text type="supporting" color="secondary">
-                四科配置状态由 section 数据自动汇总，不可手改；完整题目编辑后续对接 section 接口。
+                四科配置状态由 section 数据自动汇总，不可手改。听力请到「听力」Tab 上传音频和题目。
               </Text>
               <Stack direction="horizontal" gap={3} justify="end">
                 <Button
@@ -265,31 +263,21 @@ export default function IeltsSetDetailPage() {
             </Stack>
           </form>
         </Card>
-      ) : (
+      ) : isNew || !existing?.id ? (
         <Card padding={6}>
-          <Stack gap={4}>
-            <Text type="large">
-              {tab === 'listening' && '听力 Part 1–4（audioUrl、duration、questions[]）'}
-              {tab === 'reading' && '阅读 Passage 1–3（title、bodyHtml、questions[]）'}
-              {tab === 'writing' && '写作 Task 1–2（description、chartImageUrl、wordCountMin）'}
-              {tab === 'speaking' && '口语 Part 1–3（questions、cueCard、prepareSeconds）'}
-            </Text>
-            <Text type="supporting">
-              一期支持在此维护各科 JSON / 说明；完整题目编辑器可对接
-              `/api/v1/admin/ielts-sets/:id/sections` 后扩展。
-            </Text>
-            <TextArea
-              label="内容配置（JSON 或备注）"
-              value={contentNotes[tab as keyof typeof contentNotes] || ''}
-              onChange={(value) => setContentNotes((prev) => ({ ...prev, [tab]: value }))}
-              rows={12}
-              placeholder={`粘贴 ${tab} 内容 JSON，或填写配置说明`}
-            />
-            <Text type="supporting" color="secondary">
-              当前环境 section 内容由后端独立表维护；此备注仅本地草稿，保存元信息不会写入 section。
-            </Text>
+          <Stack gap={3}>
+            <Text type="large">{TABS.find((t) => t.id === tab)?.label || ''}</Text>
+            <Text type="supporting">请先在「元信息」保存套题，获得套题 ID 后再录入该科内容。</Text>
           </Stack>
         </Card>
+      ) : tab === 'listening' ? (
+        <ListeningPartEditor setId={existing.id} />
+      ) : tab === 'reading' ? (
+        <ReadingPassageEditor setId={existing.id} />
+      ) : tab === 'writing' ? (
+        <WritingTaskEditor setId={existing.id} />
+      ) : (
+        <SpeakingPartEditor setId={existing.id} />
       )}
     </Stack>
   );

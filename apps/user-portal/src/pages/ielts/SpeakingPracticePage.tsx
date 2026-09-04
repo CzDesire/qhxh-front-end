@@ -1,24 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import {
-  Button,
-  Card,
-  Dialog,
-  DialogHeader,
-  Stack,
-  Text,
-  TextArea,
-  Thinking,
-} from '@qhxh/ui';
+import { Button, Card, Dialog, DialogHeader, Stack, Text, TextArea, Thinking } from '@qhxh/ui';
 import { Mic, Square } from 'lucide-react';
-import { PartTabs } from '../../features/ielts/components/PartTabs';
+import { ExamSplitPane } from '../../features/ielts/components/ExamSplitPane';
+import { ExamFooterNav } from '../../features/ielts/components/ExamFooterNav';
 import { PracticeTopBar } from '../../features/ielts/components/PracticeTopBar';
-import {
-  useSaveDraft,
-  useSubmitPractice,
-} from '../../features/ielts/hooks/usePracticeActions';
+import { useSaveDraft, useSubmitPractice } from '../../features/ielts/hooks/usePracticeActions';
 import { useSpeakingPart } from '../../features/ielts/hooks/useSubjectContent';
 import { usePracticeStore } from '../../features/ielts/stores/practiceStore';
+import { PracticeLoadError } from '../../features/ielts/components/PracticeLoadError';
+import { availablePartsOf, flattenPracticeAnswers } from '../../features/ielts/utils/score';
 
 type AnswerMode = 'text' | 'audio';
 
@@ -29,7 +20,7 @@ export default function SpeakingPracticePage() {
   const part = Number(searchParams.get('part') || 1);
   const isMock = searchParams.get('mock') === '1';
 
-  const { data, isLoading } = useSpeakingPart(setId, part);
+  const { data, isLoading, isError, refetch } = useSpeakingPart(setId, part);
   const submit = useSubmitPractice();
   const saveDraft = useSaveDraft();
   const { answers, setAnswer, setSession, clearSession, startAt } = usePracticeStore();
@@ -73,7 +64,7 @@ export default function SpeakingPracticePage() {
   }, [recording]);
 
   const remainingSeconds = useMemo(() => (data?.durationMinutes ?? 5) * 60, [data]);
-  const question = data?.questions[qIndex];
+  const question = data?.questions?.[qIndex];
 
   const changePart = (next: number) => {
     if (next > 1 && !Object.keys(answers).length) {
@@ -120,16 +111,32 @@ export default function SpeakingPracticePage() {
       setId,
       subject: 'speaking',
       part,
-      answers,
+      answers: flattenPracticeAnswers(answers),
+      content: Object.values(flattenPracticeAnswers(answers)).join('\n'),
       durationSeconds: startAt ? Math.floor((Date.now() - startAt) / 1000) : 0,
     });
     clearSession();
   };
 
-  if (isLoading || !data) return <Thinking variant="page" />;
+  const parts = availablePartsOf(data);
+  const questions = data?.questions ?? [];
+  const answeredCount = questions.filter((q) => {
+    const v = answers[q.id] ?? answers[String(q.id)];
+    return v !== undefined && v !== '';
+  }).length;
+
+  if (isLoading) return <Thinking variant="page" />;
+  if (isError || !data) {
+    return (
+      <PracticeLoadError
+        onRetry={() => refetch()}
+        onBack={() => navigate('/ielts/practice?subject=speaking')}
+      />
+    );
+  }
 
   return (
-    <div style={{ minHeight: 'calc(100vh - 64px)', display: 'flex', flexDirection: 'column' }}>
+    <div className="exam-page">
       <PracticeTopBar
         title={`口语 · 第 ${part} 部分`}
         remainingSeconds={remainingSeconds}
@@ -137,39 +144,60 @@ export default function SpeakingPracticePage() {
         onBack={() => navigate(`/ielts/practice/${setId}`)}
         onExit={() => navigate(`/ielts/practice/${setId}`)}
         onExpire={() => setShowSubmit(true)}
+        onSubmit={() => setShowSubmit(true)}
+        rightExtra={
+          <Button
+            size="sm"
+            variant="ghost"
+            label="保存进度"
+            onClick={() => saveDraft.mutate({ setId, subject: 'speaking', part, answers })}
+          />
+        }
       />
 
-      <div style={{ padding: 'var(--spacing-4)', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <PartTabs labels={['第 1 部分', '第 2 部分', '第 3 部分']} value={part} onChange={changePart} />
-
-        {part === 2 && data.cueCard && (
-          <Card padding={4} style={{ background: 'var(--geist-background-200, #fafafa)' }}>
-            <Stack gap={2}>
-              <Text type="large" weight="medium">
-                {data.cueCard.topic}
-              </Text>
-              <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--color-text-secondary)' }}>
-                {data.cueCard.prompts.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ul>
-              {preparing && (
-                <Stack direction="horizontal" hAlign="between" vAlign="center">
-                  <Text type="label">准备时间：{prepareLeft}s</Text>
-                  <Button size="sm" label="开始回答" onClick={() => setPreparing(false)} />
-                </Stack>
-              )}
-            </Stack>
-          </Card>
-        )}
-
-        <Card padding={4}>
+      <ExamSplitPane
+        mobileLabels={{ left: '题目', right: '作答' }}
+        left={
           <Stack gap={3}>
-            <Text type="label" color="secondary">
-              问题 {qIndex + 1} / {data.questions.length}
-            </Text>
-            <Text type="large">{question?.content.text}</Text>
+            {part === 2 && data.cueCard && (
+              <Card padding={4} style={{ background: 'var(--geist-background-200, #fafafa)' }}>
+                <Stack gap={2}>
+                  <Text type="large" weight="medium">
+                    {data.cueCard.topic}
+                  </Text>
+                  <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--color-text-secondary)' }}>
+                    {data.cueCard.prompts.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                  {preparing && (
+                    <Stack direction="horizontal" hAlign="between" vAlign="center">
+                      <Text type="label">准备时间：{prepareLeft}s</Text>
+                      <Button size="sm" label="开始回答" onClick={() => setPreparing(false)} />
+                    </Stack>
+                  )}
+                </Stack>
+              </Card>
+            )}
 
+            {questions.length === 0 && (
+              <Text type="supporting">该部分暂无题目，请切换其他 Part 或返回口语题库。</Text>
+            )}
+
+            {question && (
+              <Card padding={4}>
+                <Stack gap={2}>
+                  <Text type="label" color="secondary">
+                    问题 {questions.length ? qIndex + 1 : 0} / {questions.length}
+                  </Text>
+                  <Text type="large">{question.content.text}</Text>
+                </Stack>
+              </Card>
+            )}
+          </Stack>
+        }
+        right={
+          <Stack gap={3}>
             <Stack direction="horizontal" gap={2}>
               <Button
                 size="sm"
@@ -191,7 +219,7 @@ export default function SpeakingPracticePage() {
                 isLabelHidden
                 value={String(answers[question?.id ?? ''] ?? answers[String(question?.id)] ?? '')}
                 onChange={(v) => question && setAnswer(question.id, v)}
-                rows={8}
+                rows={12}
                 placeholder="请输入您的回答内容..."
               />
             ) : (
@@ -218,6 +246,7 @@ export default function SpeakingPracticePage() {
                 </Text>
                 {typeof answers[question?.id ?? ''] === 'object' &&
                   answers[question?.id ?? ''] != null && (
+                    // eslint-disable-next-line jsx-a11y/media-has-caption -- 口语录音回放，无字幕轨
                     <audio
                       controls
                       src={(answers[question!.id] as { url: string }).url}
@@ -226,47 +255,59 @@ export default function SpeakingPracticePage() {
                   )}
               </Stack>
             )}
-          </Stack>
-        </Card>
-      </div>
 
-      <div
-        style={{
-          position: 'sticky',
-          bottom: 0,
-          borderTop: '1px solid var(--color-border)',
-          background: 'var(--color-background-surface)',
-          padding: 'var(--spacing-3) var(--spacing-4)',
-        }}
-      >
-        <Stack direction="horizontal" gap={2} hAlign="between">
-          <Button
-            variant="ghost"
-            label="保存进度"
-            onClick={() =>
-              saveDraft.mutate({ setId, subject: 'speaking', part, answers })
-            }
-          />
-          <Stack direction="horizontal" gap={2}>
-            <Button
-              variant="secondary"
-              label="下一题"
-              isDisabled={qIndex >= data.questions.length - 1}
-              onClick={() => setQIndex((i) => i + 1)}
-            />
-            <Button variant="primary" label="提交当前部分" onClick={() => setShowSubmit(true)} />
+            <Stack direction="horizontal" gap={2} hAlign="end">
+              <Button
+                variant="ghost"
+                label="上一题"
+                isDisabled={qIndex <= 0}
+                onClick={() => setQIndex((i) => Math.max(0, i - 1))}
+              />
+              <Button
+                variant="secondary"
+                label="下一题"
+                isDisabled={qIndex >= questions.length - 1}
+                onClick={() => setQIndex((i) => i + 1)}
+              />
+            </Stack>
           </Stack>
-        </Stack>
-      </div>
+        }
+      />
+
+      <ExamFooterNav
+        items={parts.map((p) => ({
+          key: p,
+          label: `Part ${p}`,
+          active: p === part,
+          summary: p === part ? undefined : `Part ${p}`,
+          dots:
+            p === part
+              ? questions.map((q, idx) => ({
+                  key: q.id,
+                  label: idx + 1,
+                  answered:
+                    (answers[q.id] ?? answers[String(q.id)]) !== undefined &&
+                    (answers[q.id] ?? answers[String(q.id)]) !== '',
+                  current: idx === qIndex,
+                  onClick: () => setQIndex(idx),
+                }))
+              : undefined,
+          onClick: () => changePart(p),
+        }))}
+        onPrev={() => setQIndex((i) => Math.max(0, i - 1))}
+        onNext={() => setQIndex((i) => Math.min(questions.length - 1, i + 1))}
+        canPrev={qIndex > 0}
+        canNext={qIndex < questions.length - 1}
+      />
 
       <Dialog isOpen={showSubmit} onOpenChange={setShowSubmit}>
         <DialogHeader
           title="提交口语"
-          subtitle="提交后将触发 AI 评分。确认提交？"
+          subtitle={`提交后将触发 AI 评分。本部分已答 ${answeredCount}/${questions.length} 题，确认提交？`}
           onOpenChange={setShowSubmit}
         />
         <div style={{ padding: 'var(--spacing-4)' }}>
-          <Stack direction="horizontal" gap={2} hAlign="end">
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <Button variant="ghost" label="继续回答" onClick={() => setShowSubmit(false)} />
             <Button
               variant="primary"
@@ -274,7 +315,7 @@ export default function SpeakingPracticePage() {
               onClick={handleSubmit}
               isLoading={submit.isPending}
             />
-          </Stack>
+          </div>
         </div>
       </Dialog>
     </div>

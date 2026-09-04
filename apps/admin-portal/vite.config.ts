@@ -16,7 +16,12 @@ export default defineConfig({
     proxy: {
       '/api': { target: 'http://localhost:8080', changeOrigin: true },
       // OSS 上传等系统资源（同源空 base 时走 dev proxy）
-      '/resource': { target: 'http://localhost:8080', changeOrigin: true },
+      '/resource': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        timeout: 15 * 60 * 1000,
+        proxyTimeout: 15 * 60 * 1000,
+      },
       // 直连 Plus/AuthCompat 根路径（VITE_API_BASE_URL 为空路径或同源时）
       '/captchaImage': { target: 'http://localhost:8080', changeOrigin: true },
       '/login': { target: 'http://localhost:8080', changeOrigin: true },

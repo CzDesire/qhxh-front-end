@@ -12,13 +12,14 @@ const ClassroomPage = lazy(() => import('../pages/classroom/ClassroomPage'));
 const GradingListPage = lazy(() => import('../pages/grading/GradingListPage'));
 const GradingDetailPage = lazy(() => import('../pages/grading/GradingDetailPage'));
 const SchedulePage = lazy(() => import('../pages/schedule/SchedulePage'));
+const AvailabilityPage = lazy(() => import('../pages/availability/AvailabilityPage'));
 const HomeworkListPage = lazy(() => import('../pages/homework/HomeworkListPage'));
 const HomeworkFormPage = lazy(() => import('../pages/homework/HomeworkFormPage'));
-const HomeworkSubmissionsPage = lazy(
-  () => import('../pages/homework/HomeworkSubmissionsPage'),
-);
+const HomeworkSubmissionsPage = lazy(() => import('../pages/homework/HomeworkSubmissionsPage'));
 const ProgressPage = lazy(() => import('../pages/progress/ProgressPage'));
 const NotesPage = lazy(() => import('../pages/notes/NotesPage'));
+const SprintListPage = lazy(() => import('../pages/sprint/SprintListPage'));
+const SprintDetailPage = lazy(() => import('../pages/sprint/SprintDetailPage'));
 
 function SuspensePage({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<Thinking variant="page" />}>{children}</Suspense>;
@@ -72,6 +73,14 @@ export function AppRouter() {
                       ),
                     },
                     {
+                      path: '/availability',
+                      element: (
+                        <SuspensePage>
+                          <AvailabilityPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
                       path: '/homework',
                       element: (
                         <SuspensePage>
@@ -100,6 +109,22 @@ export function AppRouter() {
                       element: (
                         <SuspensePage>
                           <HomeworkSubmissionsPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/sprint',
+                      element: (
+                        <SuspensePage>
+                          <SprintListPage />
+                        </SuspensePage>
+                      ),
+                    },
+                    {
+                      path: '/sprint/:id',
+                      element: (
+                        <SuspensePage>
+                          <SprintDetailPage />
                         </SuspensePage>
                       ),
                     },

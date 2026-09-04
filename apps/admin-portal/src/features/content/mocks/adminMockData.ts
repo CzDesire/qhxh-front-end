@@ -14,7 +14,6 @@ import type {
   KnowledgePointDto,
   MaterialDto,
   ScheduleDto,
-  ScoreBoardCaseDto,
   SubjectNodeDto,
   TeacherDto,
   TestimonialDto,
@@ -85,29 +84,6 @@ export const MOCK_TESTIMONIALS: TestimonialDto[] = [
     courseName: 'A-Level Math',
     sortOrder: 2,
     isEnabled: true,
-  },
-];
-
-export const MOCK_SCORE_BOARD: ScoreBoardCaseDto[] = [
-  {
-    id: 1,
-    studentName: '小雨',
-    beforeScore: 5.5,
-    afterScore: 7.0,
-    examType: 'ielts',
-    subject: 'IELTS 总分',
-    testDate: '2025-12-01',
-    comment: '坚持每日真题+精听',
-  },
-  {
-    id: 2,
-    studentName: 'Alex',
-    beforeScore: 60,
-    afterScore: 92,
-    examType: 'alevel',
-    subject: 'A-Level Math',
-    testDate: '2025-11-15',
-    comment: '重难点模块专项突破',
   },
 ];
 
@@ -478,9 +454,6 @@ const STORE: Record<string, MutableRow[]> = {
   carousels: MOCK_CAROUSEL.map((x) => ({ ...x })),
   teachers: MOCK_TEACHERS.map((x) => ({ ...x })),
   testimonials: MOCK_TESTIMONIALS.map((x) => ({ ...x })),
-  scoreBoard: MOCK_SCORE_BOARD.map((x) => ({ ...x })),
-  'score-cases': MOCK_SCORE_BOARD.map((x) => ({ ...x })),
-  'score-board': MOCK_SCORE_BOARD.map((x) => ({ ...x })),
   courses: MOCK_COURSES.map((x) => ({ ...x })),
   materials: MOCK_MATERIALS.map((x) => ({ ...x })),
   'ielts-sets': MOCK_IELTS_SETS.map((x) => ({ ...x })),

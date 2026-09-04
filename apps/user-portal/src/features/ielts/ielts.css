@@ -313,6 +313,12 @@
   gap: 12px;
 }
 
+.ielts-subject-grid button.ielts-subject-block {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+}
+
 .ielts-subject-block {
   display: flex;
   flex-direction: column;

@@ -5,25 +5,12 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
 import { PracticeSetCard } from '../../features/alevel/components/PracticeSetCard';
 import { useAlevelPapers } from '../../features/alevel/hooks/useAlevelPapers';
+import { useAlevelSubjects } from '../../features/alevel/hooks/useAlevelSubjects';
+import { seasonLabel, subjectLabel } from '../../features/alevel/utils/labels';
 import { UnlockDialog } from '../../features/ielts/components/UnlockDialog';
 import { useMembership } from '../../features/ielts/hooks/useMembership';
-import { ALEVEL_SUBJECT_LABELS, type AlevelPaperListItem, type AlevelSubject } from '@qhxh/types';
+import type { AlevelPaperListItem, AlevelSeason } from '@qhxh/types';
 import '../../features/alevel/alevel.css';
-
-const SUBJECT_TABS: { key: '' | AlevelSubject; label: string }[] = [
-  { key: '', label: '全部科目' },
-  ...Object.entries(ALEVEL_SUBJECT_LABELS).map(([key, label]) => ({
-    key: key as AlevelSubject,
-    label,
-  })),
-];
-
-const YEAR_TABS = ['', '2024', '2023'] as const;
-const SEASON_TABS: { key: string; label: string }[] = [
-  { key: '', label: '全部考季' },
-  { key: 'summer', label: '夏季' },
-  { key: 'winter', label: '冬季' },
-];
 
 const FREE_PREVIEW_LIMIT = 5;
 
@@ -34,9 +21,36 @@ export default function PracticeListPage() {
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [keyword, setKeyword] = useState(searchParams.get('keyword') || '');
 
-  const subject = (searchParams.get('subject') || '') as '' | AlevelSubject;
+  const subject = searchParams.get('subject') || '';
   const year = searchParams.get('year') || '';
   const season = searchParams.get('season') || '';
+  const { data: subjects = [] } = useAlevelSubjects();
+
+  const subjectTabs = useMemo(
+    () => [
+      { key: '', label: '全部科目' },
+      ...subjects.map((s) => ({ key: s.id, label: s.name || subjectLabel(s.id) })),
+    ],
+    [subjects],
+  );
+
+  const yearTabs = useMemo(() => {
+    const years = new Set<number>();
+    for (const s of subjects) {
+      if (subject && s.id !== subject) continue;
+      (s.years ?? []).forEach((y) => years.add(y));
+    }
+    return [...years].sort((a, b) => b - a).map(String);
+  }, [subjects, subject]);
+
+  const seasonTabs = useMemo(() => {
+    const seasons = new Set<string>();
+    for (const s of subjects) {
+      if (subject && s.id !== subject) continue;
+      (s.seasons ?? []).forEach((item) => seasons.add(item));
+    }
+    return [...seasons];
+  }, [subjects, subject]);
 
   const { data, isLoading } = useAlevelPapers({
     subject: subject || undefined,
@@ -92,7 +106,7 @@ export default function PracticeListPage() {
 
       <div className="alevel-toolbar">
         <div className="alevel-chip-row" role="tablist" aria-label="科目">
-          {SUBJECT_TABS.map((t) => (
+          {subjectTabs.map((t) => (
             <button
               key={t.key || 'all'}
               type="button"
@@ -105,34 +119,38 @@ export default function PracticeListPage() {
             </button>
           ))}
         </div>
-        <div className="alevel-chip-row" role="tablist" aria-label="年份">
-          {YEAR_TABS.map((y) => (
-            <button
-              key={y || 'all-year'}
-              type="button"
-              role="tab"
-              aria-selected={year === y}
-              className={`alevel-chip${year === y ? ' active' : ''}`}
-              onClick={() => patchParams({ year: y })}
-            >
-              {y || '全部年份'}
-            </button>
-          ))}
-        </div>
-        <div className="alevel-chip-row" role="tablist" aria-label="考季">
-          {SEASON_TABS.map((s) => (
-            <button
-              key={s.key || 'all-season'}
-              type="button"
-              role="tab"
-              aria-selected={season === s.key}
-              className={`alevel-chip${season === s.key ? ' active' : ''}`}
-              onClick={() => patchParams({ season: s.key })}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
+        {yearTabs.length > 0 ? (
+          <div className="alevel-chip-row" role="tablist" aria-label="年份">
+            {['', ...yearTabs].map((y) => (
+              <button
+                key={y || 'all-year'}
+                type="button"
+                role="tab"
+                aria-selected={year === y}
+                className={`alevel-chip${year === y ? ' active' : ''}`}
+                onClick={() => patchParams({ year: y })}
+              >
+                {y || '全部年份'}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {seasonTabs.length > 0 ? (
+          <div className="alevel-chip-row" role="tablist" aria-label="考季">
+            {['', ...seasonTabs].map((s) => (
+              <button
+                key={s || 'all-season'}
+                type="button"
+                role="tab"
+                aria-selected={season === s}
+                className={`alevel-chip${season === s ? ' active' : ''}`}
+                onClick={() => patchParams({ season: s })}
+              >
+                {s ? seasonLabel(s as AlevelSeason) : '全部考季'}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="alevel-search">
           <input
             type="search"

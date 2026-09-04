@@ -3,6 +3,7 @@ import type { IeltsSetListItem, IeltsSubject } from '@qhxh/types';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { DifficultyStars } from './DifficultyStars';
 import { PracticeStatusBadge } from './PracticeStatusBadge';
+import { formatScore, setDisplayTitle, skillMetaOf } from '../utils/score';
 
 interface SetCardProps {
   set: IeltsSetListItem;
@@ -11,6 +12,8 @@ interface SetCardProps {
   onReport: (set: IeltsSetListItem) => void;
   /** row = 考满分式列表行；card = 封面卡片 */
   variant?: 'row' | 'card';
+  /** 单科题库：只展示该技能并走单科开始 */
+  focusSkill?: IeltsSubject;
 }
 
 const SUBJECT_ORDER: IeltsSubject[] = ['listening', 'reading', 'writing', 'speaking'];
@@ -25,20 +28,27 @@ const COVER_PALETTE = [
   'linear-gradient(145deg, #3f1d0a 0%, #b45309 55%, #fbbf24 100%)',
 ];
 
-function coverStyle(date: string): React.CSSProperties {
-  const month = Number(date.slice(5, 7)) || 1;
+function coverStyle(set: IeltsSetListItem): React.CSSProperties {
+  const month = Number((set.date || '').slice(5, 7)) || Number(set.setId) || 1;
   return { background: COVER_PALETTE[(month - 1) % COVER_PALETTE.length] };
 }
 
-function monthLabel(date: string) {
-  const m = Number(date.slice(5, 7));
-  return Number.isFinite(m) ? `${m} 月` : date;
+function monthLabel(set: IeltsSetListItem) {
+  const m = Number((set.date || '').slice(5, 7));
+  if (m >= 1 && m <= 12) return `${m} 月`;
+  return set.setNo || '套题';
 }
 
-function actionLabel(set: IeltsSetListItem) {
-  if (set.overallStatus === 'completed') return '查看报告';
-  if (set.overallStatus === 'in_progress') return '继续练习';
-  return '马上模考';
+function yearLabel(set: IeltsSetListItem) {
+  const y = (set.date || '').slice(0, 4);
+  return /^\d{4}$/.test(y) ? y : set.setNo || '真题';
+}
+
+function actionLabel(set: IeltsSetListItem, focusSkill?: IeltsSubject) {
+  const status = focusSkill ? skillMetaOf(set, focusSkill)?.status : set.overallStatus;
+  if (status === 'completed') return '查看报告';
+  if (status === 'in_progress') return '继续练习';
+  return focusSkill ? '开始练习' : '开始模考';
 }
 
 export function SetCard({
@@ -47,13 +57,16 @@ export function SetCard({
   onContinue,
   onReport,
   variant = 'row',
+  focusSkill,
 }: SetCardProps) {
+  const skillStatus = focusSkill ? skillMetaOf(set, focusSkill)?.status : set.overallStatus;
   const handleAction = (e?: React.MouseEvent) => {
     e?.stopPropagation();
-    if (set.overallStatus === 'completed') onReport(set);
-    else if (set.overallStatus === 'in_progress') onContinue(set);
+    if (skillStatus === 'completed') onReport(set);
+    else if (skillStatus === 'in_progress') onContinue(set);
     else onStart(set);
   };
+  const heading = setDisplayTitle(set);
 
   const subjectMap = Object.fromEntries(set.subjects.map((s) => [s.subject, s])) as Record<
     IeltsSubject,
@@ -74,12 +87,14 @@ export function SetCard({
           }
         }}
       >
-        <div className="cover" style={coverStyle(set.date)}>
+        <div className="cover" style={coverStyle(set)}>
           <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', opacity: 0.9 }}>
-            {set.date.slice(0, 4)} · {monthLabel(set.date)}
+            {yearLabel(set)} · {monthLabel(set)}
           </span>
           <span style={{ fontSize: 18, fontWeight: 650, letterSpacing: '-0.02em', marginTop: 2 }}>
-            {set.date.slice(8, 10)} 日
+            {/^\d{2}$/.test((set.date || '').slice(8, 10))
+              ? `${set.date.slice(8, 10)} 日`
+              : set.setNo || '套题'}
           </span>
           {set.userScore != null && (
             <span
@@ -99,15 +114,13 @@ export function SetCard({
                 fontWeight: 700,
               }}
             >
-              {set.userScore.toFixed(1)}
+              {formatScore(set.userScore)}
             </span>
           )}
         </div>
         <div className="body">
           <div className="ielts-set-main">
-            <div className="date">
-              {set.date}（{set.weekday}）
-            </div>
+            <div className="date">{heading}</div>
             <div className="meta">
               <span className={`ielts-tag ${set.isFree ? 'free' : 'vip'}`}>
                 {set.isFree ? '免费' : '会员'}
@@ -118,14 +131,14 @@ export function SetCard({
             </div>
           </div>
           <div className="ielts-set-scores">
-            {SUBJECT_ORDER.map((key) => {
+            {(focusSkill ? [focusSkill] : SUBJECT_ORDER).map((key) => {
               const s = subjectMap[key];
               if (!s) return null;
               const cls =
                 s.status === 'completed' ? 'done' : s.status === 'in_progress' ? 'doing' : 'muted';
               const val =
                 s.score != null
-                  ? s.score.toFixed(1)
+                  ? formatScore(s.score)
                   : s.status === 'in_progress'
                     ? '…'
                     : s.status === 'completed'
@@ -134,6 +147,7 @@ export function SetCard({
               return (
                 <span key={key} className={`pair ${cls}`}>
                   {IELTS_SUBJECT_LABELS[key]} <b>{val}</b>
+                  {focusSkill && s.questionCount != null ? ` · ${s.questionCount} 题` : ''}
                 </span>
               );
             })}
@@ -147,16 +161,17 @@ export function SetCard({
             }}
           >
             <DifficultyStars value={set.difficulty} />
-            <PracticeStatusBadge status={set.overallStatus} />
+            <PracticeStatusBadge status={skillStatus ?? 'not_started'} />
           </div>
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- isolate button from card click */}
           <div onClick={(e) => e.stopPropagation()}>
             <Button
-              label={actionLabel(set)}
+              label={actionLabel(set, focusSkill)}
               size="sm"
               variant={
-                set.overallStatus === 'completed'
+                skillStatus === 'completed'
                   ? 'ghost'
-                  : set.overallStatus === 'in_progress'
+                  : skillStatus === 'in_progress'
                     ? 'secondary'
                     : 'primary'
               }
@@ -182,15 +197,13 @@ export function SetCard({
         }
       }}
     >
-      <div className="ielts-set-cover" style={coverStyle(set.date)} aria-hidden>
-        <span className="vol">{set.date.slice(0, 4)}</span>
-        <span className="mon">{monthLabel(set.date)}</span>
+      <div className="ielts-set-cover" style={coverStyle(set)} aria-hidden>
+        <span className="vol">{yearLabel(set)}</span>
+        <span className="mon">{monthLabel(set)}</span>
       </div>
 
       <div className="ielts-set-main">
-        <div className="date">
-          {set.date}（{set.weekday}）
-        </div>
+        <div className="date">{heading}</div>
         <div className="meta">
           <span className={`ielts-tag ${set.isFree ? 'free' : 'vip'}`}>
             {set.isFree ? '免费' : '会员'}
@@ -203,14 +216,14 @@ export function SetCard({
       </div>
 
       <div className="ielts-set-scores">
-        {SUBJECT_ORDER.map((key) => {
+        {(focusSkill ? [focusSkill] : SUBJECT_ORDER).map((key) => {
           const s = subjectMap[key];
           if (!s) return null;
           const cls =
             s.status === 'completed' ? 'done' : s.status === 'in_progress' ? 'doing' : 'muted';
           const val =
             s.score != null
-              ? s.score.toFixed(1)
+              ? formatScore(s.score)
               : s.status === 'in_progress'
                 ? '进行中'
                 : s.status === 'completed'
@@ -219,13 +232,14 @@ export function SetCard({
           return (
             <span key={key} className={`pair ${cls}`}>
               {IELTS_SUBJECT_LABELS[key]} <b>{val}</b>
+              {focusSkill && s.questionCount != null ? ` · ${s.questionCount} 题` : ''}
             </span>
           );
         })}
       </div>
 
       <div className="ielts-set-status">
-        <PracticeStatusBadge status={set.overallStatus} />
+        <PracticeStatusBadge status={skillStatus ?? 'not_started'} />
         {set.userScore != null && (
           <span
             style={{
@@ -236,7 +250,7 @@ export function SetCard({
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            {set.userScore.toFixed(1)}
+            {formatScore(set.userScore)}
           </span>
         )}
       </div>
@@ -244,11 +258,11 @@ export function SetCard({
       <div className="ielts-set-actions">
         <Button
           size="sm"
-          label={actionLabel(set)}
+          label={actionLabel(set, focusSkill)}
           variant={
-            set.overallStatus === 'completed'
+            skillStatus === 'completed'
               ? 'ghost'
-              : set.overallStatus === 'in_progress'
+              : skillStatus === 'in_progress'
                 ? 'secondary'
                 : 'primary'
           }

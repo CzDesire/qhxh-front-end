@@ -5,6 +5,7 @@ import type { CarouselDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
 import { ImageUploadField } from '../../features/content/components/ImageUploadField';
+import { toStableOssUrl } from '../../features/content/api/ossUpload';
 
 const DEFAULT_VALUES: Partial<CarouselDto> = {
   title: '',
@@ -26,7 +27,15 @@ export default function CarouselFormPage() {
   useEffect(() => {
     if (isEdit && list.data) {
       const row = list.data.find((item) => item.id === Number(id));
-      setValues(row || DEFAULT_VALUES);
+      if (!row) {
+        setValues(DEFAULT_VALUES);
+        return;
+      }
+      const stable = (row as CarouselDto & { imageUrlStable?: string }).imageUrlStable;
+      setValues({
+        ...row,
+        imageUrl: stable || toStableOssUrl(row.imageUrl || ''),
+      });
     }
   }, [isEdit, id, list.data]);
 
@@ -71,7 +80,7 @@ export default function CarouselFormPage() {
             value={values.imageUrl || ''}
             onChange={(url) => handleChange('imageUrl', url)}
             variant="banner"
-            hint="建议 16:9 Hero 图，支持 JPEG / PNG / WebP"
+            hint="建议宽图约 1920×1080，JPEG / PNG / WebP。已启用且排序最前的一张会作为用户端首屏背景。"
             isRequired
           />
           <Grid columns={2} gap={4}>

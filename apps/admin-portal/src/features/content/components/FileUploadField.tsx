@@ -1,18 +1,27 @@
 import { useId, useRef, useState } from 'react';
-import { Button, Stack, Text } from '@qhxh/ui';
+import { Button, ProgressBar, Stack, Text } from '@qhxh/ui';
 import { FileUp, Trash2, Upload } from 'lucide-react';
 import { uploadOssFile } from '../api/ossUpload';
 
-const MAX_BYTES = 100 * 1024 * 1024;
+const DEFAULT_MAX_BYTES = 100 * 1024 * 1024;
+
+export interface FileUploadMeta {
+  fileName?: string;
+  size?: number;
+  file?: File;
+}
 
 export interface FileUploadFieldProps {
   label: string;
   value?: string | null;
-  onChange: (url: string, meta?: { fileName?: string; size?: number }) => void;
+  onChange: (url: string, meta?: FileUploadMeta) => void;
   hint?: string;
   isRequired?: boolean;
   accept?: string;
   isDisabled?: boolean;
+  /** 默认 100MB；录播视频可提到 500MB 对齐后端 multipart */
+  maxBytes?: number;
+  onUploadingChange?: (uploading: boolean) => void;
 }
 
 /**
@@ -26,32 +35,46 @@ export function FileUploadField({
   isRequired,
   accept,
   isDisabled,
+  maxBytes = DEFAULT_MAX_BYTES,
+  onUploadingChange,
 }: FileUploadFieldProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
 
   const hasFile = Boolean(value);
 
+  const setBusy = (busy: boolean) => {
+    setUploading(busy);
+    onUploadingChange?.(busy);
+  };
+
   const handleFile = async (file: File) => {
     setError(null);
-    if (file.size > MAX_BYTES) {
-      setError('文件过大，请压缩后重试（最大 100MB）');
+    if (accept && !fileMatchesAccept(file, accept)) {
+      setError('文件类型不符合要求');
+      return;
+    }
+    if (file.size > maxBytes) {
+      setError(`文件过大，请压缩后重试（最大 ${formatMaxBytes(maxBytes)}）`);
       return;
     }
 
-    setUploading(true);
+    setProgress(0);
+    setBusy(true);
     try {
-      const result = await uploadOssFile(file);
+      const result = await uploadOssFile(file, { onProgress: setProgress });
       setFileName(result.fileName || file.name);
-      onChange(result.url, { fileName: result.fileName || file.name, size: file.size });
+      setProgress(100);
+      onChange(result.url, { fileName: result.fileName || file.name, size: file.size, file });
     } catch (e) {
       const msg = e instanceof Error ? e.message : '上传失败，请重试';
       setError(msg || '上传失败，请重试');
     } finally {
-      setUploading(false);
+      setBusy(false);
     }
   };
 
@@ -94,8 +117,13 @@ export function FileUploadField({
         <FileUp size={20} color="var(--geist-gray-500, #737373)" />
         <Stack gap={1} style={{ flex: 1, minWidth: 0 }}>
           <Text type="supporting" style={{ wordBreak: 'break-all' }}>
-            {uploading ? '上传中…' : displayName ? displayName : '尚未选择文件，点击下方按钮上传'}
+            {uploading
+              ? `上传中… ${progress}%`
+              : displayName
+                ? displayName
+                : '尚未选择文件，点击下方按钮上传'}
           </Text>
+          {uploading ? <ProgressBar value={progress} max={100} showLabel={false} /> : null}
         </Stack>
       </Stack>
 
@@ -148,6 +176,28 @@ export function FileUploadField({
       />
     </Stack>
   );
+}
+
+function formatMaxBytes(maxBytes: number): string {
+  if (maxBytes >= 1024 * 1024) {
+    return `${Math.round(maxBytes / (1024 * 1024))}MB`;
+  }
+  return `${Math.max(1, Math.round(maxBytes / 1024))}KB`;
+}
+
+function fileMatchesAccept(file: File, accept: string): boolean {
+  const rules = accept
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  if (rules.length === 0) return true;
+  const name = file.name.toLowerCase();
+  const type = (file.type || '').toLowerCase();
+  return rules.some((rule) => {
+    if (rule.startsWith('.')) return name.endsWith(rule);
+    if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1));
+    return type === rule || name.endsWith(`.${rule.replace(/^\./, '')}`);
+  });
 }
 
 function shortUrl(url: string): string {

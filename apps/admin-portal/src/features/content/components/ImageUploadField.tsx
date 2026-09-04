@@ -2,6 +2,7 @@ import { useId, useRef, useState, type CSSProperties } from 'react';
 import { Button, Stack, Text } from '@qhxh/ui';
 import { ImagePlus, Trash2, Upload } from 'lucide-react';
 import { uploadOssFile } from '../api/ossUpload';
+import { useSignedImageUrl } from '../hooks/useSignedImageUrl';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const DEFAULT_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/*';
@@ -14,7 +15,7 @@ export interface ImageUploadFieldProps {
   hint?: string;
   isRequired?: boolean;
   /** 预览样式：方形头像 / 宽封面 */
-  variant?: 'avatar' | 'cover' | 'banner';
+  variant?: 'avatar' | 'cover' | 'banner' | 'portrait';
   accept?: string;
   isDisabled?: boolean;
 }
@@ -36,7 +37,8 @@ export function ImageUploadField({
   const [dragover, setDragover] = useState(false);
 
   const previewStyle = previewBoxStyle(variant);
-  const hasImage = Boolean(value);
+  const previewSrc = useSignedImageUrl(value);
+  const hasImage = Boolean(previewSrc || value);
 
   const handleFile = async (file: File) => {
     setError(null);
@@ -125,7 +127,7 @@ export function ImageUploadField({
       >
         {hasImage ? (
           <img
-            src={value!}
+            src={previewSrc || value!}
             alt={label}
             style={{
               width: '100%',
@@ -206,6 +208,8 @@ function previewBoxStyle(variant: NonNullable<ImageUploadFieldProps['variant']>)
   switch (variant) {
     case 'avatar':
       return { width: 96, height: 96 };
+    case 'portrait':
+      return { width: 168, height: 224 };
     case 'banner':
       return { width: '100%', maxWidth: 480, height: 160, aspectRatio: '16 / 9' };
     case 'cover':

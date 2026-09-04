@@ -6,6 +6,7 @@ import { Search } from 'lucide-react';
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { PageHeader } from '../../features/content/components/PageHeader';
 import { fetchTeachers, updateTeacherStatus } from '../../features/people/api/peopleApi';
+import { SignedThumb } from '../../features/content/components/SignedThumb';
 
 export default function TeacherListPage() {
   const navigate = useNavigate();
@@ -50,6 +51,16 @@ export default function TeacherListPage() {
         onEdit={(row) => navigate(`/people/teachers/${row.userId}`)}
         columns={[
           { key: 'id', header: '用户 ID', render: (row) => row.userId },
+          {
+            key: 'avatar',
+            header: '头像',
+            render: (row) =>
+              row.avatarUrl || row.avatar ? (
+                <SignedThumb src={row.avatarUrl || row.avatar} width={40} height={40} />
+              ) : (
+                '-'
+              ),
+          },
           { key: 'userName', header: '账号', render: (row) => row.userName },
           { key: 'name', header: '展示名', render: (row) => row.displayName },
           { key: 'title', header: '职称', render: (row) => row.title || '-' },

@@ -12,7 +12,7 @@ function defaultIsActive(to: string, pathname: string) {
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
-/** 雅思真题库：合集首页 + 套题练习链路 */
+/** 雅思真题库：套题 + 单科练习链路 */
 function isExamLibraryPath(pathname: string) {
   if (pathname === '/ielts') return true;
   if (pathname.startsWith('/ielts/practice')) return true;
@@ -43,11 +43,17 @@ function isPrepToolsPath(pathname: string) {
 export const NAV_LINKS: readonly NavLink[] = [
   { label: '首页', to: '/' },
   { label: '课程中心', to: '/courses' },
-  { label: '雅思真题', to: '/ielts', isActive: isExamLibraryPath },
+  { label: '雅思真题', to: '/ielts/practice', isActive: isExamLibraryPath },
   { label: 'A-Level', to: '/alevel', isActive: isAlevelPath },
   { label: '备考工具箱', to: '/tools', isActive: isPrepToolsPath },
-  { label: '提分榜', to: '/score-board' },
 ] as const;
+
+/** 登录后追加；未登录的 NAV_LINKS 保持不变 */
+export const AUTH_NAV_LINKS: readonly NavLink[] = [{ label: '满绩冲刺', to: '/sprint' }];
+
+export function navLinksForSession(isAuthenticated: boolean): readonly NavLink[] {
+  return isAuthenticated ? [...NAV_LINKS, ...AUTH_NAV_LINKS] : NAV_LINKS;
+}
 
 export function isNavLinkActive(link: NavLink, pathname: string) {
   return link.isActive ? link.isActive(pathname) : defaultIsActive(link.to, pathname);

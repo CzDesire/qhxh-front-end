@@ -3,6 +3,7 @@ import { ieltsPath } from '@qhxh/config';
 import type { IeltsPracticeReport, LearningReportOverview } from '@qhxh/types';
 import { apiClient } from '../../../lib/api';
 import { unwrapApiData } from '../utils/apiResult';
+import { normalizePracticeReport } from '../utils/score';
 
 /** GET /api/v1/ielts/practice/report/{recordId}（alias of reports/{id}） */
 export function useIeltsReport(recordId?: string | number) {
@@ -11,7 +12,8 @@ export function useIeltsReport(recordId?: string | number) {
     enabled: recordId != null && recordId !== '',
     queryFn: async () => {
       const res = await apiClient.get(ieltsPath('practice', 'report', String(recordId)));
-      return unwrapApiData<IeltsPracticeReport>(res);
+      const data = unwrapApiData<IeltsPracticeReport>(res);
+      return normalizePracticeReport(data);
     },
   });
 }

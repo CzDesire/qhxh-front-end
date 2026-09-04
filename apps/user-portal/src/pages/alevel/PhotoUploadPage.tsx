@@ -9,26 +9,20 @@ import {
   useSubmitPhotoCorrection,
 } from '../../features/alevel/hooks/usePhotoCorrection';
 import { formatRelativeTime, subjectLabel } from '../../features/alevel/utils/labels';
-import {
-  ALEVEL_SUBJECT_LABELS,
-  type AlevelSubject,
-} from '@qhxh/types';
+import { useAlevelSubjects } from '../../features/alevel/hooks/useAlevelSubjects';
 import '../../features/alevel/alevel.css';
-
-const SUBJECT_OPTIONS: { key: '' | AlevelSubject; label: string }[] = [
-  { key: '', label: '自动检测' },
-  ...Object.entries(ALEVEL_SUBJECT_LABELS).map(([key, label]) => ({
-    key: key as AlevelSubject,
-    label,
-  })),
-];
 
 export default function PhotoUploadPage() {
   const navigate = useNavigate();
   const [imageUrl, setImageUrl] = useState<string | undefined>();
-  const [subject, setSubject] = useState<'' | AlevelSubject>('');
+  const [subject, setSubject] = useState('');
   const submit = useSubmitPhotoCorrection();
   const { data: history = [] } = usePhotoHistory();
+  const { data: catalog = [] } = useAlevelSubjects();
+  const subjectOptions = [
+    { key: '', label: '自动检测' },
+    ...catalog.map((item) => ({ key: item.id, label: item.name || subjectLabel(item.id) })),
+  ];
 
   const handleSubmit = async () => {
     if (!imageUrl) return;
@@ -63,7 +57,7 @@ export default function PhotoUploadPage() {
           科目（可选，帮助 AI 更精准识别）
         </Text>
         <div className="alevel-chip-row">
-          {SUBJECT_OPTIONS.map((opt) => (
+          {subjectOptions.map((opt) => (
             <button
               key={opt.key || 'auto'}
               type="button"

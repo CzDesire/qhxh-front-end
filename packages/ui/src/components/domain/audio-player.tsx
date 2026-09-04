@@ -4,15 +4,21 @@ import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { Play, Pause, Volume2 } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, RotateCcw, RotateCw } from 'lucide-react';
+import { audioSourcesIdentity } from './audio-source';
+
+export { audioSourceIdentity, audioSourcesIdentity } from './audio-source';
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5] as const;
 
 interface AudioPlayerProps {
-  src: string;
-  fallbackSrc?: string;
+  src?: string | null;
+  fallbackSrc?: string | null;
   initialSeek?: number;
+  seekTo?: number | null;
+  paused?: boolean;
   onProgress?: (seconds: number) => void;
+  ratesEnabled?: boolean;
   style?: React.CSSProperties;
 }
 
@@ -23,24 +29,60 @@ function formatTime(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export function AudioPlayer({ src, fallbackSrc, initialSeek = 0, onProgress, style }: AudioPlayerProps) {
+export function AudioPlayer({
+  src,
+  fallbackSrc,
+  initialSeek = 0,
+  seekTo,
+  paused = false,
+  onProgress,
+  ratesEnabled = true,
+  style,
+}: AudioPlayerProps) {
   const howlRef = useRef<Howl | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [rateIndex, setRateIndex] = useState(2);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
+  const playingRef = useRef(playing);
+  const pausedRef = useRef(paused);
+  playingRef.current = playing;
+  pausedRef.current = paused;
+  const sources = [src, fallbackSrc].filter((s): s is string => Boolean(s && String(s).trim()));
+  const sourceIdentity = audioSourcesIdentity(sources);
 
   useEffect(() => {
-    const sources = fallbackSrc ? [src, fallbackSrc] : [src];
+    if (!sourceIdentity) {
+      howlRef.current?.unload();
+      howlRef.current = null;
+      setPlaying(false);
+      setProgress(0);
+      setDuration(0);
+      return;
+    }
+    const shouldResume =
+      (playingRef.current || Boolean(howlRef.current?.playing())) && !pausedRef.current;
     const howl = new Howl({
       src: sources,
       html5: true,
+      format: ['mp3'],
+      preload: true,
       onload: () => {
         setDuration(howl.duration() || 0);
         if (initialSeek > 0) {
           howl.seek(initialSeek);
         }
+        if (shouldResume) {
+          howl.play();
+          setPlaying(true);
+        }
+      },
+      onloaderror: () => {
+        setPlaying(false);
+        setDuration(0);
       },
       onend: () => setPlaying(false),
     });
@@ -51,12 +93,33 @@ export function AudioPlayer({ src, fallbackSrc, initialSeek = 0, onProgress, sty
       howl.unload();
       howlRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- recreate only when source changes
-  }, [src, fallbackSrc]);
+    // recreate only when the underlying file changes, not when OSS query string rotates
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sourceIdentity]);
 
   useEffect(() => {
     howlRef.current?.rate(RATES[rateIndex]);
   }, [rateIndex]);
+
+  useEffect(() => {
+    const howl = howlRef.current;
+    if (!howl || seekTo == null || !Number.isFinite(seekTo)) return;
+    if (howl.state() !== 'loaded') return;
+    howl.seek(Math.max(0, seekTo));
+  }, [seekTo]);
+
+  useEffect(() => {
+    howlRef.current?.volume(muted ? 0 : volume);
+  }, [volume, muted]);
+
+  useEffect(() => {
+    const howl = howlRef.current;
+    if (!howl) return;
+    if (paused && howl.playing()) {
+      howl.pause();
+      setPlaying(false);
+    }
+  }, [paused]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -95,10 +158,28 @@ export function AudioPlayer({ src, fallbackSrc, initialSeek = 0, onProgress, sty
   };
 
   const cycleRate = () => {
+    if (!ratesEnabled) return;
     setRateIndex((prev) => (prev + 1) % RATES.length);
   };
 
+  const skip = (delta: number) => {
+    const howl = howlRef.current;
+    if (!howl) return;
+    const dur = howl.duration() || 0;
+    const next = Math.min(dur, Math.max(0, ((howl.seek() as number) || 0) + delta));
+    howl.seek(next);
+    if (dur > 0) setProgress((next / dur) * 100);
+  };
+
   const currentSeconds = duration > 0 ? (progress / 100) * duration : 0;
+
+  if (sources.length === 0) {
+    return (
+      <Card padding={3} style={style}>
+        <Text type="supporting">本题暂无音频，可直接看题作答。</Text>
+      </Card>
+    );
+  }
 
   return (
     <Card padding={3} style={style}>
@@ -127,6 +208,15 @@ export function AudioPlayer({ src, fallbackSrc, initialSeek = 0, onProgress, sty
             aria-valuenow={Math.round(progress)}
             tabIndex={0}
             onClick={handleSeek}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                skip(-5);
+              } else if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                skip(5);
+              }
+            }}
             style={{
               flex: 1,
               height: 8,
@@ -146,21 +236,63 @@ export function AudioPlayer({ src, fallbackSrc, initialSeek = 0, onProgress, sty
               }}
             />
           </div>
-          <Text type="supporting" style={{ minWidth: 88, textAlign: 'end', fontVariantNumeric: 'tabular-nums' }}>
+          <Text
+            type="supporting"
+            style={{ minWidth: 88, textAlign: 'end', fontVariantNumeric: 'tabular-nums' }}
+          >
             {formatTime(currentSeconds)} / {formatTime(duration)}
           </Text>
         </Stack>
         <Stack direction="horizontal" gap={2} vAlign="center" hAlign="between">
           <Stack direction="horizontal" gap={2} vAlign="center">
-            <Volume2 size={14} color="var(--color-text-secondary)" />
-            <Text type="supporting">音频播放</Text>
+            <Button
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              label={muted ? '取消静音' : '静音'}
+              onClick={() => setMuted((m) => !m)}
+              icon={
+                muted ? (
+                  <VolumeX style={{ width: 14, height: 14 }} />
+                ) : (
+                  <Volume2 style={{ width: 14, height: 14 }} />
+                )
+              }
+            />
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              aria-label="音量"
+              value={muted ? 0 : volume}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setVolume(v);
+                if (v > 0) setMuted(false);
+              }}
+              style={{ width: 72 }}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              label="-10s"
+              onClick={() => skip(-10)}
+              icon={<RotateCcw style={{ width: 12, height: 12 }} />}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              label="+10s"
+              onClick={() => skip(10)}
+              icon={<RotateCw style={{ width: 12, height: 12 }} />}
+            />
           </Stack>
-          <Button
-            variant="ghost"
-            size="sm"
-            label={`${RATES[rateIndex]}x`}
-            onClick={cycleRate}
-          />
+          {ratesEnabled ? (
+            <Button variant="ghost" size="sm" label={`${RATES[rateIndex]}x`} onClick={cycleRate} />
+          ) : (
+            <Text type="supporting">1.0x</Text>
+          )}
         </Stack>
       </Stack>
     </Card>

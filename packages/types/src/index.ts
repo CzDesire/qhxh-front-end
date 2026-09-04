@@ -8,3 +8,4 @@ export * from './alevel';
 export * from './ielts';
 export * from './teacher';
 export * from './people';
+export * from './sprint';
