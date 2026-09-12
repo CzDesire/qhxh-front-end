@@ -24,6 +24,7 @@ test.describe('Toolbox UI smoke', () => {
   test('jijing list page loads', async ({ page }) => {
     await page.goto('/ielts/jijing');
     await expect(page.getByRole('heading', { name: /机经/ })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('听力').or(page.getByText('口语'))).toBeVisible();
   });
 
   test('vocabulary home loads', async ({ page }) => {

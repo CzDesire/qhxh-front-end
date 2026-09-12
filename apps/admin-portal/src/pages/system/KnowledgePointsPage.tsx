@@ -9,9 +9,16 @@ export default function KnowledgePointsPage() {
   const [subject, setSubject] = useState('all');
   const [search, setSearch] = useState('');
 
-  const subjects = useMemo(() => {
-    const set = new Set((list.data || []).map((n) => n.subjectCode));
-    return ['all', ...Array.from(set)];
+  const subjectOptions = useMemo(() => {
+    const codes = [
+      ...new Set(
+        (list.data || []).map((n) => n.subjectCode).filter((code): code is string => Boolean(code)),
+      ),
+    ];
+    return [
+      { value: 'all', label: '全部科目' },
+      ...codes.map((code) => ({ value: code, label: code })),
+    ];
   }, [list.data]);
 
   const filtered = (list.data || []).filter((node) => {
@@ -22,18 +29,10 @@ export default function KnowledgePointsPage() {
 
   return (
     <Stack gap={4} padding={0}>
-      <PageHeader
-        title="知识点管理"
-        description="服务雅思错题/报告与 A-Level 知识树"
-      />
+      <PageHeader title="知识点" description="用户端 A-Level 知识树；也用于练习报告归类" />
 
       <Stack direction="horizontal" gap={3} style={{ flexWrap: 'wrap' }}>
-        <Selector
-          label="科目筛选"
-          options={subjects}
-          value={subject}
-          onChange={setSubject}
-        />
+        <Selector label="科目筛选" options={subjectOptions} value={subject} onChange={setSubject} />
         <TextInput
           label="搜索"
           isLabelHidden

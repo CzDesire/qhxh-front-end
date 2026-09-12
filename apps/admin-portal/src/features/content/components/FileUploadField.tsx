@@ -9,6 +9,7 @@ export interface FileUploadMeta {
   fileName?: string;
   size?: number;
   file?: File;
+  ossId?: string;
 }
 
 export interface FileUploadFieldProps {
@@ -19,7 +20,7 @@ export interface FileUploadFieldProps {
   isRequired?: boolean;
   accept?: string;
   isDisabled?: boolean;
-  /** 默认 100MB；录播视频可提到 500MB 对齐后端 multipart */
+  /** 默认 100MB；录播视频可提到 5GB（超过 32MB 走 OSS 分片直传） */
   maxBytes?: number;
   onUploadingChange?: (uploading: boolean) => void;
 }
@@ -69,7 +70,12 @@ export function FileUploadField({
       const result = await uploadOssFile(file, { onProgress: setProgress });
       setFileName(result.fileName || file.name);
       setProgress(100);
-      onChange(result.url, { fileName: result.fileName || file.name, size: file.size, file });
+      onChange(result.url, {
+        fileName: result.fileName || file.name,
+        size: file.size,
+        file,
+        ossId: result.ossId,
+      });
     } catch (e) {
       const msg = e instanceof Error ? e.message : '上传失败，请重试';
       setError(msg || '上传失败，请重试');
@@ -178,7 +184,11 @@ export function FileUploadField({
   );
 }
 
-function formatMaxBytes(maxBytes: number): string {
+export function formatMaxBytes(maxBytes: number): string {
+  if (maxBytes >= 1024 * 1024 * 1024) {
+    const gb = maxBytes / (1024 * 1024 * 1024);
+    return Number.isInteger(gb) ? `${gb}GB` : `${gb.toFixed(1)}GB`;
+  }
   if (maxBytes >= 1024 * 1024) {
     return `${Math.round(maxBytes / (1024 * 1024))}MB`;
   }

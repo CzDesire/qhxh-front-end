@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { Renderer, Program, Mesh, Geometry, Triangle, Texture, RenderTarget } from 'ogl';
 
-const MAX_WAVES = 100;
+const MAX_WAVES = 48;
 const QUALITY_SCALE: Record<string, number> = { low: 0.4, medium: 0.7, high: 1 };
 const START_SCALE = 1.5;
 const LIFE_CONSTANT = Math.log(500);
@@ -258,7 +258,7 @@ export function RippleDistortion({
     const renderer = new Renderer({
       alpha: false,
       antialias: false,
-      dpr: Math.min(window.devicePixelRatio || 1, 2),
+      dpr: Math.min(window.devicePixelRatio || 1, 1.5),
     });
     const gl = renderer.gl;
     gl.clearColor(0.976, 0.973, 0.965, 1);
@@ -266,6 +266,7 @@ export function RippleDistortion({
     canvas.style.width = '100%';
     canvas.style.height = '100%';
     canvas.style.display = 'block';
+    canvas.style.pointerEvents = 'none';
     mount.appendChild(canvas);
 
     const imageTexture = new Texture(gl, {
@@ -291,6 +292,7 @@ export function RippleDistortion({
         if (uniforms) {
           uniforms.uTextureSize.value = [image.naturalWidth || 1, image.naturalHeight || 1];
         }
+        startLoop();
       };
       image.src = url;
     };
@@ -369,10 +371,27 @@ export function RippleDistortion({
     });
 
     uniformsRef.current = { wave: waveUniforms, composite: compositeUniforms };
-    if (srcRef.current) loadTexture(srcRef.current);
 
     let width = 1;
     let height = 1;
+    let raf = 0;
+    let previousTime = 0;
+    let inView = true;
+    let running = false;
+
+    const stopLoop = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      running = false;
+      previousTime = 0;
+    };
+
+    function startLoop() {
+      if (running || disposed) return;
+      running = true;
+      previousTime = 0;
+      raf = requestAnimationFrame(loop);
+    }
 
     const resize = () => {
       width = Math.max(1, mount.clientWidth);
@@ -385,6 +404,7 @@ export function RippleDistortion({
       const fieldH = Math.max(2, Math.round(height * scale));
       displacementTarget.setSize(fieldW, fieldH);
       compositeUniforms.uTexel.value = [1 / fieldW, 1 / fieldH];
+      startLoop();
     };
 
     const ro = new ResizeObserver(resize);
@@ -401,6 +421,7 @@ export function RippleDistortion({
       wave.target = START_SCALE * Math.max(1, cfg.spread) * power;
       wave.size = Math.max(1, cfg.brushSize);
       wave.opacity = 1;
+      startLoop();
     };
 
     const localPoint = (clientX: number, clientY: number): [number, number] | null => {
@@ -422,7 +443,7 @@ export function RippleDistortion({
 
     const onMove = (event: PointerEvent) => {
       const cfg = configRef.current;
-      if (!cfg.enabled || reduceMotion || cfg.trigger === 'click') return;
+      if (!inView || !cfg.enabled || reduceMotion || cfg.trigger === 'click') return;
       const point = localPoint(event.clientX, event.clientY);
       if (!point) return;
       const step = Math.max(1, cfg.spacing);
@@ -435,7 +456,7 @@ export function RippleDistortion({
 
     const onDown = (event: PointerEvent) => {
       const cfg = configRef.current;
-      if (!cfg.enabled || reduceMotion || cfg.trigger === 'hover') return;
+      if (!inView || !cfg.enabled || reduceMotion || cfg.trigger === 'hover') return;
       const point = localPoint(event.clientX, event.clientY);
       if (!point) return;
       setNewWave(point[0], point[1], Math.max(1, cfg.clickStrength));
@@ -444,11 +465,7 @@ export function RippleDistortion({
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
 
-    let raf = 0;
-    let previousTime = 0;
-
-    const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
+    function loop(now: number) {
       const delta = previousTime ? Math.min(0.05, (now - previousTime) / 1000) : 0;
       previousTime = now;
       const cfg = configRef.current;
@@ -458,6 +475,7 @@ export function RippleDistortion({
         ? 1
         : Math.exp((-delta * LIFE_CONSTANT) / Math.max(0.15, cfg.fade));
 
+      let alive = 0;
       for (let i = 0; i < MAX_WAVES; i += 1) {
         const wave = waves[i];
         if (wave.opacity <= 0) {
@@ -474,6 +492,7 @@ export function RippleDistortion({
           continue;
         }
 
+        alive += 1;
         const half = (wave.scale * wave.size) / 2;
         offsets[i * 2] = (wave.x / width) * 2 - 1;
         offsets[i * 2 + 1] = (wave.y / height) * 2 - 1;
@@ -488,12 +507,43 @@ export function RippleDistortion({
 
       renderer.render({ scene: waveMesh, target: displacementTarget, clear: true });
       renderer.render({ scene: compositeMesh });
+
+      if (alive === 0 && !inView) {
+        stopLoop();
+        return;
+      }
+      if (alive === 0 && inView && delta > 0) {
+        // Image is on screen but idle — one more frame was enough; sleep until the next wave.
+        stopLoop();
+        return;
+      }
+      raf = requestAnimationFrame(loop);
+    }
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        inView = Boolean(entry?.isIntersecting);
+        if (inView) startLoop();
+        else if (!waves.some((wave) => wave.opacity > 0)) stopLoop();
+      },
+      { threshold: 0.02 },
+    );
+    io.observe(mount);
+
+    const onVisibility = () => {
+      if (document.hidden) stopLoop();
+      else if (inView) startLoop();
     };
-    raf = requestAnimationFrame(loop);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    if (srcRef.current) loadTexture(srcRef.current);
+    startLoop();
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(raf);
+      stopLoop();
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       ro.disconnect();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);

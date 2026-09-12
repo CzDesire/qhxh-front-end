@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import type { TeacherDto } from '@qhxh/types';
-import { TeacherAvatar } from './TeacherAvatar';
+import { TeacherAvatar } from '@qhxh/ui';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 interface TeacherSectionProps {

@@ -5,6 +5,7 @@ import { Search } from 'lucide-react';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { PageHeader } from '../../features/content/components/PageHeader';
+import { contentPaths } from '../../routes/contentPaths';
 
 /** 后端词书实体（title）+ UI 展示 name */
 export type AdminWordBookRow = {
@@ -38,7 +39,7 @@ export default function WordBookListPage() {
       <PageHeader
         title="单词书管理"
         description="词书与单词，供给用户端 /ielts/vocabulary"
-        onCreate={() => navigate('/content/word-books/new')}
+        onCreate={() => navigate(contentPaths.toolsWordBooksNew)}
       />
 
       <TextInput
@@ -54,8 +55,8 @@ export default function WordBookListPage() {
       <CrudTable
         loading={list.isLoading}
         data={filtered}
-        onView={(row) => navigate(`/content/word-books/${row.id}`)}
-        onEdit={(row) => navigate(`/content/word-books/${row.id}`)}
+        onView={(row) => navigate(contentPaths.toolsWordBook(row.id))}
+        onEdit={(row) => navigate(contentPaths.toolsWordBook(row.id))}
         onDelete={(id) => remove.mutateAsync(id)}
         columns={[
           {

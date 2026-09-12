@@ -18,7 +18,13 @@ function normalizeWord(raw: Record<string, unknown>): WordDto | null {
     phonetic: raw.phonetic != null ? String(raw.phonetic) : undefined,
     definition: definition || word,
     example: raw.example != null ? String(raw.example) : undefined,
+    exampleZh: raw.exampleZh != null ? String(raw.exampleZh) : undefined,
     audioUrl: raw.audioUrl != null ? String(raw.audioUrl) : undefined,
+    pos: raw.pos != null ? String(raw.pos) : undefined,
+    collocations: raw.collocations != null ? String(raw.collocations) : undefined,
+    synonyms: raw.synonyms != null ? String(raw.synonyms) : undefined,
+    topic: raw.topic != null ? String(raw.topic) : undefined,
+    band: raw.band != null ? String(raw.band) : undefined,
   };
 }
 

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Button,
   CheckboxInput,
@@ -14,12 +14,18 @@ import type {
   AlevelPaperListItem,
   AlevelPaperPrimaryMode,
   AlevelSeason,
-  AlevelSubject,
+  SubjectNodeDto,
 } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
+import { contentPaths } from '../../routes/contentPaths';
+import {
+  UNASSIGNED_SUBJECT_KEY,
+  buildSubjectSelectOptions,
+  defaultSubjectCode,
+  normalizeAlevelSubjectCode,
+} from './subjectFolders';
 
-const SUBJECTS: AlevelSubject[] = ['math', 'physics', 'chemistry', 'biology', 'economics'];
 const SEASONS: AlevelSeason[] = ['summer', 'winter'];
 const PRIMARY_MODES: { value: AlevelPaperPrimaryMode; label: string }[] = [
   { value: 'paper_task', label: '试卷任务（主，下载+回传）' },
@@ -49,10 +55,38 @@ const DEFAULT_VALUES: Partial<AlevelPaperListItem> = {
 export default function AlevelPaperFormPage() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const isNew = !id || id === 'new';
-  const { list, create, update } = useContentCrud<AlevelPaperListItem>('alevel-papers');
-  const [values, setValues] = useState<Partial<AlevelPaperListItem>>(DEFAULT_VALUES);
+  const presetSubject = normalizeAlevelSubjectCode(searchParams.get('subject'));
+  const { list, create, update } = useContentCrud<AlevelPaperListItem>('alevel-papers', {
+    pageSize: 1000,
+  });
+  const subjects = useContentCrud<SubjectNodeDto>('subjects');
+  const [values, setValues] = useState<Partial<AlevelPaperListItem>>({
+    ...DEFAULT_VALUES,
+    subject:
+      presetSubject && presetSubject !== UNASSIGNED_SUBJECT_KEY
+        ? presetSubject
+        : DEFAULT_VALUES.subject,
+  });
   const [kpText, setKpText] = useState('');
+  const subjectOptions = useMemo(
+    () => buildSubjectSelectOptions(subjects.list.data, values.subject),
+    [subjects.list.data, values.subject],
+  );
+  const backHref = contentPaths.alevelPapersAt(
+    normalizeAlevelSubjectCode(values.subject) || undefined,
+  );
+
+  useEffect(() => {
+    if (!isNew) return;
+    const next = defaultSubjectCode(subjectOptions, values.subject || presetSubject);
+    if (next && next !== values.subject) {
+      setValues((prev) => ({ ...prev, subject: next }));
+    }
+    // Only align once options arrive; values.subject is the source of truth afterwards.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNew, subjectOptions.length]);
 
   useEffect(() => {
     if (!isNew && list.data) {
@@ -79,6 +113,7 @@ export default function AlevelPaperFormPage() {
     e.preventDefault();
     const payload: Partial<AlevelPaperListItem> = {
       ...values,
+      subject: normalizeAlevelSubjectCode(values.subject) || values.subject,
       knowledgePoints: kpText
         .split(/[,，]/)
         .map((s) => s.trim())
@@ -96,14 +131,14 @@ export default function AlevelPaperFormPage() {
       const created = (await create.mutateAsync(payload)) as { id?: number } | undefined;
       const newId = created?.id != null ? Number(created.id) : undefined;
       if (newId && Number.isFinite(newId)) {
-        navigate(`/content/alevel-papers/${newId}/questions`);
+        navigate(contentPaths.alevelPaperQuestions(newId));
         return;
       }
-      navigate('/content/alevel-papers');
+      navigate(backHref);
       return;
     }
     await update.mutateAsync({ id: Number(id), payload });
-    navigate('/content/alevel-papers');
+    navigate(backHref);
   };
 
   const isSubmitting = create.isPending || update.isPending;
@@ -111,13 +146,13 @@ export default function AlevelPaperFormPage() {
   return (
     <FormPageShell
       title={isNew ? '新建 A-Level 试卷' : '编辑 A-Level 试卷'}
-      onBack={() => navigate('/content/alevel-papers')}
+      onBack={() => navigate(backHref)}
       maxWidth="56rem"
     >
       <form onSubmit={handleSubmit}>
         <Stack gap={4}>
           <Text type="supporting" color="secondary">
-            此处只维护试卷元数据。试题 PDF、评分细则与 AI 拆题请在「录入题目」中上传与操作
+            此处只维护试卷元数据。试题 PDF、评分细则与按题切图请在「录入题目」中上传与操作
             {isNew ? '（保存后自动跳转）' : ''}。
           </Text>
           <TextInput
@@ -129,9 +164,9 @@ export default function AlevelPaperFormPage() {
           <Grid columns={3} gap={4}>
             <Selector
               label="科目"
-              options={[...SUBJECTS]}
-              value={values.subject || 'math'}
-              onChange={(value) => handleChange('subject', value as AlevelSubject)}
+              options={subjectOptions}
+              value={values.subject || subjectOptions[0]?.value || 'math'}
+              onChange={(value) => handleChange('subject', value)}
             />
             <NumberInput
               label="年份"
@@ -206,14 +241,14 @@ export default function AlevelPaperFormPage() {
               type="button"
               label="取消"
               variant="secondary"
-              onClick={() => navigate('/content/alevel-papers')}
+              onClick={() => navigate(backHref)}
             />
             {!isNew && (
               <Button
                 type="button"
                 label="录入题目"
                 variant="secondary"
-                onClick={() => navigate(`/content/alevel-papers/${id}/questions`)}
+                onClick={() => navigate(contentPaths.alevelPaperQuestions(id!))}
               />
             )}
             <Button

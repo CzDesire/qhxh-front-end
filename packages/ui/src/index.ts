@@ -28,7 +28,6 @@ export {
   Table,
   Card,
   ClickableCard,
-  Dialog,
   AlertDialog,
   DropdownMenu,
   ContextMenu,
@@ -65,6 +64,8 @@ export {
   Heading,
 } from '@astryxdesign/core';
 
+export { Dialog } from './components/dialog';
+
 // Domain / brand components kept in @qhxh/ui.
 export * from './components/brand/thinking';
 export * from './components/domain/empty-state';
@@ -80,3 +81,7 @@ export * from './components/domain/pdf-viewer';
 export * from './components/domain/question-card';
 export * from './components/domain/report-card';
 export * from './components/domain/progress-bar';
+export * from './components/domain/status-stepper';
+export * from './components/domain/file-dropzone';
+export * from './components/domain/attachment-row';
+export * from './components/domain/teacher-avatar';

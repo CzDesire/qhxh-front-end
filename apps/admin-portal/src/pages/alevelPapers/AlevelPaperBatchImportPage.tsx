@@ -1,11 +1,19 @@
-import { useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Card, CheckboxInput, Selector, Stack, Text, TextInput } from '@qhxh/ui';
 import { ArrowLeft, FolderInput, Upload } from 'lucide-react';
+import type { SubjectNodeDto } from '@qhxh/types';
 import { apiClient } from '../../lib/api';
-import { adminPath } from '../../features/content/hooks/useContentCrud';
+import { adminPath, useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { uploadOssFile } from '../../features/content/api/ossUpload';
 import { groupCieFiles, type CiePairDraft } from './cieFilename';
+import { contentPaths } from '../../routes/contentPaths';
+import {
+  UNASSIGNED_SUBJECT_KEY,
+  buildSubjectSelectOptions,
+  defaultSubjectCode,
+  normalizeAlevelSubjectCode,
+} from './subjectFolders';
 
 type Mode = 'local' | 'upload';
 
@@ -28,17 +36,34 @@ type LocalItem = {
 
 const DEFAULT_LOCAL_DIR = '/data/qhxh/CIE-IAL-进阶数学9231-真题（02-25）/2024/2024.10';
 
-const SUBJECTS = ['math', 'physics', 'chemistry', 'biology', 'economics'];
 const EXAM_BOARDS = ['cie', 'edexcel', 'aqa', 'ocr', 'other'];
 
 export default function AlevelPaperBatchImportPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const fileRef = useRef<HTMLInputElement>(null);
+  const presetSubject = normalizeAlevelSubjectCode(searchParams.get('subject'));
+  const subjects = useContentCrud<SubjectNodeDto>('subjects');
+  const subjectOptions = useMemo(
+    () => buildSubjectSelectOptions(subjects.list.data, presetSubject),
+    [subjects.list.data, presetSubject],
+  );
 
   const [mode, setMode] = useState<Mode>('local');
-  const [subject, setSubject] = useState('math');
+  const [subject, setSubject] = useState(
+    presetSubject && presetSubject !== UNASSIGNED_SUBJECT_KEY ? presetSubject : 'math',
+  );
   const [examBoard, setExamBoard] = useState('cie');
   const [skipDuplicates, setSkipDuplicates] = useState(true);
+
+  useEffect(() => {
+    const next = defaultSubjectCode(subjectOptions, subject || presetSubject);
+    if (next && next !== subject) setSubject(next);
+    // Align once catalog options arrive.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subjectOptions.length]);
+
+  const backHref = contentPaths.alevelPapersAt(subject);
 
   // local dir
   const [localDir, setLocalDir] = useState(DEFAULT_LOCAL_DIR);
@@ -207,7 +232,7 @@ export default function AlevelPaperBatchImportPage() {
             icon={<ArrowLeft size={16} />}
             variant="ghost"
             size="sm"
-            onClick={() => navigate('/content/alevel-papers')}
+            onClick={() => navigate(backHref)}
           />
           <div>
             <Text type="label" weight="medium">
@@ -243,7 +268,7 @@ export default function AlevelPaperBatchImportPage() {
             <div style={{ minWidth: 140 }}>
               <Selector
                 label="科目"
-                options={[...SUBJECTS]}
+                options={subjectOptions}
                 value={subject}
                 onChange={setSubject}
               />
@@ -439,7 +464,7 @@ export default function AlevelPaperBatchImportPage() {
                   label="返回试卷列表"
                   variant="primary"
                   size="sm"
-                  onClick={() => navigate('/content/alevel-papers')}
+                  onClick={() => navigate(backHref)}
                 />
               </Stack>
             </Card>

@@ -148,6 +148,14 @@ body {
   }
 }
 
+/* Throwaway dialog used to reset a leaked native modal top-layer. */
+dialog[data-qhxh-ghost-modal-reset],
+dialog[data-qhxh-ghost-modal-reset]::backdrop {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

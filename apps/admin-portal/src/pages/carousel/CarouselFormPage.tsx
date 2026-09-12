@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, CheckboxInput, Grid, NumberInput, Stack, TextInput } from '@qhxh/ui';
+import { Button, CheckboxInput, Grid, Stack, Text, TextInput } from '@qhxh/ui';
 import type { CarouselDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
 import { ImageUploadField } from '../../features/content/components/ImageUploadField';
 import { toStableOssUrl } from '../../features/content/api/ossUpload';
+import { contentPaths } from '../../routes/contentPaths';
+import { pickLiveHero } from './liveHero';
 
 const DEFAULT_VALUES: Partial<CarouselDto> = {
   title: '',
@@ -14,7 +16,7 @@ const DEFAULT_VALUES: Partial<CarouselDto> = {
   linkUrl: '',
   buttonText: '',
   sortOrder: 0,
-  isEnabled: true,
+  isEnabled: false,
 };
 
 export default function CarouselFormPage() {
@@ -32,9 +34,11 @@ export default function CarouselFormPage() {
         return;
       }
       const stable = (row as CarouselDto & { imageUrlStable?: string }).imageUrlStable;
+      const live = pickLiveHero(list.data);
       setValues({
         ...row,
         imageUrl: stable || toStableOssUrl(row.imageUrl || ''),
+        isEnabled: live?.id === row.id,
       });
     }
   }, [isEdit, id, list.data]);
@@ -50,15 +54,15 @@ export default function CarouselFormPage() {
     } else {
       await create.mutateAsync(values);
     }
-    navigate('/content/carousel');
+    navigate(contentPaths.homeHero);
   };
 
   const isSubmitting = create.isPending || update.isPending;
 
   return (
     <FormPageShell
-      title={isEdit ? '编辑轮播图' : '新建轮播图'}
-      onBack={() => navigate('/content/carousel')}
+      title={isEdit ? '编辑 Hero 图' : '上传 Hero 图'}
+      onBack={() => navigate(contentPaths.homeHero)}
     >
       <form onSubmit={handleSubmit}>
         <Stack gap={4}>
@@ -66,7 +70,7 @@ export default function CarouselFormPage() {
             label="标题"
             value={values.title || ''}
             onChange={(value) => handleChange('title', value)}
-            placeholder="1–50 字主标题"
+            placeholder="后台识别用，1–50 字"
             isRequired
           />
           <TextInput
@@ -76,11 +80,11 @@ export default function CarouselFormPage() {
             placeholder="可选，≤100 字"
           />
           <ImageUploadField
-            label="轮播图片"
+            label="Hero 图片"
             value={values.imageUrl || ''}
             onChange={(url) => handleChange('imageUrl', url)}
             variant="banner"
-            hint="建议宽图约 1920×1080，JPEG / PNG / WebP。已启用且排序最前的一张会作为用户端首屏背景。"
+            hint="建议宽图约 1920×1080，JPEG / PNG / WebP。默认为候选图；要立刻上线请勾选下方选项，或保存后在列表里点「设为生效」。"
             isRequired
           />
           <Grid columns={2} gap={4}>
@@ -97,31 +101,22 @@ export default function CarouselFormPage() {
               placeholder="如：开始练习"
             />
           </Grid>
-          <Grid columns={2} gap={4}>
-            <NumberInput
-              label="排序"
-              value={values.sortOrder ?? null}
-              onChange={(value) => handleChange('sortOrder', value)}
+          <Stack gap={1}>
+            <CheckboxInput
+              label="保存后立即设为当前生效"
+              value={values.isEnabled ?? false}
+              onChange={(value) => handleChange('isEnabled', value)}
             />
-            <Stack
-              direction="horizontal"
-              gap={2}
-              vAlign="end"
-              style={{ paddingBottom: 'var(--spacing-2)' }}
-            >
-              <CheckboxInput
-                label="启用"
-                value={values.isEnabled ?? true}
-                onChange={(value) => handleChange('isEnabled', value)}
-              />
-            </Stack>
-          </Grid>
+            <Text type="supporting">
+              用户端首页同时只能有一张生效 Hero。勾选后，其他候选图会自动取消生效。
+            </Text>
+          </Stack>
           <Stack direction="horizontal" gap={3} justify="end">
             <Button
               type="button"
               label="取消"
               variant="secondary"
-              onClick={() => navigate('/content/carousel')}
+              onClick={() => navigate(contentPaths.homeHero)}
             />
             <Button
               type="submit"

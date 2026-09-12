@@ -3,7 +3,8 @@ import {
   MOCK_AI_REVIEW,
   MOCK_AI_SESSIONS,
   MOCK_AI_TOPICS,
-  MOCK_JIJING,
+  MOCK_JIJING_NODES,
+  MOCK_JIJING_TREE,
   MOCK_LEARNING_REPORT,
   MOCK_PRACTICE_STATS,
   MOCK_SETS,
@@ -12,7 +13,8 @@ import {
   buildReport,
   filterSets,
   getAISessionDetail,
-  getJijingDetail,
+  getJijingNode,
+  getJijingPreview,
   getListeningPart,
   getReadingPassage,
   getSetDetail,
@@ -45,7 +47,7 @@ function notFound(message = '资源不存在') {
 
 let nextRecordId = 2000;
 const drafts = new Map<string, unknown>();
-const favorites = new Set(MOCK_JIJING.filter((j) => j.isFavorite).map((j) => j.jijingId));
+const favorites = new Set(MOCK_JIJING_NODES.filter((j) => j.isFavorite).map((j) => String(j.id)));
 const wrongMastery = new Map(MOCK_WRONG_QUESTIONS.map((w) => [w.wqId, w.status]));
 const aiSessions = [...MOCK_AI_SESSIONS];
 const sessionMessages = new Map(
@@ -171,18 +173,21 @@ async function handlePracticeSubmit({ request }: { request: Request }) {
   });
 }
 
-function handleJijingList({ request }: { request: Request }) {
+function handleJijingNodes({ request }: { request: Request }) {
   const url = new URL(request.url);
-  const subject = url.searchParams.get('subject');
-  const year = url.searchParams.get('year');
-  const page = Number(url.searchParams.get('page') || 1);
-  const pageSize = Number(url.searchParams.get('pageSize') || 12);
-  let rows = MOCK_JIJING.map((j) => ({ ...j, isFavorite: favorites.has(j.jijingId) }));
-  if (subject && subject !== 'all') rows = rows.filter((j) => j.subject === subject);
-  if (year) rows = rows.filter((j) => String(j.year) === year);
-  const total = rows.length;
-  const start = (page - 1) * pageSize;
-  return ok({ rows: rows.slice(start, start + pageSize), total, pageNum: page, pageSize });
+  const q = (url.searchParams.get('q') || url.searchParams.get('keyword') || '').trim();
+  const parentId = Number(url.searchParams.get('parentId') || 0);
+  const rows = MOCK_JIJING_NODES.filter((n) =>
+    q ? n.name.includes(q) : n.parentId === parentId,
+  ).map((n) => ({ ...n, isFavorite: favorites.has(String(n.id)) }));
+  const breadcrumbs =
+    parentId === 0
+      ? [{ id: 0, name: '机经' }]
+      : [
+          { id: 0, name: '机经' },
+          { id: parentId, name: getJijingNode(parentId)?.name || '目录' },
+        ];
+  return ok({ parentId, breadcrumbs, rows, total: rows.length });
 }
 
 function handleWrongList({ request }: { request: Request }) {
@@ -376,11 +381,30 @@ export const handlers = [
     return ok({ ...MOCK_LEARNING_REPORT, period });
   }),
 
-  http.get('/api/v1/ielts/jijing', handleJijingList),
-  http.get('/api/v1/ielts/jijing/:jijingId', ({ params }) => {
-    const detail = getJijingDetail(String(params.jijingId));
+  http.get('/api/v1/ielts/jijing/tree', () => ok(MOCK_JIJING_TREE)),
+  http.get('/api/v1/ielts/jijing/search', handleJijingNodes),
+  http.get('/api/v1/ielts/jijing/nodes/:id/preview', ({ params }) => {
+    const detail = getJijingPreview(String(params.id));
     if (!detail) return notFound('机经不存在');
-    return ok({ ...detail, isFavorite: favorites.has(detail.jijingId) });
+    return ok({ ...detail, isFavorite: favorites.has(String(detail.id)) });
+  }),
+  http.get('/api/v1/ielts/jijing/nodes/:id', ({ params }) => {
+    const node = getJijingNode(String(params.id));
+    if (!node) return notFound('机经不存在');
+    return ok({ ...node, isFavorite: favorites.has(String(node.id)) });
+  }),
+  http.get('/api/v1/ielts/jijing/nodes', handleJijingNodes),
+  http.get('/api/v1/ielts/jijing', handleJijingNodes),
+  http.get('/api/v1/ielts/jijing/:jijingId', ({ params }) => {
+    const node = getJijingNode(String(params.jijingId));
+    if (!node) return notFound('机经不存在');
+    return ok({ ...node, isFavorite: favorites.has(String(node.id)) });
+  }),
+  http.post('/api/v1/ielts/jijing/nodes/:id/favorite', ({ params }) => {
+    const id = String(params.id);
+    if (favorites.has(id)) favorites.delete(id);
+    else favorites.add(id);
+    return ok({ isFavorite: favorites.has(id) });
   }),
   http.post('/api/v1/ielts/jijing/:jijingId/favorite', ({ params }) => {
     const id = String(params.jijingId);
@@ -538,7 +562,7 @@ export const handlers = [
     const url = new URL(request.url);
     return ok({ ...MOCK_LEARNING_REPORT, period: url.searchParams.get('period') || '30d' });
   }),
-  http.get('/api/jijing', handleJijingList),
+  http.get('/api/jijing', handleJijingNodes),
   http.get('/api/wrong-questions', handleWrongList),
   http.get('/api/ai/topics', () => ok(MOCK_AI_TOPICS)),
   http.get('/api/ai/review-recommendations', () => ok(MOCK_AI_REVIEW)),

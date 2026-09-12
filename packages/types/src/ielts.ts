@@ -2,6 +2,9 @@
 
 export type IeltsSubject = 'listening' | 'reading' | 'writing' | 'speaking';
 
+/** 管理端真题库五个目录；套题 = 完整模考 */
+export type IeltsBankType = IeltsSubject | 'set';
+
 export type PracticeStatus = 'not_started' | 'in_progress' | 'completed';
 
 export type DifficultyLevel = 1 | 2 | 3 | 4 | 5;
@@ -21,6 +24,7 @@ export interface IeltsSetListItem {
   setId: string;
   title?: string;
   setNo?: string;
+  bankType?: IeltsBankType;
   date: string;
   weekday: string;
   examType: string;
@@ -220,21 +224,72 @@ export interface LearningReportOverview {
   weakKnowledgePoints: KnowledgePointStat[];
 }
 
-export interface JijingListItem {
-  jijingId: string;
-  title: string;
-  subject: IeltsSubject;
-  examDate: string;
-  year: number;
-  summary: string;
-  isFavorite: boolean;
-  viewCount: number;
+export type JijingNodeType = 'folder' | 'file' | 'article';
+export type JijingPreviewType = 'pdf' | 'image' | 'office' | 'article' | 'unsupported';
+
+export interface JijingBreadcrumb {
+  id: number;
+  name: string;
 }
 
+export interface JijingNode {
+  id: number;
+  parentId: number;
+  nodeType: JijingNodeType;
+  name: string;
+  examType?: string;
+  ext?: string | null;
+  mimeType?: string | null;
+  ossId?: number | null;
+  fileSize?: number | null;
+  viewCount: number;
+  sortOrder?: number;
+  status?: string;
+  isFavorite?: boolean;
+  updatedAt?: string;
+  createdAt?: string;
+  contentHtml?: string | null;
+  breadcrumbs?: JijingBreadcrumb[];
+}
+
+export interface JijingFolderTreeNode {
+  id: number;
+  parentId: number;
+  name: string;
+  nodeType: 'folder';
+  status?: string;
+  children: JijingFolderTreeNode[];
+}
+
+export interface JijingNodeList {
+  parentId: number;
+  breadcrumbs: JijingBreadcrumb[];
+  rows: JijingNode[];
+  total: number;
+}
+
+export interface JijingPreview extends JijingNode {
+  previewType: JijingPreviewType;
+  previewUrl?: string | null;
+  downloadUrl?: string | null;
+  contentHtml?: string | null;
+}
+
+/** @deprecated 机经已改为目录库，保留别名以免旧 mock 立刻炸掉 */
+export type JijingListItem = JijingNode & {
+  jijingId?: string;
+  title?: string;
+  subject?: IeltsSubject;
+  examDate?: string;
+  year?: number;
+  summary?: string;
+};
+
+/** @deprecated */
 export interface JijingDetail extends JijingListItem {
-  contentHtml?: string;
+  contentHtml?: string | null;
   tags?: string[];
-  relatedSetIds: string[];
+  relatedSetIds?: string[];
   source?: string;
 }
 

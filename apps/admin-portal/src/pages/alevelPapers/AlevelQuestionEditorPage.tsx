@@ -11,14 +11,23 @@ import {
   TextInput,
   Thinking,
 } from '@qhxh/ui';
-import { ArrowLeft, Camera, FileUp, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowLeft, FileUp, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { apiClient } from '../../lib/api';
 import { adminPath } from '../../features/content/hooks/useContentCrud';
 import {
+  AlevelIngestJobPanel,
+  ingestAppliedKey,
+  isIngestActive,
+  type IngestJobView,
+} from './AlevelIngestJobPanel';
+import {
   openOssPreview,
+  signOssUrl,
   toStableOssUrl,
   uploadOssFile,
 } from '../../features/content/api/ossUpload';
+import { contentPaths } from '../../routes/contentPaths';
+import { UNASSIGNED_SUBJECT_KEY, normalizeAlevelSubjectCode } from './subjectFolders';
 
 type QuestionType = 'choice' | 'fill' | 'essay' | 'proof';
 type SourceKind = 'qp' | 'ms';
@@ -35,6 +44,13 @@ export interface DraftQuestion {
   questionType: QuestionType;
   subtype?: string;
   stem: string;
+  questionNo?: string;
+  stemOcr?: string;
+  stemImageUrls?: string[];
+  msImageUrls?: string[];
+  qpPageStart?: number;
+  qpPageEnd?: number;
+  cropMetaJson?: string;
   options?: DraftOption[];
   answerJson?: string;
   scoringCriteria?: string;
@@ -63,12 +79,29 @@ const TYPE_LABEL: Record<QuestionType, string> = {
   proof: '证明',
 };
 
+function parseUrlList(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw.map((x) => String(x)).filter(Boolean);
+  if (typeof raw === 'string' && raw.trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) return parsed.map((x) => String(x)).filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
+  if (typeof raw === 'string' && raw.trim()) return [raw.trim()];
+  return [];
+}
+
 function emptyQuestion(order: number): DraftQuestion {
   return {
     id: `tmp-${Date.now()}-${order}`,
     sortOrder: order,
     questionType: 'essay',
-    stem: '',
+    stem: `Q${order}`,
+    questionNo: String(order),
+    stemImageUrls: [],
+    msImageUrls: [],
     options: [
       { key: 'A', label: '' },
       { key: 'B', label: '' },
@@ -118,6 +151,13 @@ function normalizeFromApi(raw: Record<string, unknown>, index: number): DraftQue
     questionType: TYPE_OPTIONS.includes(type) ? type : 'essay',
     subtype: raw.subtype ? String(raw.subtype) : undefined,
     stem: String(raw.stem ?? ''),
+    questionNo: raw.questionNo != null ? String(raw.questionNo) : undefined,
+    stemOcr: raw.stemOcr != null ? String(raw.stemOcr) : undefined,
+    stemImageUrls: parseUrlList(raw.stemImageUrls ?? raw.stemImageUrlsStable),
+    msImageUrls: parseUrlList(raw.msImageUrls ?? raw.msImageUrlsStable),
+    qpPageStart: raw.qpPageStart != null ? Number(raw.qpPageStart) : undefined,
+    qpPageEnd: raw.qpPageEnd != null ? Number(raw.qpPageEnd) : undefined,
+    cropMetaJson: raw.cropMetaJson != null ? String(raw.cropMetaJson) : undefined,
     options: options ?? emptyQuestion(1).options,
     answerJson,
     scoringCriteria: scoring,
@@ -134,6 +174,13 @@ function toSavePayload(q: DraftQuestion) {
     questionType: q.questionType,
     subtype: q.subtype || null,
     stem: q.stem,
+    questionNo: q.questionNo || undefined,
+    stemOcr: q.stemOcr || undefined,
+    stemImageUrls: (q.stemImageUrls ?? []).map(toStableOssUrl),
+    msImageUrls: (q.msImageUrls ?? []).map(toStableOssUrl),
+    qpPageStart: q.qpPageStart ?? undefined,
+    qpPageEnd: q.qpPageEnd ?? undefined,
+    cropMetaJson: q.cropMetaJson || undefined,
     options: q.questionType === 'choice' ? q.options : undefined,
     optionsJson: q.questionType === 'choice' ? q.options : undefined,
     answerJson: q.answerJson,
@@ -161,24 +208,30 @@ export default function AlevelQuestionEditorPage() {
   const navigate = useNavigate();
   const qpInputRef = useRef<HTMLInputElement>(null);
   const msInputRef = useRef<HTMLInputElement>(null);
-  const auxFileRef = useRef<HTMLInputElement>(null);
 
   const [paperTitle, setPaperTitle] = useState(`试卷 #${id}`);
+  const [paperSubject, setPaperSubject] = useState('');
   const [questions, setQuestions] = useState<DraftQuestion[]>([]);
   const [sourceFiles, setSourceFiles] = useState<SourceFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [parsing, setParsing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pasteText, setPasteText] = useState('');
-  const [showPaste, setShowPaste] = useState(false);
   const [expandedId, setExpandedId] = useState<string | number | null>(null);
-  const [agentsMaxPages, setAgentsMaxPages] = useState(8);
+  const [agentsMaxPages, setAgentsMaxPages] = useState(0);
+  const stemImgInputRef = useRef<HTMLInputElement>(null);
+  const [stemImgTarget, setStemImgTarget] = useState<{
+    idx: number;
+    mode: 'replace' | 'append';
+  } | null>(null);
   const [agentsUseMock, setAgentsUseMock] = useState(false);
-  const [agentsBusy, setAgentsBusy] = useState(false);
   const [agentsExamCode, setAgentsExamCode] = useState('');
+  const [ingestJob, setIngestJob] = useState<IngestJobView | null>(null);
+  const [ingestSubmitting, setIngestSubmitting] = useState(false);
+  const [ingestCancelling, setIngestCancelling] = useState(false);
+  const ingestStartedHere = useRef(false);
+  const agentsBusy = ingestSubmitting || isIngestActive(ingestJob?.status);
 
   const qpFiles = useMemo(() => sourceFiles.filter((f) => f.kind === 'qp'), [sourceFiles]);
   const msFiles = useMemo(() => sourceFiles.filter((f) => f.kind === 'ms'), [sourceFiles]);
@@ -228,7 +281,9 @@ export default function AlevelQuestionEditorPage() {
     setError(null);
     try {
       try {
-        const papers = await apiClient.get(adminPath('alevel-papers'));
+        const papers = await apiClient.get(adminPath('alevel-papers'), {
+          params: { pageNum: 1, pageSize: 1000 },
+        });
         const rows = Array.isArray(papers)
           ? papers
           : ((papers as { rows?: unknown[] })?.rows ?? []);
@@ -236,6 +291,7 @@ export default function AlevelQuestionEditorPage() {
           rows as {
             id: number;
             title?: string;
+            subject?: string;
             questionPaperUrl?: string;
             markSchemeUrl?: string;
             questionPaperOssId?: number | string;
@@ -243,6 +299,7 @@ export default function AlevelQuestionEditorPage() {
           }[]
         ).find((x) => Number(x.id) === paperId);
         if (p?.title) setPaperTitle(p.title);
+        if (p?.subject) setPaperSubject(String(p.subject));
         const seeded: SourceFile[] = [];
         if (p?.questionPaperUrl) {
           const stableQp = toStableOssUrl(p.questionPaperUrl);
@@ -291,6 +348,86 @@ export default function AlevelQuestionEditorPage() {
     void load();
   }, [load]);
 
+  const applyIngestDrafts = useCallback(
+    (job: IngestJobView) => {
+      const drafts = job.questions ?? [];
+      if (!drafts.length) return;
+      const mapped = drafts.map((d, i) => normalizeFromApi(d, i));
+      setQuestions(mapped);
+      if (mapped[0]) setExpandedId(mapped[0].id ?? null);
+      if (job.id != null) {
+        sessionStorage.setItem(ingestAppliedKey(paperId), String(job.id));
+      }
+      const warn = job.warnings?.length ? ` 警告：${job.warnings.join('; ')}` : '';
+      setMessage(
+        job.message ||
+          `切图完成，得到 ${drafts.length} 题草稿` +
+            (job.mock ? '（mock）' : '') +
+            (job.committed ? ' · 已入库' : ' · 请核对后点「保存入库」') +
+            warn,
+      );
+    },
+    [paperId],
+  );
+
+  useEffect(() => {
+    if (!Number.isFinite(paperId) || paperId <= 0) return;
+    let stopped = false;
+    (async () => {
+      try {
+        const latest = (await apiClient.get(
+          adminPath('alevel-papers', paperId, 'agents-ingest', 'latest'),
+        )) as IngestJobView;
+        if (!stopped && latest && latest.status !== 'idle') {
+          setIngestJob(latest);
+        }
+      } catch {
+        // no job yet
+      }
+    })();
+    return () => {
+      stopped = true;
+    };
+  }, [paperId]);
+
+  useEffect(() => {
+    if (!ingestJob?.id || !isIngestActive(ingestJob.status)) return;
+    let stopped = false;
+    const tick = async () => {
+      try {
+        const next = (await apiClient.get(
+          adminPath('alevel-papers', paperId, 'agents-ingest', 'jobs', ingestJob.id!),
+        )) as IngestJobView;
+        if (!stopped) setIngestJob(next);
+      } catch (e) {
+        if (!stopped) {
+          setError(e instanceof Error ? e.message : '查询切图任务失败');
+        }
+      }
+    };
+    void tick();
+    const timer = window.setInterval(() => void tick(), 2000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [paperId, ingestJob?.id, ingestJob?.status]);
+
+  useEffect(() => {
+    if (!ingestJob || ingestJob.status !== 'done' || loading) return;
+    const applied = sessionStorage.getItem(ingestAppliedKey(paperId));
+    if (applied === String(ingestJob.id)) return;
+    const drafts = ingestJob.questions ?? [];
+    if (!drafts.length) return;
+    if (ingestStartedHere.current || questions.length === 0) {
+      applyIngestDrafts(ingestJob);
+      ingestStartedHere.current = false;
+      if (ingestJob.committed) {
+        void load();
+      }
+    }
+  }, [ingestJob, loading, paperId, questions.length, applyIngestDrafts, load]);
+
   const totalScore = useMemo(
     () => questions.reduce((s, q) => s + (Number(q.score) || 0), 0),
     [questions],
@@ -298,6 +435,39 @@ export default function AlevelQuestionEditorPage() {
 
   const updateQuestion = (idx: number, patch: Partial<DraftQuestion>) => {
     setQuestions((prev) => prev.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
+  };
+
+  const handleStemImageFile = async (file: File) => {
+    if (!stemImgTarget) return;
+    const { idx, mode } = stemImgTarget;
+    setStemImgTarget(null);
+    setUploading(true);
+    setError(null);
+    try {
+      const result = await uploadOssFile(file);
+      let url = result.url;
+      try {
+        url = await signOssUrl(result.url, 14400);
+      } catch {
+        // 预览签名失败仍用稳定 URL
+      }
+      setQuestions((prev) =>
+        prev.map((q, i) => {
+          if (i !== idx) return q;
+          const current = q.stemImageUrls ?? [];
+          return {
+            ...q,
+            stemImageUrls: mode === 'replace' ? [url] : [...current, url],
+          };
+        }),
+      );
+      setMessage('已更新题干截图');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '截图上传失败');
+    } finally {
+      setUploading(false);
+      if (stemImgInputRef.current) stemImgInputRef.current.value = '';
+    }
   };
 
   const addBlank = () => {
@@ -329,29 +499,6 @@ export default function AlevelQuestionEditorPage() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const mergeDrafts = (drafts: Record<string, unknown>[], mode: 'replace' | 'append') => {
-    const mapped = drafts.map((d, i) => normalizeFromApi(d, i));
-    if (mode === 'replace') {
-      setQuestions(mapped);
-      if (mapped[0]) setExpandedId(mapped[0].id ?? null);
-      return;
-    }
-    setQuestions((prev) => {
-      if (prev.length === 0) {
-        if (mapped[0]) setExpandedId(mapped[0].id ?? null);
-        return mapped;
-      }
-      const base = prev.length;
-      const stamp = Date.now();
-      const appended = mapped.map((q, i) => ({
-        ...q,
-        id: `tmp-ai-${stamp}-${i}`,
-        sortOrder: base + i + 1,
-      }));
-      return [...prev, ...appended];
-    });
   };
 
   const handleUploadFiles = async (fileList: FileList | File[], kind: SourceKind) => {
@@ -404,7 +551,7 @@ export default function AlevelQuestionEditorPage() {
       });
       await syncPaperPrimaryFiles(next);
       setMessage(
-        `已上传 ${uploaded.length} 个${kind === 'qp' ? '试题' : '评分细则'}文件（可勾选后 AI 拆题）`,
+        `已上传 ${uploaded.length} 个${kind === 'qp' ? '试题' : '评分细则'}文件（可勾选后提交切图任务）`,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : '上传失败');
@@ -472,202 +619,77 @@ export default function AlevelQuestionEditorPage() {
     setSourceFiles((prev) => prev.map((f) => ({ ...f, selected })));
   };
 
-  /** 辅路径：单文件直传解析（图片等） */
-  const handleAuxFile = async (file: File) => {
-    setParsing(true);
-    setError(null);
-    setMessage(null);
-    try {
-      const form = new FormData();
-      form.append('file', file);
-      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-      form.append('fileType', isPdf ? 'pdf' : 'image');
-      const res = await apiClient.post(
-        adminPath('alevel-papers', paperId, 'ai-parse-upload'),
-        form,
-        { timeout: 300_000 },
-      );
-      const data = res as {
-        questions?: Record<string, unknown>[];
-        message?: string;
-        count?: number;
-      };
-      const list = data?.questions ?? [];
-      if (!list.length) {
-        setError('AI 未识别到题目，请尝试更清晰的图片或粘贴文本');
-        return;
-      }
-      mergeDrafts(list, questions.length ? 'append' : 'replace');
-      setMessage(
-        data.message || `AI 解析得到 ${list.length} 题草稿，已填入下方，请核对后点击「保存入库」`,
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'AI 解析失败');
-    } finally {
-      setParsing(false);
-      if (auxFileRef.current) auxFileRef.current.value = '';
-    }
-  };
-
-  const handlePasteParse = async () => {
-    if (!pasteText.trim()) {
-      setError('请先粘贴卷面文本');
-      return;
-    }
-    setParsing(true);
-    setError(null);
-    setMessage(null);
-    try {
-      const res = await apiClient.post(adminPath('alevel-papers', paperId, 'ai-parse-text'), {
-        text: pasteText,
-      });
-      const data = res as { questions?: Record<string, unknown>[]; message?: string };
-      const list = data?.questions ?? [];
-      if (!list.length) {
-        setError('未解析出题目');
-        return;
-      }
-      mergeDrafts(list, questions.length ? 'append' : 'replace');
-      setMessage(data.message || `已生成 ${list.length} 题草稿，请编辑后保存`);
-      setShowPaste(false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '文本解析失败');
-    } finally {
-      setParsing(false);
-    }
-  };
-
   /**
-   * Agents 拆题：仅对勾选的试题文件；评分细则用勾选的 MS（多份时按序配对，多余 QP 复用第一份 MS）。
+   * 提交异步切图任务（只出草稿，不落库）。多份 QP 由后端顺序处理；刷新后可从 latest 恢复进度。
    */
-  const handleAgentsIngest = async (opts?: { commit?: boolean }) => {
+  const handleAgentsIngest = async () => {
     if (!selectedQp.length) {
-      setError('请先勾选至少一个试题文件（Question Paper）再拆题');
+      setError('请先勾选至少一个试题文件（Question Paper）再切图');
       return;
     }
-    setAgentsBusy(true);
-    setParsing(true);
+    if (isIngestActive(ingestJob?.status)) {
+      setError('该试卷已有切图任务在运行，请等待完成或先取消');
+      return;
+    }
+    setIngestSubmitting(true);
     setError(null);
     setMessage(null);
     try {
-      const allDrafts: Record<string, unknown>[] = [];
-      const warnings: string[] = [];
-      let committedAny = false;
-      let usedMock = false;
-
-      for (let i = 0; i < selectedQp.length; i++) {
-        const qp = selectedQp[i];
+      const files = selectedQp.map((qp, i) => {
         const ms = selectedMs[i] ?? selectedMs[0];
-        const body: Record<string, unknown> = {
-          maxPages: agentsMaxPages,
-          useMock: agentsUseMock,
-          // 多份 QP 时仅最后一次 commit，避免中间 replace 冲掉；多份用 append 合并后由前端保存
-          commit: Boolean(opts?.commit) && selectedQp.length === 1,
-          replace: Boolean(opts?.commit) && selectedQp.length === 1,
-          // 只传稳定 URL，由后端预签名后下载（避免前端过期签名 403）
+        const item: Record<string, unknown> = {
+          name: qp.name,
           qpUrl: toStableOssUrl(qp.url),
         };
-        if (ms?.url) body.msUrl = toStableOssUrl(ms.url);
-        if (agentsExamCode.trim()) body.examCode = agentsExamCode.trim();
+        if (ms?.url) item.msUrl = toStableOssUrl(ms.url);
+        return item;
+      });
+      const body: Record<string, unknown> = {
+        files,
+        maxPages: agentsMaxPages,
+        useMock: agentsUseMock,
+        commit: false,
+        replace: false,
+      };
+      if (agentsExamCode.trim()) body.examCode = agentsExamCode.trim();
 
-        const res = await apiClient.post(
-          adminPath('alevel-papers', paperId, 'agents-ingest'),
-          body,
-          { timeout: 600_000 },
-        );
-        const data = res as unknown as {
-          questions?: Record<string, unknown>[];
-          message?: string;
-          count?: number;
-          status?: string;
-          mock?: boolean;
-          warnings?: string[];
-          committed?: boolean;
-        };
-        const list = data?.questions ?? [];
-        if (!list.length) {
-          warnings.push(`${qp.name}：未返回题目（status=${data?.status ?? '—'}）`);
-          continue;
-        }
-        allDrafts.push(...list);
-        if (data.mock) usedMock = true;
-        if (data.warnings?.length) warnings.push(...data.warnings.map((w) => `${qp.name}: ${w}`));
-        if (data.committed) committedAny = true;
-      }
-
-      if (!allDrafts.length) {
-        setError(
-          `Agents 未返回题目。${warnings.join('；') || '请确认已勾选试题文件，且 qhxh-ai-agents 已启动。'}`,
-        );
-        return;
-      }
-
-      // 多份 QP 且用户要求入库：前端 bulk 一次 replace
-      if (opts?.commit && selectedQp.length > 1) {
-        const payload = {
-          replace: true,
-          questions: allDrafts.map((d, i) => toSavePayload(normalizeFromApi(d, i))),
-        };
-        await apiClient.put(adminPath('alevel-papers', paperId, 'questions'), payload);
-        committedAny = true;
-      }
-
-      mergeDrafts(allDrafts, 'replace');
-      const warn = warnings.length ? ` 警告：${warnings.join('; ')}` : '';
-      setMessage(
-        `已对 ${selectedQp.length} 份试题` +
-          (selectedMs.length ? ` + ${selectedMs.length} 份评分细则` : '') +
-          ` 拆题，得到 ${allDrafts.length} 题草稿` +
-          (usedMock ? '（mock）' : '') +
-          (committedAny ? ' · 已入库' : ' · 请核对后点「保存入库」') +
-          warn,
-      );
-      if (committedAny) {
-        await load();
+      const job = (await apiClient.post(
+        adminPath('alevel-papers', paperId, 'agents-ingest'),
+        body,
+        { timeout: 30_000 },
+      )) as IngestJobView;
+      ingestStartedHere.current = true;
+      setIngestJob(job);
+      if (job.duplicate) {
+        setMessage(job.message || '该试卷已有切图任务在运行，已改为查看现有任务');
+      } else if (job.status === 'done' && job.questions?.length) {
+        applyIngestDrafts(job);
+        if (job.committed) await load();
+      } else {
+        setMessage(job.message || '切图任务已提交，可离开或刷新，稍后在本页查看进度');
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Agents 拆题失败（检查 agents 服务与勾选文件）');
+      setError(e instanceof Error ? e.message : '提交切图任务失败（检查 agents 服务与勾选文件）');
     } finally {
-      setAgentsBusy(false);
-      setParsing(false);
+      setIngestSubmitting(false);
     }
   };
 
-  /** 辅路径：对勾选的 OSS 文件用旧版 ai-parse（按 URL）逐个解析 */
-  const handleParseSelectedViaAi = async () => {
-    if (!selectedFiles.length) {
-      setError('请先勾选要解析的文件');
-      return;
-    }
-    setParsing(true);
+  const handleCancelIngest = async () => {
+    if (!ingestJob?.id || !isIngestActive(ingestJob.status)) return;
+    if (!window.confirm('确定取消当前切图任务？已完成的部分不会写入编辑器。')) return;
+    setIngestCancelling(true);
     setError(null);
-    setMessage(null);
     try {
-      let total = 0;
-      let mode: 'replace' | 'append' = questions.length ? 'append' : 'replace';
-      for (const f of selectedFiles) {
-        const res = await apiClient.post(
-          adminPath('alevel-papers', paperId, 'ai-parse'),
-          { ossUrl: f.url, fileType: 'pdf' },
-          { timeout: 300_000 },
-        );
-        const data = res as { questions?: Record<string, unknown>[]; message?: string };
-        const list = data?.questions ?? [];
-        if (list.length) {
-          mergeDrafts(list, mode);
-          mode = 'append';
-          total += list.length;
-        }
-      }
-      if (!total) {
-        setError('勾选文件均未解析出题目');
-        return;
-      }
-      setMessage(`已解析勾选文件，共 ${total} 题草稿，请核对后保存入库`);
+      const next = (await apiClient.post(
+        adminPath('alevel-papers', paperId, 'agents-ingest', 'jobs', ingestJob.id, 'cancel'),
+      )) as IngestJobView;
+      setIngestJob(next);
+      setMessage('已请求取消切图任务');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'AI 解析失败');
+      setError(e instanceof Error ? e.message : '取消失败');
     } finally {
-      setParsing(false);
+      setIngestCancelling(false);
     }
   };
 
@@ -681,43 +703,39 @@ export default function AlevelQuestionEditorPage() {
 
   return (
     <Stack gap={5} style={{ maxWidth: '56rem', marginInline: 'auto' }} padding={0}>
-      <Stack direction="horizontal" gap={3} vAlign="center" hAlign="between">
-        <Stack direction="horizontal" gap={3} vAlign="center">
-          <Button
-            label="返回"
-            icon={<ArrowLeft size={16} />}
-            variant="secondary"
-            size="sm"
-            isIconOnly
-            onClick={() => navigate('/content/alevel-papers')}
-          />
-          <div>
-            <Text type="display-2" as="h1">
-              题目录入
-            </Text>
-            <Text type="supporting" color="secondary">
-              {paperTitle} · 共 {questions.length} 题 · 满分 {totalScore}
-            </Text>
-          </div>
-        </Stack>
-        <Stack direction="horizontal" gap={2}>
-          <Button
-            label="手动加题"
-            icon={<Plus size={16} />}
-            variant="secondary"
-            size="sm"
-            onClick={addBlank}
-          />
-          <Button
-            label={saving ? '保存中…' : '保存入库'}
-            icon={<Save size={16} />}
-            variant="primary"
-            size="sm"
-            isDisabled={saving || parsing}
-            isLoading={saving}
-            onClick={() => void handleSave(true)}
-          />
-        </Stack>
+      <input
+        ref={stemImgInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/*"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void handleStemImageFile(f);
+        }}
+      />
+      <Stack direction="horizontal" gap={3} vAlign="center">
+        <Button
+          label="返回"
+          icon={<ArrowLeft size={16} />}
+          variant="secondary"
+          size="sm"
+          isIconOnly
+          onClick={() =>
+            navigate(
+              contentPaths.alevelPapersAt(
+                normalizeAlevelSubjectCode(paperSubject) || UNASSIGNED_SUBJECT_KEY,
+              ),
+            )
+          }
+        />
+        <div>
+          <Text type="display-2" as="h1">
+            题目录入
+          </Text>
+          <Text type="supporting" color="secondary">
+            {paperTitle} · 共 {questions.length} 题 · 满分 {totalScore}
+          </Text>
+        </div>
       </Stack>
 
       {/* 文件上传：试题 + 评分细则（多文件） */}
@@ -727,7 +745,7 @@ export default function AlevelQuestionEditorPage() {
             上传试题与评分细则
           </Text>
           <Text type="supporting" color="secondary">
-            支持多个 PDF。主文件用于学生下载；AI 拆题时请在下方勾选要参与解析的文件。
+            支持多个 PDF。主文件用于学生下载；切图时请在下方勾选要参与拆题的文件。
           </Text>
           <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
             <input
@@ -754,7 +772,7 @@ export default function AlevelQuestionEditorPage() {
               label={uploading ? '上传中…' : '上传试题 PDF'}
               icon={<FileUp size={16} />}
               variant="secondary"
-              isDisabled={uploading || parsing}
+              isDisabled={uploading || agentsBusy}
               isLoading={uploading}
               onClick={() => qpInputRef.current?.click()}
             />
@@ -762,7 +780,7 @@ export default function AlevelQuestionEditorPage() {
               label={uploading ? '上传中…' : '上传评分细则 PDF'}
               icon={<FileUp size={16} />}
               variant="secondary"
-              isDisabled={uploading || parsing}
+              isDisabled={uploading || agentsBusy}
               isLoading={uploading}
               onClick={() => msInputRef.current?.click()}
             />
@@ -795,17 +813,18 @@ export default function AlevelQuestionEditorPage() {
         </Stack>
       </Card>
 
-      {/* AI 解析：对勾选文件拆题 */}
+      {/* 切图任务：对勾选文件按题切图，草稿确认后再保存入库 */}
       <Card padding={5}>
         <Stack gap={3}>
           <Stack direction="horizontal" gap={2} vAlign="center">
             <Sparkles size={18} />
             <Text type="label" weight="medium">
-              AI 解析拆题（勾选文件）
+              切图任务（勾选文件）
             </Text>
           </Stack>
           <Text type="supporting" color="secondary">
-            仅对下方勾选的文件进行拆题。推荐 Agents（QP + MS）；多份试题会依次解析后合并为草稿。
+            先切图生成草稿，核对截图无误后再点底部「保存入库」写入题库。提交后可离开或刷新本页查看进度；同一试卷同时只能跑一个任务。推荐勾选试题
+            PDF + 评分细则。
           </Text>
 
           {sourceFiles.length > 0 && (
@@ -897,9 +916,9 @@ export default function AlevelQuestionEditorPage() {
           <Stack direction="horizontal" gap={3} style={{ flexWrap: 'wrap' }} vAlign="end">
             <div style={{ minWidth: 120 }}>
               <NumberInput
-                label="解析页数上限"
+                label="解析页数上限（0=整卷）"
                 value={agentsMaxPages}
-                onChange={(v) => setAgentsMaxPages(Math.max(1, Math.min(40, Number(v) || 8)))}
+                onChange={(v) => setAgentsMaxPages(Math.max(0, Math.min(40, Number(v) || 0)))}
               />
             </div>
             <div style={{ minWidth: 180 }}>
@@ -931,96 +950,44 @@ export default function AlevelQuestionEditorPage() {
 
           <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
             <Button
-              label={agentsBusy ? 'Agents 拆题中…' : 'Agents 拆题 → 草稿'}
+              label={
+                ingestSubmitting
+                  ? '提交中…'
+                  : isIngestActive(ingestJob?.status)
+                    ? '切图任务进行中'
+                    : '切图任务'
+              }
               icon={<Sparkles size={16} />}
               variant="primary"
-              isDisabled={parsing || agentsBusy || !selectedQp.length}
-              isLoading={agentsBusy}
-              onClick={() => void handleAgentsIngest({ commit: false })}
-            />
-            <Button
-              label="拆题并直接入库"
-              variant="secondary"
-              isDisabled={parsing || agentsBusy || !selectedQp.length}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    '将用 Agents 结果替换/写入本题库（replace）。建议先「拆题→草稿」人工核对。仍要直接入库？',
-                  )
-                ) {
-                  void handleAgentsIngest({ commit: true });
-                }
-              }}
-            />
-            <Button
-              label="旧版解析勾选文件"
-              variant="ghost"
-              isDisabled={parsing || agentsBusy || !selectedFiles.length}
-              onClick={() => void handleParseSelectedViaAi()}
+              isDisabled={agentsBusy || !selectedQp.length}
+              isLoading={ingestSubmitting}
+              onClick={() => void handleAgentsIngest()}
             />
           </Stack>
 
-          <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
-            <input
-              ref={auxFileRef}
-              type="file"
-              accept="application/pdf,image/jpeg,image/png,image/webp,image/*"
-              capture="environment"
-              style={{ display: 'none' }}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void handleAuxFile(f);
-              }}
-            />
-            <Button
-              label={parsing && !agentsBusy ? 'AI 解析中…' : '拍照 / 图片解析'}
-              icon={<Camera size={16} />}
-              variant="ghost"
-              isDisabled={parsing}
-              onClick={() => {
-                if (auxFileRef.current) {
-                  auxFileRef.current.accept = 'image/jpeg,image/png,image/webp,image/*';
-                  auxFileRef.current.click();
-                }
-              }}
-            />
-            <Button
-              label="粘贴文本解析"
-              variant="ghost"
-              isDisabled={parsing}
-              onClick={() => setShowPaste((v) => !v)}
-            />
-          </Stack>
-
-          {showPaste && (
-            <Stack gap={2}>
-              <TextArea
-                label="卷面 / OCR 文本"
-                value={pasteText}
-                onChange={setPasteText}
-                rows={6}
-                placeholder="粘贴题目文本、mark scheme 等…"
-              />
-              <Button
-                label={parsing ? '解析中…' : '开始解析文本'}
-                variant="primary"
-                size="sm"
-                isDisabled={parsing}
-                onClick={() => void handlePasteParse()}
-              />
-            </Stack>
-          )}
-
-          {parsing && (
-            <Thinking
-              variant="inline"
-              label={
-                agentsBusy
-                  ? `Agents 正在解析勾选文件（${selectedQp.length} 试题）…`
-                  : 'DeepSeek 正在识别题目结构…'
+          {ingestJob && ingestJob.status !== 'idle' && (
+            <AlevelIngestJobPanel
+              job={ingestJob}
+              cancelling={ingestCancelling}
+              showApply={
+                ingestJob.status === 'done' &&
+                (ingestJob.questions?.length ?? 0) > 0 &&
+                sessionStorage.getItem(ingestAppliedKey(paperId)) !== String(ingestJob.id)
               }
+              onCancel={() => void handleCancelIngest()}
+              onApply={() => {
+                if (
+                  questions.length > 0 &&
+                  !window.confirm('将用切图草稿替换当前编辑器中的题目？')
+                ) {
+                  return;
+                }
+                applyIngestDrafts(ingestJob);
+                if (ingestJob.committed) void load();
+              }}
             />
           )}
+
           {message && (
             <Text type="body" style={{ color: 'var(--geist-green-700, #28a948)' }}>
               {message}
@@ -1039,9 +1006,9 @@ export default function AlevelQuestionEditorPage() {
         <Card padding={6}>
           <Stack gap={3} hAlign="center">
             <Text type="body" color="secondary">
-              暂无题目。可上传文件后 AI 拆题，或点击「手动加题」。
+              暂无题目。可上传试题 PDF
+              后提交切图任务，核对草稿后再点底部「保存入库」；也可点底部「手动加题」。
             </Text>
-            <Button label="手动加题" icon={<Plus size={16} />} onClick={addBlank} />
           </Stack>
         </Card>
       ) : (
@@ -1066,22 +1033,42 @@ export default function AlevelQuestionEditorPage() {
                       }}
                     >
                       <Text type="label" weight="medium">
-                        第 {q.sortOrder} 题 · {TYPE_LABEL[q.questionType]} · {q.score} 分
+                        第 {q.questionNo || q.sortOrder} 题 · {TYPE_LABEL[q.questionType]} ·{' '}
+                        {q.score} 分
+                        {q.qpPageStart
+                          ? ` · p.${q.qpPageStart}${q.qpPageEnd && q.qpPageEnd !== q.qpPageStart ? `–${q.qpPageEnd}` : ''}`
+                          : ''}
                       </Text>
-                      <Text
-                        type="supporting"
-                        color="secondary"
-                        style={{
-                          display: 'block',
-                          marginTop: 4,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          maxWidth: '40rem',
-                        }}
-                      >
-                        {q.stem || '（空题干）'}
-                      </Text>
+                      {q.stemImageUrls?.[0] ? (
+                        <img
+                          src={q.stemImageUrls[0]}
+                          alt={`Q${q.questionNo || q.sortOrder}`}
+                          style={{
+                            display: 'block',
+                            marginTop: 8,
+                            maxHeight: 72,
+                            maxWidth: '100%',
+                            objectFit: 'contain',
+                            borderRadius: 4,
+                            border: '1px solid var(--geist-gray-200, #e5e5e5)',
+                          }}
+                        />
+                      ) : (
+                        <Text
+                          type="supporting"
+                          color="secondary"
+                          style={{
+                            display: 'block',
+                            marginTop: 4,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            maxWidth: '40rem',
+                          }}
+                        >
+                          {q.stem || '（无截图）'}
+                        </Text>
+                      )}
                     </button>
                     <Button
                       label="删除"
@@ -1126,12 +1113,99 @@ export default function AlevelQuestionEditorPage() {
                           />
                         )}
                       </Stack>
+                      <Stack gap={2}>
+                        <Text type="label" color="secondary">
+                          题干截图
+                        </Text>
+                        {(q.stemImageUrls ?? []).length === 0 ? (
+                          <Text type="supporting" color="secondary">
+                            暂无切图。可点「上传截图」，或重新按题切图。
+                          </Text>
+                        ) : (
+                          (q.stemImageUrls ?? []).map((url, ii) => (
+                            <Stack key={`${url}-${ii}`} gap={1}>
+                              <img
+                                src={url}
+                                alt={`Q${q.questionNo || q.sortOrder} 切图 ${ii + 1}`}
+                                style={{
+                                  width: '100%',
+                                  maxHeight: 480,
+                                  objectFit: 'contain',
+                                  background: '#fff',
+                                  border: '1px solid var(--geist-gray-200, #e5e5e5)',
+                                  borderRadius: 8,
+                                }}
+                              />
+                              <Button
+                                label="删除这张"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() =>
+                                  updateQuestion(idx, {
+                                    stemImageUrls: (q.stemImageUrls ?? []).filter(
+                                      (_, j) => j !== ii,
+                                    ),
+                                  })
+                                }
+                              />
+                            </Stack>
+                          ))
+                        )}
+                        {(q.msImageUrls ?? []).length > 0 && (
+                          <Stack gap={1}>
+                            <Text type="label" color="secondary">
+                              评分细则截图
+                            </Text>
+                            {(q.msImageUrls ?? []).map((url, ii) => (
+                              <img
+                                key={`${url}-ms-${ii}`}
+                                src={url}
+                                alt={`Q${q.questionNo || q.sortOrder} MS ${ii + 1}`}
+                                style={{
+                                  width: '100%',
+                                  maxHeight: 320,
+                                  objectFit: 'contain',
+                                  background: '#fff',
+                                  border: '1px solid var(--geist-gray-200, #e5e5e5)',
+                                  borderRadius: 8,
+                                }}
+                              />
+                            ))}
+                          </Stack>
+                        )}
+                        <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
+                          <Button
+                            label="换图"
+                            variant="secondary"
+                            size="sm"
+                            isDisabled={uploading}
+                            onClick={() => {
+                              setStemImgTarget({ idx, mode: 'replace' });
+                              stemImgInputRef.current?.click();
+                            }}
+                          />
+                          <Button
+                            label="追加截图"
+                            variant="ghost"
+                            size="sm"
+                            isDisabled={uploading}
+                            onClick={() => {
+                              setStemImgTarget({ idx, mode: 'append' });
+                              stemImgInputRef.current?.click();
+                            }}
+                          />
+                        </Stack>
+                      </Stack>
                       <TextArea
-                        label="题干"
+                        label="检索用题干（可选，展示以截图为准）"
                         value={q.stem}
                         onChange={(value) => updateQuestion(idx, { stem: value })}
-                        rows={4}
-                        isRequired
+                        rows={2}
+                      />
+                      <TextInput
+                        label="卷面题号"
+                        value={q.questionNo || ''}
+                        onChange={(value) => updateQuestion(idx, { questionNo: value })}
                       />
                       {q.questionType === 'choice' && (
                         <Stack gap={2}>
@@ -1206,12 +1280,19 @@ export default function AlevelQuestionEditorPage() {
         <Button
           label="返回试卷列表"
           variant="secondary"
-          onClick={() => navigate('/content/alevel-papers')}
+          onClick={() =>
+            navigate(
+              contentPaths.alevelPapersAt(
+                normalizeAlevelSubjectCode(paperSubject) || UNASSIGNED_SUBJECT_KEY,
+              ),
+            )
+          }
         />
+        <Button label="手动加题" icon={<Plus size={16} />} variant="secondary" onClick={addBlank} />
         <Button
           label={saving ? '保存中…' : '保存入库'}
           variant="primary"
-          isDisabled={saving || questions.length === 0}
+          isDisabled={saving || questions.length === 0 || agentsBusy}
           isLoading={saving}
           onClick={() => void handleSave(true)}
         />
@@ -1268,7 +1349,7 @@ function SourceFileGroup({
             type="checkbox"
             checked={f.selected}
             onChange={(e) => onToggle(f.id, e.target.checked)}
-            title="参与 AI 解析"
+            title="参与切图"
           />
           <Text type="supporting" style={{ flex: 1, minWidth: 120 }}>
             {f.name}

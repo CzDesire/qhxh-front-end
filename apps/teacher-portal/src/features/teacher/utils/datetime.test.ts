@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applySlotRect,
+  applyWorkdayPreset,
+  copySlots,
   effectiveWindowsForDate,
+  formatSlotSummary,
+  hourRangeSlots,
   normalizeTod,
   slotIndexesToWindows,
+  slotSetsEqual,
   windowsToSlotIndexes,
 } from './datetime';
 
@@ -47,5 +53,48 @@ describe('availability datetime', () => {
       ],
     );
     expect(override.map((w) => `${w.startTod}-${w.endTod}`)).toEqual(['14:00-16:00']);
+  });
+
+  it('paints a rectangle across days like Zoom/When2meet drag-select', () => {
+    const keys = ['mon', 'tue', 'wed'];
+    const added = applySlotRect(
+      { mon: new Set(), tue: new Set(), wed: new Set() },
+      {
+        colKeys: keys,
+        startCol: 0,
+        startRow: 18,
+        endCol: 2,
+        endRow: 19,
+        mode: 'add',
+      },
+    );
+    expect([...added.mon].sort((a, b) => a - b)).toEqual([18, 19]);
+    expect([...added.wed].sort((a, b) => a - b)).toEqual([18, 19]);
+    expect(formatSlotSummary(added.mon)).toBe('09:00–10:00');
+
+    const removed = applySlotRect(added, {
+      colKeys: keys,
+      startCol: 1,
+      startRow: 18,
+      endCol: 1,
+      endRow: 18,
+      mode: 'remove',
+    });
+    expect([...removed.tue]).toEqual([19]);
+    expect(slotSetsEqual(removed.mon, added.mon)).toBe(true);
+  });
+
+  it('copies one day onto weekdays and fills a 9-21 workday preset', () => {
+    const keys = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'];
+    const source = { d1: hourRangeSlots(9, 12), d2: new Set<number>(), d3: new Set<number>() };
+    const copied = copySlots(source, 'd1', ['d2', 'd3']);
+    expect(slotSetsEqual(copied.d2, hourRangeSlots(9, 12))).toBe(true);
+    expect(formatSlotSummary(copied.d3)).toBe('09:00–12:00');
+
+    const preset = applyWorkdayPreset(keys);
+    expect(formatSlotSummary(preset.d1)).toBe('09:00–21:00');
+    expect(formatSlotSummary(preset.d5)).toBe('09:00–21:00');
+    expect(preset.d6.size).toBe(0);
+    expect(preset.d7.size).toBe(0);
   });
 });

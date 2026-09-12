@@ -1,6 +1,3 @@
-/**
- * 名师头像：有图用图；无图则用浅色姓名色块 + 首字
- */
 const PALETTES = [
   { bg: '#E8F1FF', fg: '#0059EC', edge: '#dbeafe' },
   { bg: '#ECFDF5', fg: '#047857', edge: '#d1fae5' },
@@ -27,24 +24,41 @@ interface TeacherAvatarProps {
   name: string;
   src?: string | null;
   alt?: string;
+  /** `fill` for poster cards; a number for circular chips. */
+  size?: number | 'fill';
 }
 
-export function TeacherAvatar({ name, src, alt }: TeacherAvatarProps) {
+export function TeacherAvatar({ name, src, alt, size = 'fill' }: TeacherAvatarProps) {
   const palette = PALETTES[hashName(name) % PALETTES.length]!;
   const initial = initialOf(name);
+  const fill = size === 'fill';
+  const px = fill ? undefined : size;
+  const fontSize = fill ? 'clamp(56px, 8vw, 80px)' : Math.max(14, Math.round((px ?? 48) * 0.42));
+
+  const frame: React.CSSProperties = fill
+    ? { width: '100%', height: '100%' }
+    : {
+        width: px,
+        height: px,
+        borderRadius: '50%',
+        overflow: 'hidden',
+        flexShrink: 0,
+      };
 
   if (src) {
     return (
-      <img
-        src={src}
-        alt={alt || name}
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          display: 'block',
-        }}
-      />
+      <div style={frame}>
+        <img
+          src={src}
+          alt={alt || name}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            display: 'block',
+          }}
+        />
+      </div>
     );
   }
 
@@ -53,14 +67,12 @@ export function TeacherAvatar({ name, src, alt }: TeacherAvatarProps) {
       role="img"
       aria-label={alt || name}
       style={{
-        width: '100%',
-        height: '100%',
+        ...frame,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         background: `radial-gradient(ellipse at 50% 35%, ${palette.bg} 0%, ${palette.edge} 70%, #f8fafc 100%)`,
         position: 'relative',
-        overflow: 'hidden',
       }}
     >
       <div
@@ -79,7 +91,7 @@ export function TeacherAvatar({ name, src, alt }: TeacherAvatarProps) {
         style={{
           position: 'relative',
           zIndex: 1,
-          fontSize: 'clamp(56px, 8vw, 80px)',
+          fontSize,
           fontWeight: 600,
           color: palette.fg,
           letterSpacing: '-0.04em',

@@ -126,6 +126,7 @@ svg {
   height: 100%;
   overflow: hidden;
   background: var(--bg);
+  pointer-events: none;
 }
 
 .ripple-stage canvas,

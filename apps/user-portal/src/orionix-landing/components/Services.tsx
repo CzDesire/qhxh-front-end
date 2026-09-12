@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useGSAP } from '@gsap/react';
 import { SERVICES } from '../content';
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+gsap.registerPlugin(ScrollTrigger);
 
 // The wheel sits at the left edge of the section (see .services-wheel in
 // page.css) and turns one DIAL_STEP per service while the section scrolls.
@@ -16,12 +15,12 @@ export function Services() {
   const activeRef = useRef(0);
   const [active, setActive] = useState(0);
 
-  useGSAP(
-    () => {
-      const el = root.current;
-      const wheel = wheelRef.current;
-      if (!el || !wheel) return;
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useLayoutEffect(() => {
+    const el = root.current;
+    const wheel = wheelRef.current;
+    if (!el || !wheel) return undefined;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
       mm.add('(min-width: 810px)', () => {
         if (reduced) return undefined;
@@ -43,9 +42,9 @@ export function Services() {
         });
         return () => st.kill();
       });
-    },
-    { scope: root },
-  );
+    }, root);
+    return () => ctx.revert();
+  }, []);
 
   return (
     <section className="services" id="services" ref={root} aria-label="Services">

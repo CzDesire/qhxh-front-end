@@ -43,6 +43,11 @@ export interface PaperQuestionReview {
   practiceId: number;
   questionId: number;
   stem?: string;
+  questionNo?: string;
+  stemImageUrls?: string[];
+  msImageUrls?: string[];
+  qpPageStart?: number;
+  qpPageEnd?: number;
   questionType?: string;
   maxScore?: number;
   referenceAnswer?: string;
@@ -277,7 +282,7 @@ export interface AlevelPaperDto {
 export interface AlevelPaperListItem {
   id: number;
   title: string;
-  subject: AlevelSubject;
+  subject: AlevelSubject | string;
   year: number;
   season?: AlevelSeason | string | null;
   paperNumber: string;

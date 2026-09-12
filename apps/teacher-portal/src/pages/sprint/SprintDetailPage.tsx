@@ -1,18 +1,31 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Badge, Button, Card, Dialog, EmptyState, Stack, Text, TextArea, Thinking } from '@qhxh/ui';
+import {
+  AttachmentRow,
+  Button,
+  Dialog,
+  EmptyState,
+  FileDropzone,
+  Stack,
+  StatusStepper,
+  TeacherAvatar,
+  Text,
+  TextArea,
+  Thinking,
+} from '@qhxh/ui';
 import { ArrowLeft } from 'lucide-react';
 import { BusinessError } from '@qhxh/api';
-import type { SprintFileBindDto, SprintFileMetaDto, SprintTaskStatus } from '@qhxh/types';
+import type { SprintFileBindDto, SprintFileMetaDto } from '@qhxh/types';
+import {
+  SPRINT_FILE_ACCEPT,
+  SPRINT_MAX_FILES,
+  SPRINT_STEPS,
+  formatFileSize,
+  formatRelativeTime,
+  sprintStepIndex,
+} from '@qhxh/utils';
 import { useSprintDetail, useSprintMutations } from '../../features/teacher/hooks/useSprint';
-import { formatDateTime } from '../../features/teacher/utils/format';
-
-const STATUS_LABEL: Record<SprintTaskStatus, string> = {
-  pending_teacher: '待处理',
-  in_progress: '处理中',
-  answered: '已交答案',
-  cancelled: '已取消',
-};
+import '../../features/teacher/components/sprint/sprint.css';
 
 export default function SprintDetailPage() {
   const navigate = useNavigate();
@@ -20,12 +33,12 @@ export default function SprintDetailPage() {
   const taskId = Number(id);
   const detail = useSprintDetail(taskId);
   const { claim, answer, uploadSprintFile, downloadSprintFile } = useSprintMutations();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [remark, setRemark] = useState('');
   const [pendingFiles, setPendingFiles] = useState<SprintFileBindDto[]>([]);
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
   const data = detail.data;
 
@@ -38,13 +51,14 @@ export default function SprintDetailPage() {
     }
   };
 
-  const onPick = async (files: FileList | null) => {
-    if (!files?.length) return;
+  const onFiles = async (list: FileList) => {
+    const room = SPRINT_MAX_FILES - pendingFiles.length;
+    if (room <= 0) return;
     setUploading(true);
     setMsg(null);
     try {
       const uploaded: SprintFileBindDto[] = [];
-      for (const file of Array.from(files)) {
+      for (const file of Array.from(list).slice(0, room)) {
         const r = await uploadSprintFile(file);
         uploaded.push({
           ossId: String(r.ossId),
@@ -54,12 +68,11 @@ export default function SprintDetailPage() {
           fileSize: r.fileSize,
         });
       }
-      setPendingFiles((prev) => [...prev, ...uploaded].slice(0, 10));
+      setPendingFiles((prev) => [...prev, ...uploaded].slice(0, SPRINT_MAX_FILES));
     } catch (e) {
       setMsg(e instanceof BusinessError ? e.message : '上传失败');
     } finally {
       setUploading(false);
-      if (fileRef.current) fileRef.current.value = '';
     }
   };
 
@@ -100,6 +113,9 @@ export default function SprintDetailPage() {
   const canAnswer = data.status !== 'cancelled';
   const showClaim = data.status === 'pending_teacher';
   const overwrite = data.status === 'answered';
+  const cancelled = data.status === 'cancelled';
+  const studentName = data.studentName || '学员';
+  const history = data.answerHistory || [];
 
   return (
     <Stack gap={4} padding={0}>
@@ -113,13 +129,26 @@ export default function SprintDetailPage() {
         <Text type="display-2" as="h1">
           {data.title}
         </Text>
-        <Badge label={STATUS_LABEL[data.status]} />
       </Stack>
-      <Text type="supporting">
-        {data.studentName || '-'} · {formatDateTime(data.createdAt)}
-        {data.subject ? ` · ${data.subject}` : ''}
-      </Text>
-      {data.remark ? <Text type="body">学员备注：{data.remark}</Text> : null}
+
+      <div className="sprint-task-body">
+        <TeacherAvatar name={studentName} src={data.studentAvatarUrl} size={40} />
+        <Text type="supporting" color="secondary">
+          {studentName}
+          {data.createdAt ? ` · ${formatRelativeTime(data.createdAt)}` : ''}
+          {data.subject ? ` · ${data.subject}` : ''}
+        </Text>
+        <StatusStepper
+          steps={SPRINT_STEPS}
+          currentIndex={sprintStepIndex(data.status)}
+          cancelled={cancelled}
+        />
+      </div>
+
+      {data.remark ? (
+        <blockquote className="sprint-quote">学员备注：{data.remark}</blockquote>
+      ) : null}
+
       {msg ? (
         <Text
           type="supporting"
@@ -129,63 +158,78 @@ export default function SprintDetailPage() {
         </Text>
       ) : null}
 
-      <Card padding={4}>
-        <Stack gap={3}>
+      <div className="sprint-columns">
+        <section className="sprint-panel">
           <Text type="large" as="h2">
             学员作业
           </Text>
-          {(data.studentFiles || []).map((f) => (
-            <FileRow key={f.id} file={f} onDownload={() => onDownload(f.id)} />
-          ))}
-        </Stack>
-      </Card>
-
-      <Card padding={4}>
-        <Stack gap={3}>
+          <Stack gap={2} style={{ marginTop: 12 }}>
+            {(data.studentFiles || []).map((f) => (
+              <FileItem key={f.id} file={f} onDownload={() => void onDownload(f.id)} />
+            ))}
+          </Stack>
+        </section>
+        <section className="sprint-panel">
           <Text type="large" as="h2">
             当前答案
           </Text>
-          {data.currentAnswer ? (
-            <>
-              <Text type="supporting">
-                v{data.currentAnswer.version} · {formatDateTime(data.currentAnswer.answeredAt)}
-              </Text>
-              {data.currentAnswer.remark ? (
-                <Text type="body">{data.currentAnswer.remark}</Text>
-              ) : null}
-              {data.currentAnswer.files.map((f) => (
-                <FileRow key={f.id} file={f} onDownload={() => onDownload(f.id)} />
-              ))}
-            </>
-          ) : (
-            <EmptyState title="答案尚未上传" />
-          )}
-        </Stack>
-      </Card>
+          <div style={{ marginTop: 12 }}>
+            {data.currentAnswer ? (
+              <Stack gap={2}>
+                <Text type="supporting" color="secondary">
+                  v{data.currentAnswer.version}
+                  {data.currentAnswer.answeredAt
+                    ? ` · ${formatRelativeTime(data.currentAnswer.answeredAt)}`
+                    : ''}
+                </Text>
+                {data.currentAnswer.remark ? (
+                  <Text type="body">{data.currentAnswer.remark}</Text>
+                ) : null}
+                {data.currentAnswer.files.map((f) => (
+                  <FileItem key={f.id} file={f} onDownload={() => void onDownload(f.id)} />
+                ))}
+              </Stack>
+            ) : (
+              <div className="sprint-wait">{cancelled ? '任务已取消' : '答案尚未上传'}</div>
+            )}
+          </div>
+        </section>
+      </div>
 
-      {(data.answerHistory || []).length > 0 ? (
-        <Card padding={4}>
-          <Stack gap={3}>
+      {history.length > 0 ? (
+        <section className="sprint-panel">
+          <Stack direction="horizontal" justify="between" vAlign="center">
             <Text type="large" as="h2">
               历史版本
             </Text>
-            {(data.answerHistory || []).map((h) => (
-              <Stack key={h.version} gap={1}>
-                <Text type="label">
-                  v{h.version} · {formatDateTime(h.answeredAt)}
-                </Text>
-                {h.remark ? <Text type="supporting">{h.remark}</Text> : null}
-                {h.files.map((f) => (
-                  <FileRow key={f.id} file={f} onDownload={() => onDownload(f.id)} />
-                ))}
-              </Stack>
-            ))}
+            <Button
+              label={showHistory ? '收起' : `展开（${history.length}）`}
+              size="sm"
+              variant="ghost"
+              onClick={() => setShowHistory((v) => !v)}
+            />
           </Stack>
-        </Card>
+          {showHistory ? (
+            <Stack gap={4} style={{ marginTop: 12 }}>
+              {history.map((h) => (
+                <Stack key={h.version} gap={2}>
+                  <Text type="label">
+                    v{h.version}
+                    {h.answeredAt ? ` · ${formatRelativeTime(h.answeredAt)}` : ''}
+                  </Text>
+                  {h.remark ? <Text type="supporting">{h.remark}</Text> : null}
+                  {h.files.map((f) => (
+                    <FileItem key={f.id} file={f} onDownload={() => void onDownload(f.id)} />
+                  ))}
+                </Stack>
+              ))}
+            </Stack>
+          ) : null}
+        </section>
       ) : null}
 
       {canAnswer ? (
-        <Card padding={4}>
+        <section className="sprint-panel">
           <Stack gap={3}>
             <Text type="large" as="h2">
               {overwrite ? '重新上传答案' : '上传答案'}
@@ -206,27 +250,30 @@ export default function SprintDetailPage() {
               />
             ) : null}
             <TextArea label="答案备注" value={remark} onChange={setRemark} placeholder="可选" />
-            <input
-              ref={fileRef}
-              type="file"
-              multiple
-              accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.zip"
-              style={{ display: 'none' }}
-              onChange={(e) => onPick(e.target.files)}
-            />
+            <FileDropzone
+              accept={SPRINT_FILE_ACCEPT}
+              uploading={uploading}
+              disabled={pendingFiles.length >= SPRINT_MAX_FILES}
+              hint="PDF / 图片 / Word / ZIP · 每个不超过 20MB · 最多 10 个"
+              onFiles={(list) => void onFiles(list)}
+            >
+              <Stack gap={2}>
+                {pendingFiles.map((f) => (
+                  <AttachmentRow
+                    key={f.ossId}
+                    fileName={f.fileName}
+                    contentType={f.contentType}
+                    meta={typeof f.fileSize === 'number' ? formatFileSize(f.fileSize) : undefined}
+                    actionLabel="移除"
+                    onAction={() =>
+                      setPendingFiles((prev) => prev.filter((x) => x.ossId !== f.ossId))
+                    }
+                  />
+                ))}
+              </Stack>
+            </FileDropzone>
             <Button
-              label={uploading ? '上传中…' : '选择文件'}
-              variant="secondary"
-              isDisabled={uploading}
-              onClick={() => fileRef.current?.click()}
-            />
-            {pendingFiles.map((f) => (
-              <Text key={f.ossId} type="supporting">
-                {f.fileName}
-              </Text>
-            ))}
-            <Button
-              label={overwrite ? '重新上传答案' : '上传答案'}
+              label={overwrite ? '覆盖当前答案' : '上传答案'}
               isDisabled={answer.isPending || uploading}
               onClick={() => {
                 if (overwrite) setConfirmOverwrite(true);
@@ -234,7 +281,7 @@ export default function SprintDetailPage() {
               }}
             />
           </Stack>
-        </Card>
+        </section>
       ) : null}
 
       <Dialog isOpen={confirmOverwrite} onOpenChange={setConfirmOverwrite} purpose="info">
@@ -253,11 +300,14 @@ export default function SprintDetailPage() {
   );
 }
 
-function FileRow({ file, onDownload }: { file: SprintFileMetaDto; onDownload: () => void }) {
+function FileItem({ file, onDownload }: { file: SprintFileMetaDto; onDownload: () => void }) {
   return (
-    <Stack direction="horizontal" gap={2} vAlign="center" justify="between">
-      <Text type="body">{file.fileName}</Text>
-      <Button label="下载" size="sm" variant="secondary" onClick={onDownload} />
-    </Stack>
+    <AttachmentRow
+      fileName={file.fileName}
+      contentType={file.contentType}
+      meta={typeof file.fileSize === 'number' ? formatFileSize(file.fileSize) : undefined}
+      actionLabel="下载"
+      onAction={onDownload}
+    />
   );
 }

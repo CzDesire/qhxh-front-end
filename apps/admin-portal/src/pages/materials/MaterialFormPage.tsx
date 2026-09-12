@@ -5,6 +5,7 @@ import type { MaterialDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
 import { FileUploadField } from '../../features/content/components/FileUploadField';
+import { contentPaths } from '../../routes/contentPaths';
 
 const FILE_TYPES = ['pdf', 'audio', 'video', 'image'] as const;
 
@@ -58,7 +59,7 @@ export default function MaterialFormPage() {
     } else {
       await create.mutateAsync(values);
     }
-    navigate('/content/materials');
+    navigate(contentPaths.materials);
   };
 
   const isSubmitting = create.isPending || update.isPending;
@@ -66,7 +67,7 @@ export default function MaterialFormPage() {
   return (
     <FormPageShell
       title={isEdit ? '编辑教辅资料' : '新建教辅资料'}
-      onBack={() => navigate('/content/materials')}
+      onBack={() => navigate(contentPaths.materials)}
     >
       <form onSubmit={handleSubmit}>
         <Stack gap={4}>
@@ -130,7 +131,7 @@ export default function MaterialFormPage() {
               type="button"
               label="取消"
               variant="secondary"
-              onClick={() => navigate('/content/materials')}
+              onClick={() => navigate(contentPaths.materials)}
             />
             <Button
               type="submit"

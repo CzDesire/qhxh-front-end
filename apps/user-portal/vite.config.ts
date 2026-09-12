@@ -55,6 +55,10 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+    dedupe: ['react', 'react-dom'],
+  },
+  optimizeDeps: {
+    include: ['gsap', 'gsap/ScrollTrigger', 'lenis'],
   },
   server: {
     host: '0.0.0.0',

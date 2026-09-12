@@ -10,6 +10,7 @@ import {
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { ImageUploadField } from '../../features/content/components/ImageUploadField';
 import type { AdminWordBookRow } from './WordBookListPage';
+import { contentPaths } from '../../routes/contentPaths';
 
 export default function WordBookDetailPage() {
   const navigate = useNavigate();
@@ -18,7 +19,7 @@ export default function WordBookDetailPage() {
   const bookId = isNew ? undefined : Number(id);
   const { list, create, update } = useContentCrud<AdminWordBookRow>('word-books');
   const wordsQuery = useWordList(bookId);
-  const { addWord, removeWord, importCsv } = useWordMutations(bookId);
+  const { addWord, removeWord, importCsv, fetchTemplate } = useWordMutations(bookId);
 
   const [book, setBook] = useState<Partial<AdminWordBookRow>>({
     title: '',
@@ -33,6 +34,7 @@ export default function WordBookDetailPage() {
     phonetic: '',
     definition: '',
     example: '',
+    pos: '',
   });
   const [csvText, setCsvText] = useState('');
   const [saving, setSaving] = useState(false);
@@ -71,8 +73,8 @@ export default function WordBookDetailPage() {
         const created = (await create.mutateAsync(payload)) as AdminWordBookRow | undefined;
         const newId = created?.id;
         setMessage('词书已创建');
-        if (newId) navigate(`/content/word-books/${newId}`, { replace: true });
-        else navigate('/content/word-books');
+        if (newId) navigate(contentPaths.toolsWordBook(newId), { replace: true });
+        else navigate(contentPaths.toolsWordBooks);
       } else {
         await update.mutateAsync({ id: Number(id), payload });
         setMessage('词书已保存');
@@ -93,8 +95,9 @@ export default function WordBookDetailPage() {
         phonetic: draft.phonetic,
         meaning: draft.definition,
         example: draft.example,
+        pos: draft.pos,
       });
-      setDraft({ word: '', phonetic: '', definition: '', example: '' });
+      setDraft({ word: '', phonetic: '', definition: '', example: '', pos: '' });
       setMessage('单词已添加');
     } catch (e) {
       setMessage(e instanceof Error ? e.message : '添加失败');
@@ -104,8 +107,16 @@ export default function WordBookDetailPage() {
   const handleImport = async () => {
     if (!bookId || !csvText.trim()) return;
     try {
-      const res = (await importCsv.mutateAsync(csvText)) as { imported?: number };
-      setMessage(`已导入 ${res?.imported ?? 0} 个词`);
+      const res = (await importCsv.mutateAsync(csvText)) as {
+        imported?: number;
+        created?: number;
+        updated?: number;
+        skipped?: number;
+        failed?: number;
+      };
+      setMessage(
+        `导入完成：新增 ${res?.created ?? 0}，更新 ${res?.updated ?? 0}，跳过 ${res?.skipped ?? 0}，失败 ${res?.failed ?? 0}`,
+      );
       setCsvText('');
     } catch (e) {
       setMessage(e instanceof Error ? e.message : '导入失败');
@@ -121,7 +132,7 @@ export default function WordBookDetailPage() {
           variant="secondary"
           size="sm"
           isIconOnly
-          onClick={() => navigate('/content/word-books')}
+          onClick={() => navigate(contentPaths.toolsWordBooks)}
         />
         <Text type="display-2" as="h1">
           {isNew ? '新建单词书' : book.title || book.name || '词书详情'}
@@ -190,6 +201,14 @@ export default function WordBookDetailPage() {
                   style={{ minWidth: 120 }}
                 />
                 <TextInput
+                  label="词性"
+                  isLabelHidden
+                  placeholder="n. / v. / adj."
+                  value={draft.pos}
+                  onChange={(value) => setDraft((p) => ({ ...p, pos: value }))}
+                  style={{ minWidth: 88 }}
+                />
+                <TextInput
                   label="音标"
                   isLabelHidden
                   placeholder="音标"
@@ -217,10 +236,38 @@ export default function WordBookDetailPage() {
                 label="CSV 批量导入"
                 value={csvText}
                 onChange={setCsvText}
-                rows={3}
-                placeholder={'# word,phonetic,meaning,example\nabandon,/əˈbændən/,v. 放弃,'}
+                rows={4}
+                placeholder={
+                  'word,pos,phonetic,definition_zh,example_en,example_zh,collocations,synonyms,topic,band,audio_url'
+                }
               />
-              <Stack direction="horizontal" justify="end">
+              <Stack direction="horizontal" justify="end" gap={2}>
+                <Button
+                  label="下载模板"
+                  variant="secondary"
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      const data = (await fetchTemplate.mutateAsync()) as {
+                        filename?: string;
+                        csv?: string;
+                      };
+                      const csv =
+                        data?.csv ||
+                        'word,pos,phonetic,definition_zh,example_en,example_zh,collocations,synonyms,topic,band,audio_url\n';
+                      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = data?.filename || 'ielts-vocab-import.csv';
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    } catch (e) {
+                      setMessage(e instanceof Error ? e.message : '下载模板失败');
+                    }
+                  }}
+                  isLoading={fetchTemplate.isPending}
+                />
                 <Button
                   label="导入 CSV"
                   icon={<Upload size={16} />}
@@ -242,12 +289,14 @@ export default function WordBookDetailPage() {
               }}
               columns={[
                 { key: 'word', header: '单词', render: (row) => row.word },
+                { key: 'pos', header: '词性', render: (row) => row.pos || '-' },
                 { key: 'phonetic', header: '音标', render: (row) => row.phonetic || '-' },
                 {
                   key: 'def',
                   header: '释义',
                   render: (row) => row.definition || row.meaning || '-',
                 },
+                { key: 'topic', header: '话题', render: (row) => row.topic || '-' },
                 { key: 'example', header: '例句', render: (row) => row.example || '-' },
               ]}
             />

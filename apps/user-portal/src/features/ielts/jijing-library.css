@@ -1,0 +1,137 @@
+.jijing-lib {
+  --jijing-border: var(--color-border, #eaeaea);
+  --jijing-surface: var(--color-background-surface, #fff);
+  --jijing-muted: var(--color-text-secondary, #666);
+  --jijing-hover: rgba(0, 0, 0, 0.03);
+}
+
+.jijing-lib-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 220px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.jijing-lib-tree,
+.jijing-lib-main {
+  border: 1px solid var(--jijing-border);
+  border-radius: 12px;
+  background: var(--jijing-surface);
+  min-height: 320px;
+}
+
+.jijing-lib-tree {
+  padding: 8px;
+}
+
+.jijing-lib-tree-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+}
+
+.jijing-lib-tree-btn.active {
+  background: var(--jijing-hover);
+  font-weight: 600;
+}
+
+.jijing-lib-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--jijing-border);
+  font-size: 13px;
+}
+
+.jijing-lib-crumb {
+  border: 0;
+  background: transparent;
+  color: var(--geist-blue-700, #006bff);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.jijing-lib-crumb.current {
+  color: inherit;
+  cursor: default;
+  font-weight: 550;
+}
+
+.jijing-lib-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-top: 1px solid var(--jijing-border);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.jijing-lib-row:first-of-type {
+  border-top: 0;
+}
+
+.jijing-lib-row:hover {
+  background: var(--jijing-hover);
+}
+
+.jijing-lib-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.jijing-lib-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jijing-lib-preview {
+  border: 1px solid var(--jijing-border);
+  border-radius: 12px;
+  background: var(--jijing-surface);
+  overflow: auto;
+  min-height: 360px;
+}
+
+.jijing-lib-office {
+  width: 100%;
+  min-height: 70vh;
+  border: 0;
+}
+
+@media (max-width: 720px) {
+  .jijing-lib-layout {
+    grid-template-columns: 1fr;
+  }
+  .jijing-lib-tree {
+    display: none;
+  }
+  .jijing-lib-row {
+    grid-template-columns: 1fr auto auto;
+  }
+  .jijing-lib-size {
+    display: none;
+  }
+}

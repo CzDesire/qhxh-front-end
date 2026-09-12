@@ -5,13 +5,7 @@ import type { SubjectNodeDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { PageHeader } from '../../features/content/components/PageHeader';
 
-function SubjectTree({
-  nodes,
-  depth = 0,
-}: {
-  nodes: SubjectNodeDto[];
-  depth?: number;
-}) {
+function SubjectTree({ nodes, depth = 0 }: { nodes: SubjectNodeDto[]; depth?: number }) {
   return (
     <Stack gap={2}>
       {nodes.map((node) => (
@@ -50,6 +44,7 @@ export default function SubjectsPage() {
     await create.mutateAsync({
       name,
       code,
+      examType: 'alevel',
       parentId: null,
       sortOrder: (list.data?.length || 0) + 1,
     });
@@ -59,20 +54,12 @@ export default function SubjectsPage() {
 
   return (
     <Stack gap={4} padding={0}>
-      <PageHeader
-        title="科目管理"
-        description="雅思 / A-Level 科目树"
-      />
+      <PageHeader title="科目" description="用户端 A-Level 科目入口与题库目录" />
 
       <Card padding={4}>
         <Stack direction="horizontal" gap={3} vAlign="end" style={{ flexWrap: 'wrap' }}>
           <TextInput label="科目名" value={name} onChange={setName} placeholder="如：词汇" />
-          <TextInput
-            label="编码"
-            value={code}
-            onChange={setCode}
-            placeholder="如：vocab"
-          />
+          <TextInput label="编码" value={code} onChange={setCode} placeholder="如：vocab" />
           <Button label="新增根科目" icon={<Plus size={16} />} onClick={handleAdd} />
         </Stack>
       </Card>

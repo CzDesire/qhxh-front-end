@@ -6,6 +6,7 @@ import type { MaterialDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { PageHeader } from '../../features/content/components/PageHeader';
+import { contentPaths } from '../../routes/contentPaths';
 
 function formatSize(bytes: number) {
   if (!bytes) return '-';
@@ -28,7 +29,7 @@ export default function MaterialListPage() {
       <PageHeader
         title="教辅资料管理"
         description="PDF / 音视频 / 图片资料"
-        onCreate={() => navigate('/content/materials/new')}
+        onCreate={() => navigate(contentPaths.materialsNew)}
       />
 
       <TextInput
@@ -44,7 +45,7 @@ export default function MaterialListPage() {
       <CrudTable
         loading={list.isLoading}
         data={filtered}
-        onEdit={(row) => navigate(`/content/materials/${row.id}/edit`)}
+        onEdit={(row) => navigate(contentPaths.materialsEdit(row.id))}
         onDelete={(id) => remove.mutateAsync(id)}
         columns={[
           { key: 'title', header: '标题', render: (row) => row.title },

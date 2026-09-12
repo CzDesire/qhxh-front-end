@@ -73,6 +73,30 @@ describe('fetchLanding', () => {
     });
   });
 
+  it('ignores disabled carousel even if it sorts first', async () => {
+    mockedGet.mockResolvedValue({
+      carousels: [
+        {
+          id: 1,
+          title: '停用',
+          imageUrl: 'https://oss.example/off.jpg',
+          sortOrder: 0,
+          isEnabled: false,
+        },
+        {
+          id: 2,
+          title: '生效',
+          imageUrl: 'https://oss.example/on.jpg',
+          sortOrder: 1,
+          isEnabled: true,
+        },
+      ],
+      teachers: [],
+    });
+    const data = await fetchLanding();
+    expect(data.heroImage).toBe('https://oss.example/on.jpg');
+  });
+
   it('falls back to local hero when carousel is empty', async () => {
     mockedGet.mockResolvedValue({ carousels: [], teachers: [] });
     const data = await fetchLanding();

@@ -7,14 +7,12 @@ import {
   LayoutDashboard,
   Image,
   Users,
-  MessageSquareQuote,
   Video,
   FileText,
   FileQuestion,
   GraduationCap,
   Newspaper,
   BookOpen,
-  Layers,
   Sparkles,
   UserRound,
   Calendar,
@@ -24,21 +22,18 @@ import {
   ScrollText,
   Link2,
   UserCog,
-  FolderInput,
 } from 'lucide-react';
 import { RouterLink } from '../components/RouterLink';
+import { contentPaths } from '../routes/contentPaths';
+import { matchingMenuPath } from './navSelection';
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   dashboard: <LayoutDashboard size={16} />,
   carousel: <Image size={16} />,
-  teachers: <Users size={16} />,
-  testimonials: <MessageSquareQuote size={16} />,
   courses: <Video size={16} />,
-  collections: <Layers size={16} />,
   materials: <FileText size={16} />,
   ieltsSets: <FileQuestion size={16} />,
   alevelPapers: <GraduationCap size={16} />,
-  alevelBatchImport: <FolderInput size={16} />,
   jijing: <Newspaper size={16} />,
   wordBooks: <BookOpen size={16} />,
   aiTopics: <Sparkles size={16} />,
@@ -60,10 +55,8 @@ interface MenuGroup {
 }
 
 /**
- * 管理端 SPA 的完整侧栏（路径与 react-router 静态路由一致）。
- * 注意：后端 getRouters 返回的是 RuoYi 风格 path（如 content/alevel-papers），
- * 且前端此前只渲染一级节点，会导致「只剩 5 个大类、子菜单全丢」。
- * 因此侧栏固定使用本表；权限仍由各接口 Sa-Token 校验。
+ * 侧栏按用户端顶栏分组（首页 / 课程中心 / 雅思 / A-Level / 工具箱）。
+ * 权限仍由各接口 Sa-Token 校验；不渲染后端 getRouters。
  */
 const MENU_GROUPS: MenuGroup[] = [
   {
@@ -91,49 +84,71 @@ const MENU_GROUPS: MenuGroup[] = [
     ],
   },
   {
-    title: '内容管理',
+    title: '用户端 · 首页',
     items: [
-      { name: '轮播图', path: '/content/carousel', meta: { title: '轮播图', icon: 'carousel' } },
       {
-        name: '学员评价',
-        path: '/content/testimonials',
-        meta: { title: '学员评价', icon: 'testimonials' },
+        name: 'Hero 图',
+        path: contentPaths.homeHero,
+        meta: { title: 'Hero 图', icon: 'carousel' },
       },
-      { name: '课程目录', path: '/content/courses', meta: { title: '课程目录', icon: 'courses' } },
+    ],
+  },
+  {
+    title: '用户端 · 课程中心',
+    items: [
       {
-        name: '视频合集',
-        path: '/content/collections',
-        meta: { title: '视频合集', icon: 'collections' },
+        name: '课程中心',
+        path: contentPaths.courses,
+        meta: { title: '课程中心', icon: 'courses' },
       },
       {
         name: '教辅资料',
-        path: '/content/materials',
+        path: contentPaths.materials,
         meta: { title: '教辅资料', icon: 'materials' },
       },
+    ],
+  },
+  {
+    title: '用户端 · 雅思真题',
+    items: [
       {
-        name: '雅思套题',
-        path: '/content/ielts-sets',
-        meta: { title: '雅思套题', icon: 'ieltsSets' },
+        name: '真题库',
+        path: contentPaths.ieltsSets,
+        meta: { title: '真题库', icon: 'ieltsSets' },
+      },
+    ],
+  },
+  {
+    title: '用户端 · A-Level',
+    items: [
+      {
+        name: '题库',
+        path: contentPaths.alevelPapers,
+        meta: { title: '题库', icon: 'alevelPapers' },
       },
       {
-        name: 'A-Level 试卷',
-        path: '/content/alevel-papers',
-        meta: { title: 'A-Level 试卷', icon: 'alevelPapers' },
+        name: '知识点',
+        path: contentPaths.alevelKnowledge,
+        meta: { title: '知识点', icon: 'knowledge' },
       },
+    ],
+  },
+  {
+    title: '用户端 · 备考工具箱',
+    items: [
       {
-        name: 'A-Level 批量导入',
-        path: '/content/alevel-papers/batch-import',
-        meta: { title: 'A-Level 批量导入', icon: 'alevelBatchImport' },
+        name: '机经资料库',
+        path: contentPaths.toolsJijing,
+        meta: { title: '机经资料库', icon: 'jijing' },
       },
-      { name: '机经', path: '/content/jijing', meta: { title: '机经', icon: 'jijing' } },
       {
         name: '单词书',
-        path: '/content/word-books',
+        path: contentPaths.toolsWordBooks,
         meta: { title: '单词书', icon: 'wordBooks' },
       },
       {
         name: 'AI 话题',
-        path: '/content/ai-topics',
+        path: contentPaths.toolsAiTopics,
         meta: { title: 'AI 话题', icon: 'aiTopics' },
       },
     ],
@@ -146,22 +161,17 @@ const MENU_GROUPS: MenuGroup[] = [
     title: '排课',
     items: [
       { name: '预约排课', path: '/schedule/book', meta: { title: '预约排课', icon: 'schedule' } },
+      {
+        name: '排课日历',
+        path: '/schedule/calendar',
+        meta: { title: '排课日历', icon: 'schedule' },
+      },
       { name: '排课管理', path: '/schedule/list', meta: { title: '排课管理', icon: 'schedule' } },
     ],
   },
   {
     title: '系统配置',
     items: [
-      {
-        name: '科目管理',
-        path: '/system/subjects',
-        meta: { title: '科目管理', icon: 'subjects' },
-      },
-      {
-        name: '知识点管理',
-        path: '/system/knowledge-points',
-        meta: { title: '知识点管理', icon: 'knowledge' },
-      },
       {
         name: '全局参数',
         path: '/system/global-params',
@@ -172,19 +182,18 @@ const MENU_GROUPS: MenuGroup[] = [
   },
 ];
 
-function isSelected(pathname: string, itemPath: string) {
-  if (itemPath === '/') return pathname === '/';
-  return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
-}
+const ALL_MENU_PATHS = MENU_GROUPS.flatMap((group) => group.items.map((item) => item.path));
 
 export function Sidebar() {
   const { logout } = useAuth();
   const location = useLocation();
+  const selected = matchingMenuPath(location.pathname, ALL_MENU_PATHS);
 
   return (
     <SideNav
       header={<SideNavHeading heading="启汇曦和 · 管理后台" headingHref="/" as={RouterLink} />}
       footer={<Button label="退出登录" variant="ghost" size="sm" onClick={logout} />}
+      style={{ flexShrink: 0 }}
     >
       {MENU_GROUPS.map((group) => (
         <SideNavSection key={group.title} title={group.title}>
@@ -194,7 +203,7 @@ export function Sidebar() {
               label={item.meta?.title || item.name}
               href={item.path}
               as={RouterLink}
-              isSelected={isSelected(location.pathname, item.path)}
+              isSelected={selected === item.path}
               icon={ICON_MAP[item.meta?.icon || '']}
             />
           ))}

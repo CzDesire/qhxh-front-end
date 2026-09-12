@@ -14,10 +14,11 @@ export function AdminLayout() {
       }}
     >
       <Sidebar />
-      <Stack direction="vertical" style={{ flex: 1 }}>
+      {/* minWidth: 0 lets wide tables scroll inside the pane instead of shrinking the sidebar */}
+      <Stack direction="vertical" style={{ flex: 1, minWidth: 0 }}>
         <Header />
         <Breadcrumb />
-        <main style={{ flex: 1, padding: 'var(--spacing-6)' }}>
+        <main style={{ flex: 1, minWidth: 0, overflowX: 'auto', padding: 'var(--spacing-6)' }}>
           <Outlet />
         </main>
       </Stack>

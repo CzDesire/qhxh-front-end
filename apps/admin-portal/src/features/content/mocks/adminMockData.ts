@@ -41,7 +41,7 @@ export const MOCK_CAROUSEL: CarouselDto[] = [
     linkUrl: '/alevel',
     buttonText: '了解详情',
     sortOrder: 2,
-    isEnabled: true,
+    isEnabled: false,
   },
 ];
 
@@ -139,6 +139,7 @@ export const MOCK_IELTS_SETS: IeltsSetAdminMeta[] = [
     region: '大陆',
     difficulty: 3,
     isFree: true,
+    bankType: 'set',
     hasListening: true,
     hasReading: true,
     hasWriting: true,
@@ -153,6 +154,7 @@ export const MOCK_IELTS_SETS: IeltsSetAdminMeta[] = [
     region: '大陆',
     difficulty: 4,
     isFree: false,
+    bankType: 'set',
     hasListening: true,
     hasReading: true,
     hasWriting: true,
@@ -197,6 +199,10 @@ export const MOCK_ALEVEL_PAPERS: AlevelPaperListItem[] = [
 
 export const MOCK_JIJING: JijingDetail[] = [
   {
+    id: 1,
+    parentId: 0,
+    nodeType: 'article',
+    name: '2024 年 1 月口语机经',
     jijingId: 'jj-2024-01',
     title: '2024 年 1 月口语机经',
     subject: 'speaking',
@@ -314,6 +320,7 @@ export const MOCK_SUBJECTS: SubjectNodeDto[] = [
     id: 1,
     code: 'ielts',
     name: '雅思',
+    examType: 'ielts',
     parentId: null,
     sortOrder: 1,
     children: [
@@ -327,6 +334,7 @@ export const MOCK_SUBJECTS: SubjectNodeDto[] = [
     id: 2,
     code: 'alevel',
     name: 'A-Level',
+    examType: 'alevel',
     parentId: null,
     sortOrder: 2,
     children: [
@@ -487,6 +495,7 @@ export function createMock<T extends Record<string, unknown>>(
   const nextId = list.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
   const row = { ...payload, id: nextId } as MutableRow;
   list.push(row);
+  exclusiveEnableHero(resource, nextId, row.isEnabled === true);
   return { ...row } as unknown as T;
 }
 
@@ -499,7 +508,19 @@ export function updateMock<T extends Record<string, unknown>>(
   const idx = list.findIndex((item) => item.id === id);
   if (idx < 0) return undefined;
   list[idx] = { ...list[idx], ...payload, id };
+  exclusiveEnableHero(resource, id, list[idx].isEnabled === true);
   return { ...list[idx] } as unknown as T;
+}
+
+function exclusiveEnableHero(resource: string, id: number, enabled: boolean) {
+  if (!enabled || (resource !== 'carousels' && resource !== 'carousel')) return;
+  for (const key of ['carousels', 'carousel']) {
+    const list = STORE[key];
+    if (!list) continue;
+    for (const item of list) {
+      if (item.id !== id) item.isEnabled = false;
+    }
+  }
 }
 
 export function deleteMock(resource: string, id: number): boolean {

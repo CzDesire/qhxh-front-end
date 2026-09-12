@@ -31,7 +31,7 @@ export function RippleField({ src }: { src?: string }) {
         <RippleDistortion
           src={image}
           trigger="both"
-          quality="high"
+          quality="medium"
           grayscale={false}
           tintAmount={0}
           dispersion={0}

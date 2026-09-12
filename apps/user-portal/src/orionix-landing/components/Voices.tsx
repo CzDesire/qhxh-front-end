@@ -1,23 +1,22 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useGSAP } from '@gsap/react';
 import { STATS, VOICES } from '../content';
 import { Pill } from './Pill';
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+gsap.registerPlugin(ScrollTrigger);
 
 const RAY_OPACITIES = [0.04, 0.1, 0.2, 0.3, 0.4, 0.5, 0.7, 0.5, 0.4, 0.3, 0.2, 0.1, 0.04];
 
 export function Voices() {
   const root = useRef<HTMLElement>(null);
 
-  useGSAP(
-    () => {
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const numbers = root.current?.querySelectorAll<HTMLElement>('[data-count]');
-      if (!numbers?.length) return;
+  useLayoutEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const numbers = root.current?.querySelectorAll<HTMLElement>('[data-count]');
+    if (!numbers?.length) return undefined;
 
+    const ctx = gsap.context(() => {
       numbers.forEach((el) => {
         const target = Number(el.dataset.count);
         const obj = { val: 0 };
@@ -41,9 +40,9 @@ export function Voices() {
           tween.play();
         }
       });
-    },
-    { scope: root },
-  );
+    }, root);
+    return () => ctx.revert();
+  }, []);
 
   return (
     <section className="voices" id="voices" ref={root} aria-labelledby="voices-title">

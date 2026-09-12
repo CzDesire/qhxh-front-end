@@ -6,6 +6,7 @@ import type { CourseCollectionDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { PageHeader } from '../../features/content/components/PageHeader';
+import { contentPaths } from '../../routes/contentPaths';
 
 export default function CollectionListPage() {
   const navigate = useNavigate();
@@ -23,7 +24,7 @@ export default function CollectionListPage() {
         title="视频合集"
         description="把多条视频编成系列。用户端可按合集筛选，播放页支持选集"
         createLabel="新建合集"
-        onCreate={() => navigate('/content/collections/new')}
+        onCreate={() => navigate(contentPaths.collectionsNew)}
       />
 
       <TextInput
@@ -39,7 +40,7 @@ export default function CollectionListPage() {
       <CrudTable
         loading={list.isLoading}
         data={filtered}
-        onEdit={(row) => navigate(`/content/collections/${row.id}/edit`)}
+        onEdit={(row) => navigate(contentPaths.collectionsEdit(row.id))}
         onDelete={(id) => remove.mutateAsync(id)}
         emptyTitle="还没有合集"
         columns={[

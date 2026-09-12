@@ -42,13 +42,13 @@ export function BarChart({
   });
 
   return (
-    <div style={{ height, width: '100%' }}>
-      <ResponsiveContainer width="100%" height="100%">
+    <div style={{ height, width: '100%', minWidth: 0, minHeight: 0 }}>
+      <ResponsiveContainer width="100%" height="100%" debounce={50}>
         <ReBarChart data={normalized}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-400)" />
           <XAxis dataKey="name" tick={{ fontSize: 12 }} />
           <YAxis tick={{ fontSize: 12 }} />
-          <Tooltip />
+          <Tooltip wrapperStyle={{ pointerEvents: 'none' }} />
           <Bar dataKey="value" radius={[4, 4, 0, 0]}>
             {normalized.map((_, index) => (
               <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />

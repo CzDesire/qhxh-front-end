@@ -47,17 +47,21 @@ function allowContentMock(): boolean {
  * 通用内容 CRUD。
  * 优先请求 `/api/v1/admin/{resource}`；仅 DEV + VITE_ADMIN_CONTENT_MOCK=true 时降级 Mock。
  */
-export function useContentCrud<T extends { id: number }>(resource: string) {
+export function useContentCrud<T extends { id: number }>(
+  resource: string,
+  options?: { pageSize?: number },
+) {
   const qc = useQueryClient();
   const apiResource = resolveAdminResource(resource);
   const key = ['admin', apiResource];
+  const pageSize = options?.pageSize ?? 200;
 
   const list = useQuery<T[]>({
     queryKey: key,
     queryFn: async () => {
       try {
         const res = await apiClient.get(adminPath(apiResource), {
-          params: { pageNum: 1, pageSize: 200 },
+          params: { pageNum: 1, pageSize },
         });
         const rows = unwrapList<T>(res);
         if (
@@ -164,7 +168,13 @@ export function useWordList(bookId?: number) {
         meaning?: string;
         definition?: string;
         example?: string;
+        exampleZh?: string;
         audioUrl?: string;
+        pos?: string;
+        topic?: string;
+        band?: string;
+        collocations?: string;
+        synonyms?: string;
         sortOrder?: number;
       }>(res).map((w) => ({
         ...w,
@@ -187,13 +197,15 @@ export function useWordMutations(bookId?: number) {
       phonetic?: string;
       meaning: string;
       example?: string;
+      pos?: string;
       audioUrl?: string;
     }) => apiClient.post(adminPath('word-books', bookId!, 'words'), payload),
     onSuccess: invalidate,
   });
 
   const removeWord = useMutation({
-    mutationFn: async (wordId: number) => apiClient.delete(adminPath('words', wordId)),
+    mutationFn: async (wordId: number) =>
+      apiClient.delete(adminPath('word-books', bookId!, 'words', wordId)),
     onSuccess: invalidate,
   });
 
@@ -203,5 +215,12 @@ export function useWordMutations(bookId?: number) {
     onSuccess: invalidate,
   });
 
-  return { addWord, removeWord, importCsv };
+  const fetchTemplate = useMutation({
+    mutationFn: async () => {
+      const res = await apiClient.get(adminPath('word-books', 'import-template'));
+      return res as { filename?: string; csv?: string };
+    },
+  });
+
+  return { addWord, removeWord, importCsv, fetchTemplate };
 }

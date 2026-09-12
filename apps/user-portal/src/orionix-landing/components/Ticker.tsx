@@ -22,7 +22,7 @@ export function Ticker({ children, reverse = false, speed = 35 }: TickerProps) {
       const setWidth = measure.scrollWidth;
       const viewWidth = viewport.clientWidth;
       if (setWidth <= 0) return;
-      const perSide = Math.max(2, Math.ceil(viewWidth / setWidth) + 1);
+      const perSide = Math.min(6, Math.max(2, Math.ceil(viewWidth / setWidth) + 1));
       setCopies(perSide);
       setDuration((perSide * setWidth) / speed);
     };

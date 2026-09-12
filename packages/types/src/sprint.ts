@@ -37,8 +37,11 @@ export interface SprintTaskDto {
   status: SprintTaskStatus;
   teacherId: number;
   teacherName?: string;
+  teacherAvatarUrl?: string;
+  teacherTitle?: string;
   studentId: number;
   studentName?: string;
+  studentAvatarUrl?: string;
   remark?: string;
   subject?: string;
   studentFiles: SprintFileMetaDto[];
@@ -55,6 +58,8 @@ export interface SprintTeacherOptionDto {
   teacherId: number;
   displayName: string;
   avatarUrl?: string;
+  title?: string;
+  intro?: string;
   subjects: string[];
 }
 

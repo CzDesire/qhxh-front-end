@@ -48,13 +48,13 @@ const TOOLS: ToolItem[] = [
     key: 'jijing',
     group: 'core',
     label: '机经浏览',
-    story: '最新考试回忆与高频话题，提前熟悉考场',
+    story: '按目录浏览机经资料，在线预览 PDF / PPT / Word',
     path: '/ielts/jijing',
     paid: false,
     coverBg: '#0a1628',
     coverGlow:
       'radial-gradient(ellipse 80% 70% at 70% 30%, rgba(47,143,255,0.5), transparent 55%), radial-gradient(ellipse 50% 40% at 20% 80%, rgba(14,165,233,0.35), transparent 50%)',
-    cta: '浏览机经',
+    cta: '打开资料库',
   },
   {
     key: 'vocabulary',

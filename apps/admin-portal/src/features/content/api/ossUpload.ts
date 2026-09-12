@@ -37,11 +37,25 @@ export function toStableOssUrl(url: string): string {
   }
 }
 
-/** 按体积估算超时：保底 2 分钟，上限 15 分钟（约按 32KB/s 最慢链路）。 */
+/** 单文件上限 5GiB，与后端 OssMultipartSupport.MAX_FILE_SIZE 对齐。 */
+export const OSS_MAX_FILE_BYTES = 5 * 1024 * 1024 * 1024;
+
+/** 超过此体积走浏览器分片直传，避免经后端 500MB multipart。 */
+export const OSS_MULTIPART_THRESHOLD_BYTES = 32 * 1024 * 1024;
+
+const SIGN_BATCH = 32;
+const PUT_CONCURRENCY = 4;
+const PUT_RETRIES = 3;
+
+/** 按体积估算超时：保底 2 分钟，上限 15 分钟（约按 32KB/s 最慢链路）。仅用于后端代理上传。 */
 export function uploadTimeoutMs(fileSizeBytes: number): number {
   const size = Number.isFinite(fileSizeBytes) ? Math.max(0, fileSizeBytes) : 0;
   const estimated = Math.ceil(size / (32 * 1024)) * 1000;
   return Math.min(15 * 60_000, Math.max(120_000, estimated));
+}
+
+export function shouldUseMultipart(fileSizeBytes: number): boolean {
+  return fileSizeBytes > OSS_MULTIPART_THRESHOLD_BYTES;
 }
 
 export type UploadOssFileOptions = {
@@ -50,11 +64,21 @@ export type UploadOssFileOptions = {
 };
 
 /**
- * 上传文件到后端 OSS（`POST /resource/oss/upload`）。
- * 拦截器已 unwrap `R.data`，直接返回 `{ url, fileName, ossId }`。
- * 返回的 url 已剥离签名参数（稳定引用）。
+ * 上传文件到 OSS。
+ * 小文件走 `POST /resource/oss/upload`；超过 32MB 走分片直传（单文件最大 5GB）。
+ * 拦截器已 unwrap `R.data`，返回的 url 已剥离签名参数（稳定引用）。
  */
 export async function uploadOssFile(
+  file: File,
+  options?: UploadOssFileOptions,
+): Promise<OssUploadResult> {
+  if (shouldUseMultipart(file.size)) {
+    return uploadOssFileMultipart(file, options);
+  }
+  return uploadOssFileProxy(file, options);
+}
+
+async function uploadOssFileProxy(
   file: File,
   options?: UploadOssFileOptions,
 ): Promise<OssUploadResult> {
@@ -72,6 +96,86 @@ export async function uploadOssFile(
     },
   });
 
+  return unwrapUploadResult(result);
+}
+
+type MultipartInit = {
+  uploadId: string;
+  objectKey: string;
+  partSize: number;
+  partCount: number;
+};
+
+type SignedPart = { partNumber: number; url: string };
+
+async function uploadOssFileMultipart(
+  file: File,
+  options?: UploadOssFileOptions,
+): Promise<OssUploadResult> {
+  const init = (await apiClient.post('/resource/oss/multipart/init', {
+    fileName: file.name,
+    contentType: file.type || 'application/octet-stream',
+    fileSize: file.size,
+  })) as MultipartInit;
+  if (!init?.uploadId || !init.partSize || !init.partCount) {
+    throw new Error('初始化分片上传失败');
+  }
+
+  const { uploadId, partSize, partCount } = init;
+  let uploadedBytes = 0;
+  const etags: { partNumber: number; etag: string }[] = new Array(partCount);
+
+  try {
+    for (let startPart = 1; startPart <= partCount; startPart += SIGN_BATCH) {
+      const endPart = Math.min(partCount, startPart + SIGN_BATCH - 1);
+      const partNumbers = Array.from({ length: endPart - startPart + 1 }, (_, i) => startPart + i);
+      const signedRaw = await apiClient.post('/resource/oss/multipart/sign-parts', {
+        uploadId,
+        partNumbers,
+      });
+      const signedList = normalizeSignedParts(signedRaw);
+      const urlByPart = new Map(signedList.map((p) => [p.partNumber, p.url]));
+
+      await mapPool(partNumbers, PUT_CONCURRENCY, async (partNumber) => {
+        const url = urlByPart.get(partNumber);
+        if (!url) throw new Error(`缺少分片 ${partNumber} 的上传地址`);
+        const from = (partNumber - 1) * partSize;
+        const to = Math.min(from + partSize, file.size);
+        const blob = file.slice(from, to);
+        const etag = await putPartWithRetry(url, blob);
+        etags[partNumber - 1] = { partNumber, etag };
+        uploadedBytes += blob.size;
+        options?.onProgress?.(
+          Math.max(0, Math.min(100, Math.round((uploadedBytes / file.size) * 100))),
+        );
+      });
+    }
+
+    const result = await apiClient.post(
+      '/resource/oss/multipart/complete',
+      { uploadId, parts: etags },
+      { timeout: 120_000 },
+    );
+    return unwrapUploadResult(result);
+  } catch (err) {
+    try {
+      await apiClient.post('/resource/oss/multipart/abort', { uploadId }, { timeout: 30_000 });
+    } catch {
+      // 中止失败不影响把原始错误抛给调用方
+    }
+    throw err;
+  }
+}
+
+function normalizeSignedParts(raw: unknown): SignedPart[] {
+  if (Array.isArray(raw)) return raw as SignedPart[];
+  if (raw && typeof raw === 'object' && Array.isArray((raw as { parts?: unknown }).parts)) {
+    return (raw as { parts: SignedPart[] }).parts;
+  }
+  throw new Error('签发分片地址失败');
+}
+
+function unwrapUploadResult(result: unknown): OssUploadResult {
   const data = result as OssUploadResult | { data?: OssUploadResult };
   let raw: OssUploadResult | undefined;
   if (data && typeof data === 'object' && 'url' in data && typeof data.url === 'string') {
@@ -86,6 +190,56 @@ export async function uploadOssFile(
     ...raw,
     url: toStableOssUrl(raw.url),
   };
+}
+
+async function putPartWithRetry(url: string, blob: Blob): Promise<string> {
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= PUT_RETRIES; attempt++) {
+    try {
+      return await putPart(url, blob);
+    } catch (e) {
+      lastErr = e;
+      if (attempt < PUT_RETRIES) {
+        await sleep(400 * attempt);
+      }
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('分片上传失败');
+}
+
+async function putPart(url: string, blob: Blob): Promise<string> {
+  const res = await fetch(url, {
+    method: 'PUT',
+    body: blob,
+    mode: 'cors',
+    credentials: 'omit',
+  });
+  if (!res.ok) {
+    throw new Error(`分片上传失败 HTTP ${res.status}`);
+  }
+  const etag = res.headers.get('ETag') || res.headers.get('etag');
+  if (!etag) {
+    throw new Error('分片上传未返回 ETag，请检查 OSS CORS 是否暴露 ETag');
+  }
+  return etag;
+}
+
+async function mapPool<T>(items: T[], concurrency: number, fn: (item: T) => Promise<void>) {
+  let i = 0;
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (i < items.length) {
+      const idx = i;
+      i += 1;
+      await fn(items[idx]);
+    }
+  });
+  await Promise.all(workers);
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 /**

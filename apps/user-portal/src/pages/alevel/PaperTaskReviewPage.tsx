@@ -122,12 +122,56 @@ function ReviewItem({ item }: { item: PaperQuestionReview }) {
         <Stack gap={3} style={{ marginTop: 12 }}>
           <div>
             <Text type="label" color="secondary">
-              题干
+              题干{item.questionNo ? ` · Q${item.questionNo}` : ''}
             </Text>
-            <Text type="body" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
-              {item.stem || '（无题干）'}
-            </Text>
+            {(item.stemImageUrls ?? []).length > 0 ? (
+              <Stack gap={2} style={{ marginTop: 8 }}>
+                {(item.stemImageUrls ?? []).map((url, i) => (
+                  <img
+                    key={`${url}-${i}`}
+                    src={url}
+                    alt={`第 ${item.sortOrder ?? item.questionId} 题切图 ${i + 1}`}
+                    style={{
+                      width: '100%',
+                      maxHeight: 640,
+                      objectFit: 'contain',
+                      background: '#fff',
+                      borderRadius: 8,
+                      border: '1px solid var(--color-border, #e5e5e5)',
+                    }}
+                  />
+                ))}
+              </Stack>
+            ) : (
+              <Text type="body" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+                {item.stem || '（无题干）'}
+              </Text>
+            )}
           </div>
+          {(item.msImageUrls ?? []).length > 0 && (
+            <div>
+              <Text type="label" color="secondary">
+                评分细则截图
+              </Text>
+              <Stack gap={2} style={{ marginTop: 8 }}>
+                {(item.msImageUrls ?? []).map((url, i) => (
+                  <img
+                    key={`${url}-ms-${i}`}
+                    src={url}
+                    alt={`细则 ${i + 1}`}
+                    style={{
+                      width: '100%',
+                      maxHeight: 480,
+                      objectFit: 'contain',
+                      background: '#fff',
+                      borderRadius: 8,
+                      border: '1px solid var(--color-border, #e5e5e5)',
+                    }}
+                  />
+                ))}
+              </Stack>
+            </div>
+          )}
           {item.referenceAnswer && (
             <div>
               <Text type="label" color="secondary">

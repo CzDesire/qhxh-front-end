@@ -46,7 +46,7 @@ export function CrudTable<T extends { id: number }>({
       ? {
           key: 'actions',
           header: '操作',
-          width: pixel(extraActions ? 200 : 120),
+          width: pixel(extraActions ? 260 : 140),
           renderCell: (row) => (
             <Stack direction="horizontal" gap={1} vAlign="center">
               {extraActions?.(row as T)}
@@ -101,6 +101,8 @@ export function CrudTable<T extends { id: number }>({
         border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius-container)',
         backgroundColor: 'var(--color-background-surface)',
+        maxWidth: '100%',
+        overflowX: 'auto',
       }}
     >
       <Table<Row>

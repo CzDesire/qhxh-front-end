@@ -13,6 +13,7 @@ import {
   Thinking,
 } from '@qhxh/ui';
 import { useDashboardStats } from '../features/dashboard/hooks/useDashboardStats';
+import { contentPaths } from '../routes/contentPaths';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -68,7 +69,7 @@ export default function DashboardPage() {
                 label={`待批改 ${stats.pendingManualReview}`}
                 variant="secondary"
                 size="sm"
-                onClick={() => navigate('/content/alevel-papers')}
+                onClick={() => navigate(contentPaths.alevelPapers)}
               />
               <Button
                 label="用户列表"
@@ -77,10 +78,10 @@ export default function DashboardPage() {
                 onClick={() => navigate('/users/list')}
               />
               <Button
-                label="雅思套题"
+                label="雅思真题"
                 variant="secondary"
                 size="sm"
-                onClick={() => navigate('/content/ielts-sets')}
+                onClick={() => navigate(contentPaths.ieltsSets)}
               />
               <Button
                 label="排课管理"

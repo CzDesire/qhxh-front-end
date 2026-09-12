@@ -1,30 +1,16 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Card, Grid, Selector, Stack, Text, TextInput } from '@qhxh/ui';
+import { Badge, Button, Stack, TextInput } from '@qhxh/ui';
 import { Search } from 'lucide-react';
 import type { ScheduleDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { PageHeader } from '../../features/content/components/PageHeader';
-
-const STATUS_LABEL: Record<string, string> = {
-  scheduled: '已排课',
-  completed: '已完成',
-  cancelled: '已取消',
-  rescheduled: '已调课',
-};
-
-const STATUS_VARIANT: Record<string, 'info' | 'success' | 'error' | 'warning' | 'neutral'> = {
-  scheduled: 'info',
-  completed: 'success',
-  cancelled: 'error',
-  rescheduled: 'warning',
-};
+import { scheduleStatusLabel, scheduleStatusVariant } from './scheduleLabels';
 
 export default function ScheduleListPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
-  const [view, setView] = useState<'list' | 'calendar'>('list');
   const { list, remove } = useContentCrud<ScheduleDto>('schedules');
 
   const filtered = (list.data || []).filter(
@@ -46,12 +32,10 @@ export default function ScheduleListPage() {
         createLabel="预约排课"
         onCreate={handleQuickCreate}
         extra={
-          <Selector
-            label="视图"
-            isLabelHidden
-            options={['list', 'calendar']}
-            value={view}
-            onChange={(value) => setView(value as 'list' | 'calendar')}
+          <Button
+            label="排课日历"
+            variant="secondary"
+            onClick={() => navigate('/schedule/calendar')}
           />
         }
       />
@@ -66,75 +50,42 @@ export default function ScheduleListPage() {
         style={{ maxWidth: 384 }}
       />
 
-      {view === 'calendar' ? (
-        <Grid columns={{ minWidth: 280, max: 3 }} gap={3}>
-          {filtered.map((item) => (
-            <Card key={item.id} padding={4}>
-              <Stack gap={2}>
-                <Stack direction="horizontal" justify="between" vAlign="center">
-                  <Text type="large">{item.title}</Text>
-                  <Badge
-                    label={STATUS_LABEL[item.status || 'scheduled']}
-                    variant={STATUS_VARIANT[item.status || 'scheduled']}
-                  />
-                </Stack>
-                <Text type="supporting">
-                  {new Date(item.startTime).toLocaleString()} —{' '}
-                  {new Date(item.endTime).toLocaleTimeString()}
-                </Text>
-                <Text>
-                  {item.teacherName || '教师待定'} · {item.studentName || '学员待定'}
-                </Text>
-                <Text type="supporting">{item.location || item.classinUrl || '-'}</Text>
-                <Button
-                  label="详情"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => navigate(`/schedule/${item.id}`)}
+      <CrudTable
+        loading={list.isLoading}
+        data={filtered}
+        onView={(row) => navigate(`/schedule/${row.id}`)}
+        onEdit={(row) => navigate(`/schedule/${row.id}`)}
+        onDelete={(id) => remove.mutateAsync(id)}
+        columns={[
+          { key: 'title', header: '课程', render: (row) => row.title },
+          {
+            key: 'time',
+            header: '时间',
+            render: (row) => new Date(row.startTime).toLocaleString(),
+          },
+          { key: 'teacher', header: '教师', render: (row) => row.teacherName || '-' },
+          { key: 'student', header: '学员', render: (row) => row.studentName || '-' },
+          { key: 'subject', header: '科目', render: (row) => row.subject || '-' },
+          {
+            key: 'status',
+            header: '状态',
+            render: (row) => (
+              <Stack direction="horizontal" gap={1}>
+                <Badge
+                  label={scheduleStatusLabel(row.status)}
+                  variant={scheduleStatusVariant(row.status)}
                 />
+                {row.forceBooked ? <Badge label="强制" variant="warning" /> : null}
               </Stack>
-            </Card>
-          ))}
-          {filtered.length === 0 ? <Text type="supporting">暂无排课</Text> : null}
-        </Grid>
-      ) : (
-        <CrudTable
-          loading={list.isLoading}
-          data={filtered}
-          onView={(row) => navigate(`/schedule/${row.id}`)}
-          onEdit={(row) => navigate(`/schedule/${row.id}`)}
-          onDelete={(id) => remove.mutateAsync(id)}
-          columns={[
-            { key: 'title', header: '课程', render: (row) => row.title },
-            {
-              key: 'time',
-              header: '时间',
-              render: (row) => new Date(row.startTime).toLocaleString(),
-            },
-            { key: 'teacher', header: '教师', render: (row) => row.teacherName || '-' },
-            { key: 'student', header: '学员', render: (row) => row.studentName || '-' },
-            { key: 'subject', header: '科目', render: (row) => row.subject || '-' },
-            {
-              key: 'status',
-              header: '状态',
-              render: (row) => (
-                <Stack direction="horizontal" gap={1}>
-                  <Badge
-                    label={STATUS_LABEL[row.status || 'scheduled']}
-                    variant={STATUS_VARIANT[row.status || 'scheduled']}
-                  />
-                  {row.forceBooked ? <Badge label="强制" variant="warning" /> : null}
-                </Stack>
-              ),
-            },
-            {
-              key: 'loc',
-              header: '地点',
-              render: (row) => row.location || (row.classinUrl ? '线上' : '-'),
-            },
-          ]}
-        />
-      )}
+            ),
+          },
+          {
+            key: 'loc',
+            header: '地点',
+            render: (row) => row.location || (row.classinUrl ? '线上' : '-'),
+          },
+        ]}
+      />
     </Stack>
   );
 }

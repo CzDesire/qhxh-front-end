@@ -7,7 +7,10 @@ import type {
   IeltsSetDetail,
   IeltsSetListItem,
   JijingDetail,
+  JijingFolderTreeNode,
   JijingListItem,
+  JijingNode,
+  JijingPreview,
   LearningReportOverview,
   ListeningPartContent,
   PracticeStats,
@@ -443,66 +446,88 @@ export function buildReport(recordId: number): IeltsPracticeReport {
   };
 }
 
-export const MOCK_JIJING: JijingListItem[] = [
+export const MOCK_JIJING_TREE: JijingFolderTreeNode[] = [
+  { id: 1, parentId: 0, name: '听力', nodeType: 'folder', children: [] },
+  { id: 2, parentId: 0, name: '阅读', nodeType: 'folder', children: [] },
+  { id: 3, parentId: 0, name: '写作', nodeType: 'folder', children: [] },
+  { id: 4, parentId: 0, name: '口语', nodeType: 'folder', children: [] },
+];
+
+export const MOCK_JIJING_NODES: JijingNode[] = [
+  { id: 1, parentId: 0, nodeType: 'folder', name: '听力', viewCount: 0 },
+  { id: 2, parentId: 0, nodeType: 'folder', name: '阅读', viewCount: 0 },
+  { id: 3, parentId: 0, nodeType: 'folder', name: '写作', viewCount: 0 },
+  { id: 4, parentId: 0, nodeType: 'folder', name: '口语', viewCount: 0 },
   {
-    jijingId: 'jj-2024-01-13-l',
-    title: '2024-01-13 听力机经回顾',
-    subject: 'listening',
-    examDate: '2024-01-13',
-    year: 2024,
-    summary: 'Section 1 租房场景；Section 2 博物馆导览；Section 3 学术讨论；Section 4 海洋生态。',
-    isFavorite: false,
+    id: 11,
+    parentId: 1,
+    nodeType: 'article',
+    name: '2024-01-13 听力机经回顾',
     viewCount: 1280,
+    isFavorite: false,
   },
   {
-    jijingId: 'jj-2024-01-13-r',
-    title: '2024-01-13 阅读机经回顾',
-    subject: 'reading',
-    examDate: '2024-01-13',
-    year: 2024,
-    summary: 'Passage 1 茶叶历史；Passage 2 城市养蜂；Passage 3 睡眠科学。',
-    isFavorite: true,
+    id: 12,
+    parentId: 2,
+    nodeType: 'article',
+    name: '2024-01-13 阅读机经回顾',
     viewCount: 960,
+    isFavorite: true,
   },
   {
-    jijingId: 'jj-2024-02-03-w',
-    title: '2024-02-03 写作机经',
-    subject: 'writing',
-    examDate: '2024-02-03',
-    year: 2024,
-    summary: 'Task 1 折线图对比住房自有率；Task 2 社区服务是否应成为必修。',
-    isFavorite: false,
+    id: 13,
+    parentId: 3,
+    nodeType: 'article',
+    name: '2024-02-03 写作机经',
     viewCount: 2100,
+    isFavorite: false,
   },
   {
-    jijingId: 'jj-2024-02-03-s',
-    title: '2024-02-03 口语机经',
-    subject: 'speaking',
-    examDate: '2024-02-03',
-    year: 2024,
-    summary: 'Part 1 工作/学习；Part 2 最近读过的书；Part 3 阅读习惯变化。',
-    isFavorite: false,
+    id: 14,
+    parentId: 4,
+    nodeType: 'article',
+    name: '2024-02-03 口语机经',
     viewCount: 1750,
+    isFavorite: false,
   },
 ];
 
+/** @deprecated 兼容旧 mock 引用 */
+export const MOCK_JIJING: JijingListItem[] = MOCK_JIJING_NODES.filter(
+  (n) => n.nodeType !== 'folder',
+).map((n) => ({
+  ...n,
+  jijingId: String(n.id),
+  title: n.name,
+  subject: 'speaking',
+  examDate: '2024-01-13',
+  year: 2024,
+  summary: n.name,
+}));
+
+export function getJijingNode(id: string | number): JijingNode | null {
+  return MOCK_JIJING_NODES.find((n) => String(n.id) === String(id)) || null;
+}
+
+export function getJijingPreview(id: string | number): JijingPreview | null {
+  const item = getJijingNode(id);
+  if (!item || item.nodeType === 'folder') return null;
+  return {
+    ...item,
+    previewType: 'article',
+    previewUrl: null,
+    contentHtml: `<h3>${item.name}</h3><p>考生回忆示例正文，建议结合对应真题套卷练习。</p>`,
+  };
+}
+
 export function getJijingDetail(id: string): JijingDetail | null {
-  const item = MOCK_JIJING.find((j) => j.jijingId === id);
+  const item = getJijingPreview(id);
   if (!item) return null;
   return {
     ...item,
-    contentHtml: `
-      <h3>${item.title}</h3>
-      <p>${item.summary}</p>
-      <p>考生回忆：整体难度中等，注意时间管理与细节题定位。建议结合对应真题套卷进行完整练习。</p>
-      <ul>
-        <li>高频场景词汇需提前准备</li>
-        <li>同义替换意识要强</li>
-        <li>建议完成对应套题并复盘错题</li>
-      </ul>
-    `,
-    tags: [item.subject, String(item.year), '机经'],
-    relatedSetIds: [item.examDate],
+    jijingId: String(item.id),
+    title: item.name,
+    relatedSetIds: [],
   };
 }
 
@@ -743,7 +768,15 @@ export function filterSets(params: {
     rows = rows.filter((s) => s.date.slice(5, 7) === m);
   }
   if (params.subject && params.subject !== 'all') {
-    rows = rows.filter((s) => s.subjects.some((sub) => sub.subject === params.subject));
+    if (params.subject === 'set' || params.subject === 'full') {
+      rows = rows.filter((s) => !s.bankType || s.bankType === 'set');
+    } else {
+      rows = rows.filter((s) =>
+        s.bankType
+          ? s.bankType === params.subject
+          : s.subjects.some((sub) => sub.subject === params.subject),
+      );
+    }
   }
   if (params.keyword) {
     const kw = params.keyword.toLowerCase();

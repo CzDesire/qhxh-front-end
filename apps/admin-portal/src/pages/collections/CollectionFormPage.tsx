@@ -8,6 +8,7 @@ import { adminPath, useContentCrud } from '../../features/content/hooks/useConte
 import { FormPageShell } from '../../features/content/components/FormPageShell';
 import { ImageUploadField } from '../../features/content/components/ImageUploadField';
 import { apiClient } from '../../lib/api';
+import { contentPaths } from '../../routes/contentPaths';
 
 const STATUS_OPTIONS = [
   { value: 'published', label: '已上架（用户端可见）' },
@@ -109,10 +110,14 @@ export default function CollectionFormPage() {
     try {
       if (isEdit) {
         await update.mutateAsync({ id: Number(id), payload });
+        navigate(contentPaths.coursesAt(id));
       } else {
-        await create.mutateAsync(payload);
+        const created = (await create.mutateAsync(payload)) as CourseCollectionDto & {
+          data?: CourseCollectionDto;
+        };
+        const row = created.data ?? created;
+        navigate(contentPaths.coursesAt(row?.id));
       }
-      navigate('/content/collections');
     } catch (err) {
       setError(err instanceof Error ? err.message : '保存失败');
     }
@@ -123,7 +128,7 @@ export default function CollectionFormPage() {
   return (
     <FormPageShell
       title={isEdit ? '编辑合集' : '新建合集'}
-      onBack={() => navigate('/content/collections')}
+      onBack={() => navigate(contentPaths.coursesAt(isEdit ? id : undefined))}
       maxWidth="56rem"
     >
       <form onSubmit={handleSubmit}>
@@ -260,7 +265,7 @@ export default function CollectionFormPage() {
               type="button"
               label="取消"
               variant="secondary"
-              onClick={() => navigate('/content/collections')}
+              onClick={() => navigate(contentPaths.coursesAt(isEdit ? id : undefined))}
             />
             <Button
               type="submit"

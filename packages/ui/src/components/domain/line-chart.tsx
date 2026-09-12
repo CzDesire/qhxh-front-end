@@ -40,19 +40,16 @@ export function LineChart({
   series,
   height = 240,
 }: LineChartProps) {
-  const lines =
-    series && series.length > 0
-      ? series
-      : [{ key: yKey, label: yKey, color }];
+  const lines = series && series.length > 0 ? series : [{ key: yKey, label: yKey, color }];
 
   return (
-    <div style={{ height, width: '100%' }}>
-      <ResponsiveContainer width="100%" height="100%">
+    <div style={{ height, width: '100%', minWidth: 0, minHeight: 0 }}>
+      <ResponsiveContainer width="100%" height="100%" debounce={50}>
         <ReLineChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-400)" />
           <XAxis dataKey={xKey} tick={{ fontSize: 12 }} />
           <YAxis tick={{ fontSize: 12 }} domain={[0, 9]} />
-          <Tooltip />
+          <Tooltip wrapperStyle={{ pointerEvents: 'none' }} />
           {lines.length > 1 && <Legend />}
           {lines.map((s, idx) => (
             <Line

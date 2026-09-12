@@ -1,24 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button, CheckboxInput, Grid, Selector, Stack, Text, TextArea, TextInput } from '@qhxh/ui';
-import {
-  COURSE_CONTENT_FORM_OPTIONS,
-  COURSE_EXAM_TYPE_OPTIONS,
-  type CourseCollectionDto,
-  type CourseDto,
-} from '@qhxh/types';
+import { COURSE_CONTENT_FORM_OPTIONS, COURSE_EXAM_TYPE_OPTIONS, type CourseDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
 import { FileUploadField } from '../../features/content/components/FileUploadField';
 import { ImageUploadField } from '../../features/content/components/ImageUploadField';
+import { contentPaths } from '../../routes/contentPaths';
+import { VIDEO_ACCEPT, VIDEO_MAX_BYTES, probeVideoDuration } from './courseMedia';
 
 const STATUS_OPTIONS = [
   { value: 'published', label: '已发布（用户端可见）' },
   { value: 'draft', label: '草稿（用户端不可见）' },
 ] as const;
-const VIDEO_ACCEPT = 'video/mp4,video/webm,video/quicktime,video/x-m4v,.mp4,.webm,.mov,.m4v';
-const VIDEO_MAX_BYTES = 500 * 1024 * 1024;
-
 const EXAM_OPTIONS = [{ value: '', label: '请选择考试科目' }, ...COURSE_EXAM_TYPE_OPTIONS];
 const FORM_OPTIONS = [{ value: '', label: '请选择内容形态' }, ...COURSE_CONTENT_FORM_OPTIONS];
 
@@ -40,10 +34,19 @@ const DEFAULT_VALUES: Partial<CourseDto> = {
 export default function CourseFormPage() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const isEdit = Boolean(id);
+  const collectionQuery = searchParams.get('collection');
+  const presetCollectionId = Number(collectionQuery);
+  const backTo = contentPaths.coursesAt(
+    collectionQuery && collectionQuery !== '_unassigned' ? collectionQuery : undefined,
+  );
   const { list, create, update } = useContentCrud<CourseDto>('courses');
-  const collections = useContentCrud<CourseCollectionDto>('course-collections');
-  const [values, setValues] = useState<Partial<CourseDto>>(DEFAULT_VALUES);
+  const [values, setValues] = useState<Partial<CourseDto>>(() =>
+    Number.isFinite(presetCollectionId) && presetCollectionId > 0
+      ? { ...DEFAULT_VALUES, collectionIds: [presetCollectionId] }
+      : DEFAULT_VALUES,
+  );
   const [videoUploading, setVideoUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,16 +64,6 @@ export default function CourseFormPage() {
 
   const handleChange = <K extends keyof CourseDto>(key: K, value: CourseDto[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const toggleCollection = (collectionId: number, checked: boolean) => {
-    setValues((prev) => {
-      const current = prev.collectionIds ?? [];
-      const next = checked
-        ? Array.from(new Set([...current, collectionId]))
-        : current.filter((cid) => cid !== collectionId);
-      return { ...prev, collectionIds: next };
-    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -105,19 +98,18 @@ export default function CourseFormPage() {
       } else {
         await create.mutateAsync(payload);
       }
-      navigate('/content/courses');
+      navigate(backTo);
     } catch (err) {
       setError(err instanceof Error ? err.message : '保存失败');
     }
   };
 
   const isSubmitting = create.isPending || update.isPending;
-  const selected = new Set(values.collectionIds ?? []);
 
   return (
     <FormPageShell
       title={isEdit ? '编辑视频' : '上传视频'}
-      onBack={() => navigate('/content/courses')}
+      onBack={() => navigate(backTo)}
       maxWidth="56rem"
     >
       <form onSubmit={handleSubmit}>
@@ -198,7 +190,7 @@ export default function CourseFormPage() {
             accept={VIDEO_ACCEPT}
             maxBytes={VIDEO_MAX_BYTES}
             onUploadingChange={setVideoUploading}
-            hint="选择 MP4 / WebM 上传到 OSS（最大 500MB）。推荐 H.264 + AAC 的 MP4。"
+            hint="选择 MP4 / WebM / MOV 上传到 OSS（最大 5GB）。推荐 H.264 + AAC 的 MP4。"
           />
           <TextInput
             label="或粘贴已有 OSS 地址"
@@ -206,38 +198,6 @@ export default function CourseFormPage() {
             onChange={(value) => handleChange('videoUrl', value)}
             placeholder="上传后自动填入；也可粘贴 objectKey 或无签名的 OSS URL"
           />
-
-          <Stack gap={2}>
-            <Text type="label" weight="medium">
-              加入合集
-            </Text>
-            <Text type="supporting" color="secondary">
-              可选多个。新加入的视频排在该合集末尾；调整顺序请到合集页。
-            </Text>
-            {collections.list.isLoading ? (
-              <Text type="supporting">加载合集…</Text>
-            ) : (collections.list.data || []).length === 0 ? (
-              <Text type="supporting">
-                还没有合集。
-                <Link to="/content/collections/new" style={{ marginLeft: 8 }}>
-                  去创建合集
-                </Link>
-              </Text>
-            ) : (
-              <Stack gap={2}>
-                {(collections.list.data || []).map((coll) => (
-                  <CheckboxInput
-                    key={coll.id}
-                    label={`${coll.title}${
-                      typeof coll.episodeCount === 'number' ? `（${coll.episodeCount} 集）` : ''
-                    }`}
-                    value={selected.has(coll.id)}
-                    onChange={(checked) => toggleCollection(coll.id, checked)}
-                  />
-                ))}
-              </Stack>
-            )}
-          </Stack>
 
           <CheckboxInput
             label="免费完整观看（不勾选则需会员，支持试看）"
@@ -256,7 +216,7 @@ export default function CourseFormPage() {
               type="button"
               label="取消"
               variant="secondary"
-              onClick={() => navigate('/content/courses')}
+              onClick={() => navigate(backTo)}
             />
             <Button
               type="submit"
@@ -270,22 +230,4 @@ export default function CourseFormPage() {
       </form>
     </FormPageShell>
   );
-}
-
-function probeVideoDuration(file: File): Promise<number | null> {
-  return new Promise((resolve) => {
-    const el = document.createElement('video');
-    el.preload = 'metadata';
-    const objectUrl = URL.createObjectURL(file);
-    const finish = (seconds: number | null) => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(seconds);
-    };
-    el.onloadedmetadata = () => {
-      const duration = el.duration;
-      finish(Number.isFinite(duration) && duration > 0 ? Math.round(duration) : null);
-    };
-    el.onerror = () => finish(null);
-    el.src = objectUrl;
-  });
 }

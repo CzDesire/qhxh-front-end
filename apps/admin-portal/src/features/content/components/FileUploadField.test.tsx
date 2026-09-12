@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { FileUploadField } from './FileUploadField';
+import { FileUploadField, formatMaxBytes } from './FileUploadField';
 import { uploadOssFile } from '../api/ossUpload';
 
 vi.mock('../api/ossUpload', () => ({
@@ -72,6 +72,29 @@ describe('FileUploadField', () => {
     });
 
     expect(await screen.findByText(/文件过大/)).toBeInTheDocument();
+    expect(mockedUpload).not.toHaveBeenCalled();
+  });
+
+  it('formats the 5GB course-video cap in the error', async () => {
+    expect(formatMaxBytes(5 * 1024 * 1024 * 1024)).toBe('5GB');
+    const onChange = vi.fn();
+    const huge = makeFile('lesson.mp4', 'video/mp4');
+    Object.defineProperty(huge, 'size', { value: 5 * 1024 * 1024 * 1024 + 1 });
+    render(
+      <FileUploadField
+        label="录播视频"
+        value=""
+        onChange={onChange}
+        accept="video/mp4,.mp4"
+        maxBytes={5 * 1024 * 1024 * 1024}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('录播视频'), {
+      target: { files: [huge] },
+    });
+
+    expect(await screen.findByText(/最大 5GB/)).toBeInTheDocument();
     expect(mockedUpload).not.toHaveBeenCalled();
   });
 

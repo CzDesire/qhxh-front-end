@@ -83,12 +83,12 @@ export default function PracticeListPage() {
     () => ({
       year: year || undefined,
       month: month || undefined,
-      subject: skill,
+      subject: tab,
       keyword: searchParams.get('keyword') || undefined,
       page,
       pageSize: 20,
     }),
-    [year, month, skill, searchParams, page],
+    [year, month, tab, searchParams, page],
   );
 
   const { data, isLoading } = useIeltsSets(query);

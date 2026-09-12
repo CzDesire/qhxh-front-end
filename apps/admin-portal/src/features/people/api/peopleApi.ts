@@ -57,6 +57,21 @@ export async function fetchTeacherAvailability(
   })) as TeacherAvailPreviewDto;
 }
 
+export async function fetchSchedules(params?: {
+  from?: string;
+  to?: string;
+  teacherId?: number;
+  studentId?: number;
+  status?: string;
+  pageNum?: number;
+  pageSize?: number;
+}) {
+  const res = await apiClient.get(adminPath('schedules'), {
+    params: { pageNum: 1, pageSize: 200, ...params },
+  });
+  return unwrapPage<ScheduleDto>(res);
+}
+
 export async function createSchedule(
   payload: Partial<ScheduleDto> & {
     force?: boolean;

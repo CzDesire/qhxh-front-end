@@ -27,3 +27,24 @@ export function formatNumber(value: number, digits = 0): string {
     maximumFractionDigits: digits,
   });
 }
+
+/** Parse Plus `yyyy-MM-dd HH:mm:ss` as well as ISO strings. */
+export function parseDateTime(input: string | Date): Date {
+  if (input instanceof Date) return input;
+  const normalized = input.includes('T') ? input : input.replace(' ', 'T');
+  return new Date(normalized);
+}
+
+export function formatRelativeTime(input: string | Date, now: Date = new Date()): string {
+  const date = parseDateTime(input);
+  if (Number.isNaN(date.getTime())) return '';
+  const diff = now.getTime() - date.getTime();
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return '刚刚';
+  if (min < 60) return `${min} 分钟前`;
+  const hour = Math.floor(min / 60);
+  if (hour < 24) return `${hour} 小时前`;
+  const day = Math.floor(hour / 24);
+  if (day < 30) return `${day} 天前`;
+  return date.toLocaleDateString('zh-CN');
+}

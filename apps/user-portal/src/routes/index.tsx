@@ -144,6 +144,22 @@ export function AppRouter() {
               ),
             },
             {
+              path: '/ielts/jijing/folder/:folderId',
+              element: (
+                <Lazy>
+                  <JijingListPage />
+                </Lazy>
+              ),
+            },
+            {
+              path: '/ielts/jijing/preview/:id',
+              element: (
+                <Lazy>
+                  <JijingDetailPage />
+                </Lazy>
+              ),
+            },
+            {
               path: '/ielts/jijing/:jijingId',
               element: (
                 <Lazy>

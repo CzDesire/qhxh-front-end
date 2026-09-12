@@ -1,26 +1,50 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ieltsPath } from '@qhxh/config';
-import type { JijingDetail, JijingListItem } from '@qhxh/types';
+import type { JijingFolderTreeNode, JijingNodeList, JijingPreview, JijingNode } from '@qhxh/types';
 import { apiClient } from '../../../lib/api';
 import { unwrapApiData } from '../utils/apiResult';
 
-export function useJijingList(params: { subject?: string; year?: string; page?: number }) {
+export function useJijingTree() {
   return useQuery({
-    queryKey: ['ielts', 'jijing', params],
+    queryKey: ['ielts', 'jijing', 'tree'],
     queryFn: async () => {
-      const res = await apiClient.get(ieltsPath('jijing'), { params });
-      return unwrapApiData<{ rows: JijingListItem[]; total: number }>(res);
+      const res = await apiClient.get(ieltsPath('jijing', 'tree'));
+      return unwrapApiData<JijingFolderTreeNode[]>(res);
     },
   });
 }
 
-export function useJijingDetail(jijingId?: string) {
+export function useJijingNodes(parentId: number, search?: string) {
+  const q = search?.trim() || '';
   return useQuery({
-    queryKey: ['ielts', 'jijing', jijingId],
-    enabled: Boolean(jijingId),
+    queryKey: ['ielts', 'jijing', 'nodes', parentId, q],
     queryFn: async () => {
-      const res = await apiClient.get(ieltsPath('jijing', String(jijingId)));
-      return unwrapApiData<JijingDetail>(res);
+      const res = await apiClient.get(ieltsPath('jijing', 'nodes'), {
+        params: q ? { q } : { parentId },
+      });
+      return unwrapApiData<JijingNodeList>(res);
+    },
+  });
+}
+
+export function useJijingNode(id?: string | number) {
+  return useQuery({
+    queryKey: ['ielts', 'jijing', 'node', id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const res = await apiClient.get(ieltsPath('jijing', 'nodes', String(id)));
+      return unwrapApiData<JijingNode>(res);
+    },
+  });
+}
+
+export function useJijingPreview(id?: string | number) {
+  return useQuery({
+    queryKey: ['ielts', 'jijing', 'preview', id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const res = await apiClient.get(ieltsPath('jijing', 'nodes', String(id), 'preview'));
+      return unwrapApiData<JijingPreview>(res);
     },
   });
 }
@@ -28,8 +52,8 @@ export function useJijingDetail(jijingId?: string) {
 export function useToggleJijingFavorite() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (jijingId: string) => {
-      const res = await apiClient.post(ieltsPath('jijing', jijingId, 'favorite'));
+    mutationFn: async (id: string | number) => {
+      const res = await apiClient.post(ieltsPath('jijing', 'nodes', String(id), 'favorite'));
       return unwrapApiData<{ isFavorite: boolean }>(res);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['ielts', 'jijing'] }),

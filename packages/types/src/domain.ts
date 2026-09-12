@@ -1,3 +1,5 @@
+import type { IeltsBankType } from './ielts';
+
 export type CourseCategory = 'open' | 'recorded' | 'ielts' | 'alevel' | 'jijing' | 'materials';
 export type CourseFormat = 'open' | 'recorded' | 'practice' | 'material' | 'live';
 export type CourseLevel = '入门' | '进阶' | '冲刺';
@@ -247,8 +249,10 @@ export interface SubjectNodeDto {
   id: number;
   code: string;
   name: string;
+  examType?: string | null;
   parentId?: number | null;
   sortOrder: number;
+  status?: string;
   children?: SubjectNodeDto[];
 }
 
@@ -427,6 +431,8 @@ export interface IeltsSetAdminMeta {
   /** 业务编号，通常等于 setNo */
   setId?: string;
   setNo?: string;
+  /** 所属目录：listening|speaking|reading|writing|set */
+  bankType?: IeltsBankType;
   title?: string;
   description?: string;
   coverUrl?: string;

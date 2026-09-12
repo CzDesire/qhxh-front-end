@@ -81,7 +81,11 @@ export async function fetchLanding(): Promise<{ heroImage: string; teachers: Lan
     const payload = ((await apiClient.get('/api/v1/home')) as HomePayload) ?? {};
     const carousels = asArray<Record<string, unknown>>(payload.carousels ?? payload.carousel)
       .filter(isEnabled)
-      .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0));
+      .sort(
+        (a, b) =>
+          Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0) ||
+          Number(a.id ?? 0) - Number(b.id ?? 0),
+      );
     const hero = carousels.find((c) => isPlausibleImageUrl(pickStr(c.imageUrl, c.image_url)));
     const teachers = asArray<Record<string, unknown>>(payload.teachers)
       .map((t, i) => {

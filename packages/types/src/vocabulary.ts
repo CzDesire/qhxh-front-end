@@ -13,7 +13,13 @@ export interface WordDto {
   phonetic?: string;
   definition: string;
   example?: string;
+  exampleZh?: string;
   audioUrl?: string;
+  pos?: string;
+  collocations?: string;
+  synonyms?: string;
+  topic?: string;
+  band?: string;
 }
 
 export type MasteryLevel = 'new' | 'learning' | 'familiar' | 'mastered';

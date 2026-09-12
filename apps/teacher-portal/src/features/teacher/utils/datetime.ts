@@ -238,3 +238,86 @@ export function hasDayOverride(
     (ex) => ex.date === date && (ex.reason === 'day-override' || ex.kind === 'block'),
   );
 }
+
+export type SlotMap = Record<string, Set<number>>;
+
+export function hourRangeSlots(startHour: number, endHour: number): Set<number> {
+  const start = Math.max(0, Math.floor((startHour * 60) / SLOT_MINUTES));
+  const end = Math.min(SLOTS_PER_DAY, Math.ceil((endHour * 60) / SLOT_MINUTES));
+  const set = new Set<number>();
+  for (let i = start; i < end; i++) set.add(i);
+  return set;
+}
+
+export function slotSetsEqual(a?: Iterable<number> | null, b?: Iterable<number> | null): boolean {
+  const aa = a instanceof Set ? a : new Set(a || []);
+  const bb = b instanceof Set ? b : new Set(b || []);
+  if (aa.size !== bb.size) return false;
+  for (const v of aa) if (!bb.has(v)) return false;
+  return true;
+}
+
+export function cloneSlotMap(value: SlotMap): SlotMap {
+  const next: SlotMap = {};
+  for (const [key, slots] of Object.entries(value)) {
+    next[key] = new Set(slots);
+  }
+  return next;
+}
+
+export function copySlots(value: SlotMap, fromKey: string, toKeys: string[]): SlotMap {
+  const source = new Set(value[fromKey] || []);
+  const next = cloneSlotMap(value);
+  for (const key of toKeys) next[key] = new Set(source);
+  return next;
+}
+
+export function applyWorkdayPreset(keys: string[], startHour = 9, endHour = 21): SlotMap {
+  const work = hourRangeSlots(startHour, endHour);
+  const next: SlotMap = {};
+  keys.forEach((key, index) => {
+    next[key] = index < 5 ? new Set(work) : new Set();
+  });
+  return next;
+}
+
+export interface SlotRect {
+  colKeys: string[];
+  startCol: number;
+  startRow: number;
+  endCol: number;
+  endRow: number;
+  mode: 'add' | 'remove';
+}
+
+export function applySlotRect(value: SlotMap, rect: SlotRect): SlotMap {
+  const c0 = Math.min(rect.startCol, rect.endCol);
+  const c1 = Math.max(rect.startCol, rect.endCol);
+  const r0 = Math.min(rect.startRow, rect.endRow);
+  const r1 = Math.max(rect.startRow, rect.endRow);
+  const next = cloneSlotMap(value);
+  for (let c = c0; c <= c1; c++) {
+    const key = rect.colKeys[c];
+    if (!key) continue;
+    const set = new Set(next[key] || []);
+    for (let r = r0; r <= r1; r++) {
+      if (r < 0 || r >= SLOTS_PER_DAY) continue;
+      if (rect.mode === 'add') set.add(r);
+      else set.delete(r);
+    }
+    next[key] = set;
+  }
+  return next;
+}
+
+export function formatSlotSummary(slots?: Iterable<number> | null): string {
+  const windows = slotIndexesToWindows(1, slots || []);
+  if (windows.length === 0) return '全天不可约';
+  return windows.map((w) => `${w.startTod}–${displayEndTod(w.endTod)}`).join('、');
+}
+
+export function addDays(base: Date, days: number): Date {
+  const d = new Date(base);
+  d.setDate(d.getDate() + days);
+  return d;
+}

@@ -23,7 +23,6 @@ export function QuestionCard({ question, answer, onChange, style }: QuestionCard
       <Stack gap={4}>
         {question.content.audioUrl && <AudioPlayer src={question.content.audioUrl} />}
         {question.content.pdfUrl && <PDFViewer url={question.content.pdfUrl} />}
-        {question.content.text && <Text type="body">{question.content.text}</Text>}
         {question.content.images?.map((img) => (
           <img
             key={img}
@@ -32,6 +31,9 @@ export function QuestionCard({ question, answer, onChange, style }: QuestionCard
             style={{ maxWidth: '100%', borderRadius: 'var(--radius-element)' }}
           />
         ))}
+        {question.content.text && !question.content.images?.length ? (
+          <Text type="body">{question.content.text}</Text>
+        ) : null}
 
         {(question.type === 'single_choice' ||
           question.type === 'multiple_choice' ||

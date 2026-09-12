@@ -9,56 +9,26 @@ import {
   fetchTeacherAvailability,
   fetchTeachers,
 } from '../../features/people/api/peopleApi';
+import { BookingSlotGrid } from './components/BookingSlotGrid';
 import {
-  addMinutes,
+  addDays,
+  bookedByDate,
+  dateWindowsToSlotIndexes,
+  durationMinutes,
   formatHm,
+  formatLocal,
   formatYmd,
-  listBookableStarts,
-  periodLabel,
+  parseLocal,
   sameDay,
+  startOfWeek,
+  weekDates,
+  windowContains,
+  windowOverlaps,
+  type TimeSpan,
 } from './slotOptions';
 
 const DAY_LABELS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 const DURATIONS = [30, 45, 60, 90, 120];
-
-function pad(n: number) {
-  return n.toString().padStart(2, '0');
-}
-
-function startOfWeek(base: Date) {
-  const start = new Date(base);
-  start.setHours(0, 0, 0, 0);
-  const day = start.getDay() || 7;
-  start.setDate(start.getDate() - day + 1);
-  return start;
-}
-
-function weekDates(base: Date) {
-  const start = startOfWeek(base);
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    return d;
-  });
-}
-
-function parseLocal(value?: string | null): Date | null {
-  if (!value) return null;
-  const m = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
-  if (!m) {
-    const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? null : d;
-  }
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
-}
-
-function formatLocal(d: Date) {
-  return `${formatYmd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
-}
-
-function slotValue(start: Date) {
-  return `${formatYmd(start)} ${formatHm(start)}`;
-}
 
 export default function ScheduleBookPage() {
   const [weekOffset, setWeekOffset] = useState(0);
@@ -71,21 +41,23 @@ export default function ScheduleBookPage() {
   const [classinUrl, setClassinUrl] = useState('');
   const [force, setForce] = useState(false);
   const [forceReason, setForceReason] = useState('');
-  const [pickStart, setPickStart] = useState<Date | null>(null);
-  const [selectedYmd, setSelectedYmd] = useState<string | null>(null);
-  const [forceStart, setForceStart] = useState('');
-  const [forceEnd, setForceEnd] = useState('');
+  const [selection, setSelection] = useState<TimeSpan | null>(null);
+  const [fullDay, setFullDay] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const weekStart = useMemo(() => {
     const d = startOfWeek(new Date());
-    d.setDate(d.getDate() + weekOffset * 7);
-    return d;
+    return addDays(d, weekOffset * 7);
   }, [weekOffset]);
   const days = weekDates(weekStart);
   const from = formatYmd(days[0]);
   const to = formatYmd(days[6]);
+  const today = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
 
   const teachers = useQuery({
     queryKey: ['admin', 'people', 'teachers', 'book'],
@@ -109,7 +81,7 @@ export default function ScheduleBookPage() {
     onSuccess: () => {
       setSuccess('已预约，课表已写入');
       setError(null);
-      setPickStart(null);
+      setSelection(null);
       availability.refetch();
     },
     onError: (err: unknown) => {
@@ -134,34 +106,30 @@ export default function ScheduleBookPage() {
           const end = parseLocal(w.endTime);
           return start && end ? { start, end } : null;
         })
-        .filter((w): w is { start: Date; end: Date } => Boolean(w)),
+        .filter((w): w is TimeSpan => Boolean(w)),
     [preview?.freeWindows],
   );
 
-  const selectedDay = useMemo(
-    () => days.find((d) => formatYmd(d) === selectedYmd) || null,
-    [days, selectedYmd],
+  const available = useMemo(() => {
+    const out: Record<string, Set<number>> = {};
+    for (const day of days) {
+      const ymd = formatYmd(day);
+      out[ymd] = dateWindowsToSlotIndexes(parsedWindows, day);
+    }
+    return out;
+  }, [days, parsedWindows]);
+
+  const bookedMaps = useMemo(
+    () => bookedByDate(preview?.booked || [], days),
+    [preview?.booked, days],
   );
 
-  const dayWindows = useMemo(
-    () => (selectedDay ? parsedWindows.filter((w) => sameDay(w.start, selectedDay)) : []),
-    [parsedWindows, selectedDay],
-  );
-
-  const bookableStarts = useMemo(
-    () => listBookableStarts(dayWindows, duration),
-    [dayWindows, duration],
-  );
-
-  const pickStartValid =
-    pickStart != null && bookableStarts.some((s) => s.getTime() === pickStart.getTime());
-  const resolvedPickStart = pickStartValid ? pickStart : null;
-  const pickEnd = resolvedPickStart
-    ? addMinutes(resolvedPickStart, duration)
-    : parseLocal(forceEnd);
-
-  const resolvedStart = resolvedPickStart || parseLocal(forceStart);
-  const resolvedEnd = resolvedPickStart && pickEnd ? pickEnd : parseLocal(forceEnd);
+  const columns = days.map((d, i) => ({
+    key: formatYmd(d),
+    title: DAY_LABELS[i],
+    subtitle: `${d.getMonth() + 1}/${d.getDate()}`,
+    today: sameDay(d, today),
+  }));
 
   const teacherOptions = teacherRows.map((t) => ({
     value: String(t.userId),
@@ -173,40 +141,55 @@ export default function ScheduleBookPage() {
     label: b.studentName || String(b.studentId),
   }));
 
+  const forceRequired = Boolean(
+    selection && !windowContains(parsedWindows, selection.start, selection.end),
+  );
+  const forceEnabled = forceRequired || force;
+
   const handleTeacherChange = (value: string) => {
     setTeacherId(Number(value));
     setStudentId(null);
-    setPickStart(null);
-    setSelectedYmd(null);
-    setError(null);
-    setSuccess(null);
-  };
-
-  const handleDayClick = (d: Date) => {
-    setSelectedYmd(formatYmd(d));
-    setPickStart(null);
-    setError(null);
-    setSuccess(null);
-  };
-
-  const handlePickStart = (start: Date) => {
-    setPickStart(start);
-    setSelectedYmd(formatYmd(start));
+    setSelection(null);
     setError(null);
     setSuccess(null);
   };
 
   const handleDuration = (minutes: number) => {
     setDuration(minutes);
+    if (!selection) return;
+    const nextEnd = new Date(selection.start.getTime() + minutes * 60_000);
+    const dayEnd = addDays(
+      new Date(
+        selection.start.getFullYear(),
+        selection.start.getMonth(),
+        selection.start.getDate(),
+      ),
+      1,
+    );
+    if (nextEnd.getTime() > dayEnd.getTime()) return;
+    const next = { start: selection.start, end: nextEnd };
+    if (windowOverlaps(bookedMaps.spans[formatYmd(selection.start)] || [], next.start, next.end)) {
+      return;
+    }
+    setSelection(next);
+  };
+
+  const handleSelect = (next: TimeSpan | null) => {
+    setSelection(next);
+    setError(null);
+    setSuccess(null);
+    if (next && !windowContains(parsedWindows, next.start, next.end)) {
+      setForce(true);
+    }
   };
 
   const handleSubmit = async () => {
-    if (!teacherId || !studentId || !resolvedStart || !resolvedEnd) {
+    if (!teacherId || !studentId || !selection) {
       setError('请选择教师、学员和时间');
       return;
     }
-    if (force && !forceReason.trim()) {
-      setError('强制排课必须填写原因');
+    if (forceEnabled && !forceReason.trim()) {
+      setError('不在可约时间内排课必须填写原因');
       return;
     }
     await book.mutateAsync({
@@ -216,11 +199,11 @@ export default function ScheduleBookPage() {
       subject,
       location,
       classinUrl: classinUrl || undefined,
-      startTime: formatLocal(resolvedStart),
-      endTime: formatLocal(resolvedEnd),
+      startTime: formatLocal(selection.start),
+      endTime: formatLocal(selection.end),
       status: 'scheduled',
-      force,
-      forceReason: force ? forceReason : undefined,
+      force: forceEnabled,
+      forceReason: forceEnabled ? forceReason : undefined,
     });
   };
 
@@ -228,7 +211,7 @@ export default function ScheduleBookPage() {
     <Stack gap={4} padding={0}>
       <PageHeader
         title="预约排课"
-        description="按老师公布的空档约 1v1 课；不在空档内需勾选强制排课"
+        description="在 7×24 周历上拖选课时。可约、已排课一目了然；空白时段也可强制排课。"
       />
 
       {error ? <Banner status="error" title={error} /> : null}
@@ -236,43 +219,36 @@ export default function ScheduleBookPage() {
 
       <Card padding={4}>
         <Stack gap={3}>
-          <Text type="large">1. 选老师</Text>
-          <Selector
-            label="老师"
-            placeholder="请选择老师"
-            hasSearch
-            searchPlaceholder="搜索老师"
-            isLoading={teachers.isLoading}
-            options={teacherOptions}
-            value={teacherId != null ? String(teacherId) : undefined}
-            onChange={handleTeacherChange}
-            isRequired
-            width={360}
-          />
-          {teacherRows.length === 0 && !teachers.isLoading ? (
-            <Text type="supporting">暂无教师</Text>
-          ) : null}
-        </Stack>
-      </Card>
-
-      <Card padding={4}>
-        <Stack gap={3}>
-          <Text type="large">2. 选学员（须已绑定）</Text>
-          <Selector
-            label="学员"
-            placeholder={
-              !teacherId ? '请先选择老师' : students.length ? '请选择学员' : '该老师暂无绑定学员'
-            }
-            hasSearch
-            searchPlaceholder="搜索学员"
-            isDisabled={!teacherId || students.length === 0}
-            isLoading={Boolean(teacherId) && bindings.isLoading}
-            options={studentOptions}
-            value={studentId != null ? String(studentId) : undefined}
-            onChange={(value) => setStudentId(Number(value))}
-            isRequired
-            width={360}
-          />
+          <Text type="large">1. 选老师与学员</Text>
+          <Stack direction="horizontal" gap={3} style={{ flexWrap: 'wrap' }}>
+            <Selector
+              label="老师"
+              placeholder="请选择老师"
+              hasSearch
+              searchPlaceholder="搜索老师"
+              isLoading={teachers.isLoading}
+              options={teacherOptions}
+              value={teacherId != null ? String(teacherId) : undefined}
+              onChange={handleTeacherChange}
+              isRequired
+              width={280}
+            />
+            <Selector
+              label="学员"
+              placeholder={
+                !teacherId ? '请先选择老师' : students.length ? '请选择学员' : '该老师暂无绑定学员'
+              }
+              hasSearch
+              searchPlaceholder="搜索学员"
+              isDisabled={!teacherId || students.length === 0}
+              isLoading={Boolean(teacherId) && bindings.isLoading}
+              options={studentOptions}
+              value={studentId != null ? String(studentId) : undefined}
+              onChange={(value) => setStudentId(Number(value))}
+              isRequired
+              width={280}
+            />
+          </Stack>
           {teacherId && !bindings.isLoading && students.length === 0 ? (
             <Text type="supporting">该老师暂无绑定学员，请先到人员管理建立绑定。</Text>
           ) : null}
@@ -281,187 +257,107 @@ export default function ScheduleBookPage() {
 
       <Card padding={4}>
         <Stack gap={3}>
-          <Stack direction="horizontal" justify="between" vAlign="center">
+          <Stack
+            direction="horizontal"
+            justify="between"
+            vAlign="center"
+            style={{ flexWrap: 'wrap' }}
+            gap={3}
+          >
             <Text type="large">
-              3. 选空档 · {from} ~ {to}
+              2. 选时间 · {from} ~ {to}
             </Text>
-            <Stack direction="horizontal" gap={2}>
+            <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
               <Button
                 size="sm"
                 variant="secondary"
                 label="上一周"
-                onClick={() => setWeekOffset((n) => n - 1)}
+                onClick={() => {
+                  setWeekOffset((n) => n - 1);
+                  setSelection(null);
+                }}
               />
-              <Button size="sm" variant="secondary" label="本周" onClick={() => setWeekOffset(0)} />
+              <Button
+                size="sm"
+                variant="secondary"
+                label="本周"
+                onClick={() => {
+                  setWeekOffset(0);
+                  setSelection(null);
+                }}
+              />
               <Button
                 size="sm"
                 variant="secondary"
                 label="下一周"
-                onClick={() => setWeekOffset((n) => n + 1)}
+                onClick={() => {
+                  setWeekOffset((n) => n + 1);
+                  setSelection(null);
+                }}
+              />
+              <Button
+                size="sm"
+                variant="ghost"
+                label={fullDay ? '显示 07:00–22:00' : '显示 24 小时'}
+                onClick={() => setFullDay((v) => !v)}
               />
             </Stack>
           </Stack>
 
+          <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }} vAlign="center">
+            <Text type="supporting">单击时长</Text>
+            {DURATIONS.map((m) => (
+              <Button
+                key={m}
+                size="sm"
+                variant={duration === m ? 'primary' : 'secondary'}
+                label={`${m} 分钟`}
+                onClick={() => handleDuration(m)}
+              />
+            ))}
+          </Stack>
+
           {!teacherId ? (
-            <Text type="supporting">选择教师后显示空档</Text>
+            <Text type="supporting">选择教师后显示可约 / 已排课周历</Text>
           ) : availability.isLoading ? (
             <Text type="supporting">Thinking · 深度思考中</Text>
-          ) : (preview?.freeWindows || []).length === 0 && (preview?.booked || []).length === 0 ? (
-            <Text type="supporting">该老师尚未公布可用时间</Text>
           ) : (
-            <Stack gap={3}>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(7, 1fr)',
-                  gap: 8,
-                }}
-              >
-                {days.map((d, i) => {
-                  const ymd = formatYmd(d);
-                  const windows = parsedWindows.filter((w) => sameDay(w.start, d));
-                  const booked = (preview?.booked || []).filter((s) => {
-                    const start = parseLocal(s.startTime);
-                    return start && sameDay(start, d);
-                  });
-                  const selected = selectedYmd === ymd;
-                  return (
-                    <div
-                      key={ymd}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handleDayClick(d)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleDayClick(d);
-                        }
-                      }}
-                      style={{
-                        border: selected
-                          ? '2px solid var(--color-gray-900)'
-                          : '1px solid var(--color-border)',
-                        borderRadius: 8,
-                        padding: 8,
-                        minHeight: 140,
-                        textAlign: 'left',
-                        background: selected
-                          ? 'var(--color-gray-100)'
-                          : 'var(--color-background-100)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Text type="supporting">
-                        {DAY_LABELS[i]} {ymd.slice(5)}
-                      </Text>
-                      {windows.map((w) => (
-                        <div
-                          key={`${w.start.getTime()}-${w.end.getTime()}`}
-                          style={{ marginTop: 6, fontSize: 12 }}
-                        >
-                          空档 {formatHm(w.start)}–{formatHm(w.end)}
-                        </div>
-                      ))}
-                      {booked.map((s) => {
-                        const start = parseLocal(s.startTime);
-                        const end = parseLocal(s.endTime);
-                        return (
-                          <div
-                            key={s.id}
-                            style={{
-                              marginTop: 6,
-                              fontSize: 12,
-                              color: 'var(--color-gray-500)',
-                              textDecoration: s.status === 'cancelled' ? 'line-through' : undefined,
-                            }}
-                          >
-                            已排 {start ? formatHm(start) : ''}–{end ? formatHm(end) : ''}{' '}
-                            {s.studentName || ''}
-                          </div>
-                        );
-                      })}
-                      {windows.length === 0 && booked.length === 0 ? (
-                        <Text type="supporting">—</Text>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <Text type="supporting">
-                先点一天，再从空档里选一段具体课时（例如 14:00–15:00）。
-              </Text>
-
-              <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
-                {DURATIONS.map((m) => (
-                  <Button
-                    key={m}
-                    size="sm"
-                    variant={duration === m ? 'primary' : 'secondary'}
-                    label={`${m} 分钟`}
-                    onClick={() => handleDuration(m)}
-                  />
-                ))}
-              </Stack>
-
-              {!selectedDay ? (
-                <Text type="supporting">请先在日历中选择一天</Text>
-              ) : dayWindows.length === 0 ? (
-                <Text type="supporting">这天没有空档，请换一天或勾选强制排课</Text>
-              ) : bookableStarts.length === 0 ? (
-                <Text type="supporting">当天空档装不下 {duration} 分钟，请缩短时长或换一天</Text>
-              ) : (
-                <Stack gap={3}>
-                  <Text>可选课时（{duration} 分钟）</Text>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(108px, 1fr))',
-                      gap: 6,
-                      maxHeight: 280,
-                      overflowY: 'auto',
-                    }}
-                  >
-                    {bookableStarts.map((start) => {
-                      const selected = resolvedPickStart?.getTime() === start.getTime();
-                      return (
-                        <button
-                          key={slotValue(start)}
-                          type="button"
-                          onClick={() => handlePickStart(start)}
-                          style={{
-                            border: '1px solid var(--color-border)',
-                            borderRadius: 6,
-                            padding: '6px 4px',
-                            fontSize: 12,
-                            cursor: 'pointer',
-                            background: selected
-                              ? 'var(--color-gray-900)'
-                              : 'var(--color-background-100)',
-                            color: selected ? 'var(--color-background-100)' : 'inherit',
-                          }}
-                        >
-                          {periodLabel(start, duration)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Stack>
-              )}
-            </Stack>
+            <BookingSlotGrid
+              columns={columns}
+              available={available}
+              booked={bookedMaps.cells}
+              bookedSpans={bookedMaps.spans}
+              selection={selection}
+              durationMinutes={duration}
+              fullDay={fullDay}
+              onSelect={handleSelect}
+              onBlocked={(reason) => {
+                setError(reason);
+                setSuccess(null);
+              }}
+            />
           )}
+
+          {forceRequired ? (
+            <Banner
+              status="warning"
+              title="所选时间不在老师公布的可约范围内，提交时将按强制排课处理。"
+            />
+          ) : null}
         </Stack>
       </Card>
 
       <Card padding={4}>
         <Stack gap={3}>
-          <Text type="large">4. 课节信息</Text>
-          {resolvedPickStart && pickEnd ? (
+          <Text type="large">3. 课节信息</Text>
+          {selection ? (
             <Text>
-              将约 {formatLocal(resolvedPickStart)} → {formatHm(pickEnd)}（{duration} 分钟）
+              将约 {formatLocal(selection.start)} → {formatHm(selection.end)}（
+              {durationMinutes(selection.start, selection.end)} 分钟）
+              {forceRequired ? ' · 强制排课' : ''}
             </Text>
           ) : (
-            <Text type="supporting">选一天后，从空档里挑一段具体课时</Text>
+            <Text type="supporting">在周历上拖选或单击一段课时</Text>
           )}
           <TextInput label="标题" value={title} onChange={setTitle} />
           <TextInput label="科目" value={subject} onChange={setSubject} />
@@ -469,28 +365,12 @@ export default function ScheduleBookPage() {
           <TextInput label="ClassIn 链接" value={classinUrl} onChange={setClassinUrl} />
           <CheckboxInput
             label="强制排课（绕过空档，仍检查时间冲突）"
-            value={force}
+            value={forceEnabled}
             onChange={setForce}
+            isDisabled={forceRequired}
           />
-          {force ? (
-            <Stack gap={3}>
-              <TextInput
-                label="强制原因"
-                value={forceReason}
-                onChange={setForceReason}
-                isRequired
-              />
-              <TextInput
-                label="强制开始 yyyy-MM-dd HH:mm:ss"
-                value={forceStart}
-                onChange={setForceStart}
-              />
-              <TextInput
-                label="强制结束 yyyy-MM-dd HH:mm:ss"
-                value={forceEnd}
-                onChange={setForceEnd}
-              />
-            </Stack>
+          {forceEnabled ? (
+            <TextInput label="强制原因" value={forceReason} onChange={setForceReason} isRequired />
           ) : null}
           <Stack direction="horizontal" justify="end">
             <Button
@@ -500,8 +380,8 @@ export default function ScheduleBookPage() {
                 book.isPending ||
                 !teacherId ||
                 !studentId ||
-                (!resolvedStart && !force) ||
-                (force && !forceReason.trim())
+                !selection ||
+                (forceEnabled && !forceReason.trim())
               }
               isLoading={book.isPending}
               onClick={handleSubmit}

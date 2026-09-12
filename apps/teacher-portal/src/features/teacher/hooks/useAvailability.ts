@@ -55,8 +55,28 @@ export function useAvailabilityMutations() {
     onSuccess: invalidate,
   });
 
+  const saveDays = useMutation({
+    mutationFn: async (
+      days: { date: string; windows: { startTod: string; endTod: string }[] }[],
+    ) => {
+      for (const day of days) {
+        await saveAvailabilityDay(day.date, day.windows);
+      }
+    },
+    onSuccess: invalidate,
+  });
+
   const clearDay = useMutation({
     mutationFn: (date: string) => clearAvailabilityDay(date),
+    onSuccess: invalidate,
+  });
+
+  const clearDays = useMutation({
+    mutationFn: async (dates: string[]) => {
+      for (const date of dates) {
+        await clearAvailabilityDay(date);
+      }
+    },
     onSuccess: invalidate,
   });
 
@@ -71,5 +91,15 @@ export function useAvailabilityMutations() {
     onSuccess: invalidate,
   });
 
-  return { saveRules, addRule, removeRule, saveDay, clearDay, addException, removeException };
+  return {
+    saveRules,
+    addRule,
+    removeRule,
+    saveDay,
+    saveDays,
+    clearDay,
+    clearDays,
+    addException,
+    removeException,
+  };
 }
