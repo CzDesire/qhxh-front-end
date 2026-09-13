@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Clock, Lock, User } from 'lucide-react';
 import { useAuthStore } from '@qhxh/auth';
-import { Badge, Button, Heading, Stack, Text, Thinking, VideoPlayer } from '@qhxh/ui';
+import { Thinking, VideoPlayer } from '@qhxh/ui';
 import {
   COURSE_CONTENT_FORM_LABEL,
   COURSE_EXAM_TYPE_LABEL,
@@ -211,7 +211,7 @@ export default function RecordedCoursePage() {
 
   if (!hydrated || loading) {
     return (
-      <div style={{ padding: 'var(--spacing-10)', display: 'flex', justifyContent: 'center' }}>
+      <div className="courses-page">
         <Thinking variant="page" label="加载课程…" />
       </div>
     );
@@ -219,12 +219,19 @@ export default function RecordedCoursePage() {
 
   if (error && !course) {
     return (
-      <Stack gap={4} style={{ padding: 'var(--spacing-10)', maxWidth: 720, margin: '0 auto' }}>
-        <Text type="body" color="secondary">
-          {error}
-        </Text>
-        <Button label="返回课程列表" variant="secondary" onClick={() => navigate('/courses')} />
-      </Stack>
+      <div className="courses-page">
+        <div className="courses-empty">
+          <h2>课程加载失败</h2>
+          <p>{error}</p>
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
+            onClick={() => navigate('/courses')}
+          >
+            返回课程列表
+          </button>
+        </div>
+      </div>
     );
   }
 
@@ -235,84 +242,38 @@ export default function RecordedCoursePage() {
   const collectionChoices = (course.collections ?? []).map((c) => ({ id: c.id, title: c.title }));
 
   return (
-    <div style={{ maxWidth: 1180, margin: '0 auto', padding: 'var(--spacing-6)' }}>
-      <Link
-        to="/courses"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 8,
-          color: 'var(--color-text-secondary)',
-          textDecoration: 'none',
-          marginBottom: 16,
-          fontSize: 14,
-        }}
-      >
+    <div className="courses-page">
+      <Link to="/courses" className="courses-back">
         <ArrowLeft size={16} /> 返回课程中心
       </Link>
 
       <div
         className="course-play-layout"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: collection ? 'minmax(0, 1fr) minmax(260px, 320px)' : '1fr',
-          gap: 20,
-          alignItems: 'start',
-        }}
+        style={{ gridTemplateColumns: collection ? undefined : '1fr' }}
       >
         <div>
           <div style={{ position: 'relative', marginBottom: 24 }}>
             {!started && (
-              <div
-                style={{
-                  position: 'relative',
-                  width: '100%',
-                  aspectRatio: '16 / 9',
-                  maxHeight: '70vh',
-                  borderRadius: 12,
-                  overflow: 'hidden',
-                  background: '#0a0a0a',
-                }}
-              >
-                {course.coverUrl ? (
-                  <img
-                    src={course.coverUrl}
-                    alt=""
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.7 }}
-                  />
-                ) : null}
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 16,
-                    background: 'rgba(0,0,0,0.45)',
-                  }}
-                >
+              <div className="course-stage">
+                {course.coverUrl ? <img src={course.coverUrl} alt="" /> : null}
+                <div className="course-stage-veil">
                   {videoLoading ? (
                     <Thinking label="获取播放地址…" />
                   ) : (
                     <>
                       {!course.hasVideo ? (
-                        <Text type="body" style={{ color: '#fff' }}>
-                          本课程暂未上传视频
-                        </Text>
+                        <p>本课程暂未上传视频</p>
                       ) : (
-                        <Button
-                          label={token ? '开始播放' : '登录后观看'}
-                          variant="primary"
-                          size="lg"
+                        <button
+                          type="button"
+                          className="shell-cta"
                           onClick={() => void loadVideo()}
-                        />
+                        >
+                          {token ? '开始播放' : '登录后观看'}
+                        </button>
                       )}
                       {error ? (
-                        <Text type="supporting" style={{ color: '#fca5a5' }}>
-                          {error}
-                        </Text>
+                        <p style={{ color: 'var(--shell-danger, #8b1e1e)' }}>{error}</p>
                       ) : null}
                     </>
                   )}
@@ -335,111 +296,62 @@ export default function RecordedCoursePage() {
                   onError={() => setError('视频加载失败，请重试')}
                 />
                 {trialEnded && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      borderRadius: 12,
-                      background: 'rgba(0,0,0,0.82)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: 24,
-                    }}
-                  >
-                    <Stack gap={3} style={{ maxWidth: 400, textAlign: 'center', color: '#fff' }}>
-                      <Lock size={32} style={{ margin: '0 auto' }} />
-                      <Heading level={3} style={{ color: '#fff', fontSize: 20 }}>
-                        解锁完整课程
-                      </Heading>
-                      <Text type="body" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                        试看已结束。开通会员即可观看完整录播课，并自动记忆播放进度。
-                      </Text>
-                      <Stack direction="horizontal" gap={2} style={{ justifyContent: 'center' }}>
-                        <Button
-                          label="返回列表"
-                          variant="secondary"
+                  <div className="course-trial-veil">
+                    <div className="course-trial-copy">
+                      <Lock size={28} style={{ margin: '0 auto' }} />
+                      <h2>开通完整练习</h2>
+                      <p>试看已结束。开通会员即可观看完整录播课，并自动记忆播放进度。</p>
+                      <div className="course-trial-actions">
+                        <button
+                          type="button"
+                          className="shell-cta shell-cta-ghost courses-overlay-ghost"
                           onClick={() => navigate('/courses')}
-                        />
-                        <Button
-                          label="了解会员"
-                          variant="primary"
-                          onClick={() => navigate('/profile')}
-                        />
-                      </Stack>
-                    </Stack>
+                        >
+                          返回列表
+                        </button>
+                        <button
+                          type="button"
+                          className="shell-cta"
+                          onClick={() => navigate('/membership')}
+                        >
+                          了解会员
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
               </>
             )}
           </div>
 
-          <Stack gap={3}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-              <Badge
-                label={COURSE_EXAM_TYPE_LABEL[examType] ?? examType}
-                style={{ backgroundColor: 'var(--geist-gray-100)' }}
-              />
-              <Badge
-                label={COURSE_CONTENT_FORM_LABEL[contentForm] ?? contentForm}
-                style={{
-                  backgroundColor: 'var(--geist-amber-100)',
-                  color: 'var(--geist-amber-900)',
-                }}
-              />
-              {course.needPaid === 0 ? (
-                <Badge
-                  label="免费完整观看"
-                  style={{
-                    backgroundColor: 'var(--geist-blue-100)',
-                    color: 'var(--geist-blue-800)',
-                  }}
-                />
-              ) : (
-                <Badge
-                  label={`试看 ${course.trialSeconds ?? 180} 秒`}
-                  style={{
-                    backgroundColor: 'var(--geist-amber-100)',
-                    color: 'var(--geist-amber-900)',
-                  }}
-                />
-              )}
-            </div>
-            <Heading
-              level={1}
-              style={{ fontSize: 'clamp(22px, 3vw, 30px)', letterSpacing: '-0.02em' }}
-            >
-              {course.title}
-            </Heading>
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 16,
-                color: 'var(--color-text-secondary)',
-                fontSize: 14,
-              }}
-            >
-              {course.teacherName ? (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <User size={14} /> {course.teacherName}
-                </span>
-              ) : null}
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Clock size={14} /> {formatDuration(course.videoDuration) || '—'}
+          <div className="course-detail-marks">
+            <span className="course-mark">{COURSE_EXAM_TYPE_LABEL[examType] ?? examType}</span>
+            <span className="course-mark">
+              {COURSE_CONTENT_FORM_LABEL[contentForm] ?? contentForm}
+            </span>
+            {course.needPaid === 0 ? (
+              <span className="course-mark">免费完整观看</span>
+            ) : (
+              <span className="course-mark">{`试看 ${course.trialSeconds ?? 180} 秒`}</span>
+            )}
+          </div>
+          <h1 className="course-detail-title">{course.title}</h1>
+          <div className="course-detail-meta">
+            {course.teacherName ? (
+              <span>
+                <User size={14} /> {course.teacherName}
               </span>
-            </div>
-            {course.description ? (
-              <Text type="body" color="secondary" style={{ lineHeight: 1.7, maxWidth: 720 }}>
-                {course.description}
-              </Text>
             ) : null}
-            {video?.trial ? (
-              <Text type="supporting" color="secondary">
-                当前为试看模式，完整内容需会员权限。
-              </Text>
+            {formatDuration(course.videoDuration) ? (
+              <span>
+                <Clock size={14} /> {formatDuration(course.videoDuration)}
+              </span>
             ) : null}
-          </Stack>
+          </div>
+          {course.description ? <p className="course-detail-desc">{course.description}</p> : null}
+          {video?.trial ? (
+            <p className="course-detail-desc">当前为试看模式，完整内容需开通会员。</p>
+          ) : null}
         </div>
 
         {collection ? (

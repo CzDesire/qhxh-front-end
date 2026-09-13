@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Button, EmptyState, Text, Thinking } from '@qhxh/ui';
+import { Thinking } from '@qhxh/ui';
 import { CoursesHero } from '../../features/courses/components/CoursesHero';
 import { CatalogFilters } from '../../features/courses/components/CatalogFilters';
 import { CollectionCard } from '../../features/courses/components/CollectionCard';
@@ -143,11 +143,11 @@ export default function CoursesPage() {
     catalogCollections.length === 0 &&
     !latest.data
   ) {
-    return <Thinking variant="page" />;
+    return <Thinking variant="page" label="加载中…" />;
   }
 
   return (
-    <div style={{ backgroundColor: 'var(--color-background-surface)' }}>
+    <div className="courses-page">
       <CoursesHero
         search={search}
         onSearchChange={changeFilter(setSearch)}
@@ -156,105 +156,78 @@ export default function CoursesPage() {
         inCollection={Boolean(collectionId)}
       />
 
-      <div style={{ maxWidth: 1120, margin: '0 auto', paddingInline: 'var(--spacing-6)' }}>
-        <div style={{ paddingBlock: 'var(--spacing-6)' }}>
-          <CatalogFilters
-            examType={examType}
-            contentForm={contentForm}
-            collectionId={collectionId}
-            collections={collectionsQuery.data ?? []}
-            onExamType={changeFilter(setExamType)}
-            onContentForm={changeFilter(setContentForm)}
-            onCollectionId={changeFilter(setCollectionId)}
-          />
-        </div>
+      <CatalogFilters
+        examType={examType}
+        contentForm={contentForm}
+        collectionId={collectionId}
+        collections={collectionsQuery.data ?? []}
+        onExamType={changeFilter(setExamType)}
+        onContentForm={changeFilter(setContentForm)}
+        onCollectionId={changeFilter(setCollectionId)}
+      />
 
-        {showLatest ? (
-          <PopularCourses
-            courses={latest.data ?? []}
-            title="最近上线"
-            subtitle="刚加入课程中心的录播"
-          />
-        ) : null}
-
-        <section style={{ paddingBottom: 'var(--spacing-10)' }}>
-          {!hasItems ? (
-            <EmptyState
-              title={isError ? '加载失败' : '暂无内容'}
-              description={emptyDescription}
-              actions={
-                hasFilter ? (
-                  <Button label="清除筛选条件" variant="secondary" onClick={handleClear} />
-                ) : undefined
-              }
-            />
-          ) : (
-            <>
-              <Text
-                type="supporting"
-                color="secondary"
-                style={{ display: 'block', marginBottom: 16 }}
-              >
-                {collectionId
-                  ? `按合集顺序 ${total} 条`
-                  : `${allCatalogCollections.length} 个合集 · ${total} 条视频`}
-              </Text>
-              <div className="course-video-grid">
-                {catalogCollections.map((collection) => (
-                  <CollectionCard key={`col-${collection.id}`} collection={collection} />
-                ))}
-                {courses.map((course) => (
-                  <CourseCard key={course.id} course={course} />
-                ))}
-              </div>
-              {pageCount > 1 ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'center',
-                    gap: 8,
-                    marginTop: 28,
-                    alignItems: 'center',
-                  }}
-                >
-                  <Button
-                    label="上一页"
-                    variant="secondary"
-                    size="sm"
-                    isDisabled={page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  />
-                  <Text type="supporting">
-                    {page} / {pageCount}
-                  </Text>
-                  <Button
-                    label="下一页"
-                    variant="secondary"
-                    size="sm"
-                    isDisabled={page >= pageCount}
-                    onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-                  />
-                </div>
-              ) : null}
-            </>
-          )}
-        </section>
-      </div>
-
-      {isFetching ? (
-        <span
-          style={{
-            position: 'fixed',
-            bottom: 88,
-            right: 20,
-            fontSize: 12,
-            color: 'var(--color-text-secondary)',
-            pointerEvents: 'none',
-          }}
-        >
-          更新中…
-        </span>
+      {showLatest ? (
+        <PopularCourses
+          courses={latest.data ?? []}
+          title="最近上线"
+          subtitle="刚加入课程中心的录播"
+        />
       ) : null}
+
+      <section>
+        {!hasItems ? (
+          <div className="courses-empty">
+            <h2>{isError ? '加载失败' : '暂无内容'}</h2>
+            <p>{emptyDescription}</p>
+            {hasFilter ? (
+              <button type="button" className="shell-cta shell-cta-sm" onClick={handleClear}>
+                清除筛选
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            {collectionId ? (
+              <p className="courses-status" style={{ marginBottom: 16 }}>
+                按合集顺序 {total} 条
+              </p>
+            ) : null}
+            <div className="course-video-grid">
+              {catalogCollections.map((collection) => (
+                <CollectionCard key={`col-${collection.id}`} collection={collection} />
+              ))}
+              {courses.map((course) => (
+                <CourseCard key={course.id} course={course} />
+              ))}
+            </div>
+            {pageCount > 1 ? (
+              <div className="courses-pager">
+                <button
+                  type="button"
+                  className="shell-cta shell-cta-sm shell-cta-ghost"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  上一页
+                </button>
+                <span>
+                  {page} / {pageCount}
+                </span>
+                <button
+                  type="button"
+                  className="shell-cta shell-cta-sm shell-cta-ghost"
+                  disabled={page >= pageCount}
+                  onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+                >
+                  下一页
+                </button>
+              </div>
+            ) : null}
+          </>
+        )}
+      </section>
+
+      {isFetching ? <span className="courses-fetching">更新中…</span> : null}
     </div>
   );
 }

@@ -22,22 +22,7 @@ function Chip({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        flex: '0 0 auto',
-        height: 36,
-        paddingInline: 14,
-        borderRadius: 9999,
-        border: active ? '1px solid #111' : '1px solid var(--color-border)',
-        backgroundColor: active ? '#111' : 'var(--color-background-surface)',
-        color: active ? '#fff' : 'var(--color-text-primary)',
-        fontSize: 13,
-        fontWeight: 500,
-        cursor: 'pointer',
-      }}
-    >
+    <button type="button" onClick={onClick} className={`courses-chip${active ? ' is-on' : ''}`}>
       {children}
     </button>
   );
@@ -53,16 +38,9 @@ export function CatalogFilters({
   onCollectionId,
 }: CatalogFiltersProps) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 14,
-        paddingBlock: 8,
-      }}
-    >
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{ fontSize: 12, color: 'var(--color-text-secondary)', width: 64 }}>科目</span>
+    <div className="courses-filters">
+      <div className="courses-filter-row">
+        <span className="courses-filter-label">科目</span>
         <Chip active={examType === ''} onClick={() => onExamType('')}>
           全部
         </Chip>
@@ -76,8 +54,8 @@ export function CatalogFilters({
           </Chip>
         ))}
       </div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{ fontSize: 12, color: 'var(--color-text-secondary)', width: 64 }}>形态</span>
+      <div className="courses-filter-row">
+        <span className="courses-filter-label">形态</span>
         <Chip active={contentForm === ''} onClick={() => onContentForm('')}>
           全部
         </Chip>
@@ -92,23 +70,13 @@ export function CatalogFilters({
         ))}
       </div>
       {collections.length > 0 ? (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: 12, color: 'var(--color-text-secondary)', width: 64 }}>
-            合集
-          </span>
+        <div className="courses-filter-row">
+          <span className="courses-filter-label">合集</span>
           <select
             aria-label="按合集筛选"
+            className="courses-select"
             value={collectionId === '' ? '' : String(collectionId)}
             onChange={(e) => onCollectionId(e.target.value ? Number(e.target.value) : '')}
-            style={{
-              height: 36,
-              minWidth: 200,
-              paddingInline: 12,
-              borderRadius: 10,
-              border: '1px solid var(--color-border)',
-              background: 'var(--color-background-surface)',
-              fontSize: 13,
-            }}
           >
             <option value="">全部合集</option>
             {collections.map((c) => (
