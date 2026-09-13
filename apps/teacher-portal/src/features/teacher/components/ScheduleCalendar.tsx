@@ -1,15 +1,5 @@
 import { useMemo, useState, Fragment } from 'react';
-import {
-  Badge,
-  Button,
-  Dialog,
-  EmptyState,
-  Grid,
-  Stack,
-  TabList,
-  Table,
-  Text,
-} from '@qhxh/ui';
+import { Badge, Button, Dialog, EmptyState, Grid, Stack, TabList, Table, Text } from '@qhxh/ui';
 import { Tab } from '@astryxdesign/core';
 import type { ScheduleDto, ScheduleStatus } from '@qhxh/types';
 import { proportional, pixel } from '@astryxdesign/core';
@@ -20,6 +10,7 @@ import {
   SCHEDULE_STATUS_VARIANT,
   formatDate,
   formatDateTime,
+  formatScheduleStudents,
   formatTime,
   pad,
 } from '../utils/format';
@@ -137,7 +128,7 @@ export function ScheduleCalendar({ schedules, loading }: ScheduleCalendarProps) 
       key: 'student',
       header: '学员',
       width: proportional(1),
-      renderCell: (row) => row.studentName || '-',
+      renderCell: (row) => formatScheduleStudents(row),
     },
     {
       key: 'subject',
@@ -214,7 +205,13 @@ export function ScheduleCalendar({ schedules, loading }: ScheduleCalendarProps) 
           />
           <Button label="今天" variant="secondary" size="sm" onClick={() => setOffset(0)} />
         </Stack>
-        <TabList value={view} onChange={(v) => { setView(v as ViewMode); setOffset(0); }}>
+        <TabList
+          value={view}
+          onChange={(v) => {
+            setView(v as ViewMode);
+            setOffset(0);
+          }}
+        >
           <Tab value="week" label="周" />
           <Tab value="day" label="日" />
           <Tab value="list" label="列表" />
@@ -288,7 +285,8 @@ export function ScheduleCalendar({ schedules, loading }: ScheduleCalendarProps) 
                             }}
                           >
                             <Text type="label" weight="semibold">
-                              {item.title || `${item.subject || ''} ${item.studentName || ''}`}
+                              {item.title ||
+                                `${item.subject || ''} ${formatScheduleStudents(item)}`}
                             </Text>
                             <Text type="supporting" color="secondary">
                               {formatTime(item.startTime)}–{formatTime(item.endTime)}
@@ -296,7 +294,7 @@ export function ScheduleCalendar({ schedules, loading }: ScheduleCalendarProps) 
                             <Stack direction="horizontal" gap={1} vAlign="center">
                               {item.classinUrl ? <Monitor size={12} /> : <MapPin size={12} />}
                               <Text type="supporting" color="secondary">
-                                {item.studentName || '-'}
+                                {formatScheduleStudents(item)}
                               </Text>
                             </Stack>
                           </button>
@@ -310,9 +308,7 @@ export function ScheduleCalendar({ schedules, loading }: ScheduleCalendarProps) 
           )
         ) : (
           <Stack gap={3}>
-            {filtered.length === 0 && (
-              <EmptyState title="当日暂无排课" isCompact />
-            )}
+            {filtered.length === 0 && <EmptyState title="当日暂无排课" isCompact />}
             {filtered.map((s) => (
               <Stack
                 key={s.id}
@@ -341,11 +337,13 @@ export function ScheduleCalendar({ schedules, loading }: ScheduleCalendarProps) 
                   </Stack>
                   <Text type="label" color="secondary">
                     {formatTime(s.startTime)} – {formatTime(s.endTime)}
-                    {s.studentName ? ` · ${s.studentName}` : ''}
+                    {formatScheduleStudents(s) !== '-' ? ` · ${formatScheduleStudents(s)}` : ''}
                     {s.subject ? ` · ${s.subject}` : ''}
                     {s.location ? ` · ${s.location}` : ''}
                   </Text>
                 </Stack>
+                {/* Event barrier so ClassIn click does not open the row dialog. */}
+                {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
                 <div onClick={(e) => e.stopPropagation()}>
                   <ClassInButton schedule={s} />
                 </div>
@@ -361,9 +359,7 @@ export function ScheduleCalendar({ schedules, loading }: ScheduleCalendarProps) 
             <Stack direction="horizontal" gap={2} vAlign="center" justify="between">
               <Text type="large">{selected.title}</Text>
               <Badge
-                label={
-                  SCHEDULE_STATUS_LABEL[(selected.status || 'scheduled') as ScheduleStatus]
-                }
+                label={SCHEDULE_STATUS_LABEL[(selected.status || 'scheduled') as ScheduleStatus]}
                 variant={
                   SCHEDULE_STATUS_VARIANT[(selected.status || 'scheduled') as ScheduleStatus]
                 }
@@ -373,7 +369,7 @@ export function ScheduleCalendar({ schedules, loading }: ScheduleCalendarProps) 
               <Text type="body">
                 时间：{formatDateTime(selected.startTime)} – {formatTime(selected.endTime)}
               </Text>
-              <Text type="body">学员：{selected.studentName || '-'}</Text>
+              <Text type="body">学员：{formatScheduleStudents(selected)}</Text>
               <Text type="body">科目：{selected.subject || '-'}</Text>
               <Text type="body">
                 地点：{selected.location || (selected.classinUrl ? '线上 ClassIn' : '-')}

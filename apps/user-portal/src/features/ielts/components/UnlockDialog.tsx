@@ -1,4 +1,4 @@
-import { Button, Dialog, DialogHeader, Stack, Text } from '@qhxh/ui';
+import { Dialog } from '@qhxh/ui';
 import { useNavigate } from 'react-router-dom';
 
 interface UnlockDialogProps {
@@ -11,29 +11,43 @@ interface UnlockDialogProps {
 export function UnlockDialog({
   open,
   onOpenChange,
-  title = '解锁完整练习',
-  description = '开通会员即可练习全部真题，获取 AI 智能评分与错题复盘。',
+  title = '开通完整练习',
+  description = '开通学籍后可练习全部真题，并使用 AI 评分与错题复盘。登录后即可继续。',
 }: UnlockDialogProps) {
   const navigate = useNavigate();
 
   return (
     <Dialog isOpen={open} onOpenChange={onOpenChange}>
-      <DialogHeader title={title} subtitle={description} onOpenChange={onOpenChange} />
-      <div style={{ padding: 'var(--spacing-4)' }}>
-        <Stack direction="horizontal" gap={2} hAlign="end">
-          <Button variant="ghost" label="稍后再说" onClick={() => onOpenChange(false)} />
-          <Button
-            variant="primary"
-            label="立即开通"
+      <div className="shell-invite">
+        <div className="shell-kicker">
+          <i /> Membership
+        </div>
+        <h2 className="shell-invite-title">{title}</h2>
+        <p className="shell-invite-copy">{description}</p>
+        <ul className="shell-invite-list">
+          <li>全部雅思套题与单科题库</li>
+          <li>写作 / 口语智能评分</li>
+          <li>错题集与学习报告</li>
+        </ul>
+        <div className="shell-invite-actions">
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
+            onClick={() => onOpenChange(false)}
+          >
+            稍后再说
+          </button>
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
             onClick={() => {
               onOpenChange(false);
               navigate('/profile');
             }}
-          />
-        </Stack>
-        <Text type="supporting" style={{ marginTop: 'var(--spacing-3)', display: 'block' }}>
-          未登录用户将先引导登录。演示账号：demo / demo
-        </Text>
+          >
+            立即开通
+          </button>
+        </div>
       </div>
     </Dialog>
   );

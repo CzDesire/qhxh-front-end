@@ -1,25 +1,35 @@
-import { Suspense, lazy, useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
-import { ProtectedRoute, RoleRoute } from '@qhxh/auth';
+import { ProtectedRoute, RoleRoute, RouteErrorFallback, lazyWithRetry } from '@qhxh/auth';
 import { Thinking } from '@qhxh/ui';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { TeacherLayout } from '../layouts/TeacherLayout';
 
-const LoginPage = lazy(() => import('../pages/LoginPage'));
-const ForbiddenPage = lazy(() => import('../pages/ForbiddenPage'));
-const DashboardPage = lazy(() => import('../pages/DashboardPage'));
-const ClassroomPage = lazy(() => import('../pages/classroom/ClassroomPage'));
-const GradingListPage = lazy(() => import('../pages/grading/GradingListPage'));
-const GradingDetailPage = lazy(() => import('../pages/grading/GradingDetailPage'));
-const SchedulePage = lazy(() => import('../pages/schedule/SchedulePage'));
-const AvailabilityPage = lazy(() => import('../pages/availability/AvailabilityPage'));
-const HomeworkListPage = lazy(() => import('../pages/homework/HomeworkListPage'));
-const HomeworkFormPage = lazy(() => import('../pages/homework/HomeworkFormPage'));
-const HomeworkSubmissionsPage = lazy(() => import('../pages/homework/HomeworkSubmissionsPage'));
-const ProgressPage = lazy(() => import('../pages/progress/ProgressPage'));
-const NotesPage = lazy(() => import('../pages/notes/NotesPage'));
-const SprintListPage = lazy(() => import('../pages/sprint/SprintListPage'));
-const SprintDetailPage = lazy(() => import('../pages/sprint/SprintDetailPage'));
+const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'));
+const ForbiddenPage = lazyWithRetry(() => import('../pages/ForbiddenPage'));
+const DashboardPage = lazyWithRetry(() => import('../pages/DashboardPage'));
+const ClassroomPage = lazyWithRetry(() => import('../pages/classroom/ClassroomPage'));
+const GradingListPage = lazyWithRetry(() => import('../pages/grading/GradingListPage'));
+const GradingDetailPage = lazyWithRetry(() => import('../pages/grading/GradingDetailPage'));
+const SchedulePage = lazyWithRetry(() => import('../pages/schedule/SchedulePage'));
+const AvailabilityPage = lazyWithRetry(() => import('../pages/availability/AvailabilityPage'));
+const HomeworkListPage = lazyWithRetry(() => import('../pages/homework/HomeworkListPage'));
+const HomeworkFormPage = lazyWithRetry(() => import('../pages/homework/HomeworkFormPage'));
+const HomeworkSubmissionsPage = lazyWithRetry(
+  () => import('../pages/homework/HomeworkSubmissionsPage'),
+);
+const LessonPlanListPage = lazyWithRetry(() => import('../pages/resources/LessonPlanListPage'));
+const LessonPlanFormPage = lazyWithRetry(() => import('../pages/resources/LessonPlanFormPage'));
+const ClassMaterialListPage = lazyWithRetry(
+  () => import('../pages/resources/ClassMaterialListPage'),
+);
+const ClassMaterialFormPage = lazyWithRetry(
+  () => import('../pages/resources/ClassMaterialFormPage'),
+);
+const ProgressPage = lazyWithRetry(() => import('../pages/progress/ProgressPage'));
+const NotesPage = lazyWithRetry(() => import('../pages/notes/NotesPage'));
+const SprintListPage = lazyWithRetry(() => import('../pages/sprint/SprintListPage'));
+const SprintDetailPage = lazyWithRetry(() => import('../pages/sprint/SprintDetailPage'));
 
 function SuspensePage({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<Thinking variant="page" />}>{children}</Suspense>;
@@ -30,143 +40,196 @@ export function AppRouter() {
     () =>
       createBrowserRouter([
         {
-          path: '/login',
-          element: (
-            <AuthLayout>
-              <SuspensePage>
-                <LoginPage />
-              </SuspensePage>
-            </AuthLayout>
-          ),
-        },
-        {
-          path: '/403',
-          element: (
-            <SuspensePage>
-              <ForbiddenPage />
-            </SuspensePage>
-          ),
-        },
-        {
-          element: <ProtectedRoute />,
+          errorElement: <RouteErrorFallback />,
           children: [
             {
-              element: <RoleRoute roles={['teacher']} />,
+              path: '/login',
+              element: (
+                <AuthLayout>
+                  <SuspensePage>
+                    <LoginPage />
+                  </SuspensePage>
+                </AuthLayout>
+              ),
+            },
+            {
+              path: '/403',
+              element: (
+                <SuspensePage>
+                  <ForbiddenPage />
+                </SuspensePage>
+              ),
+            },
+            {
+              element: <ProtectedRoute />,
               children: [
                 {
-                  element: <TeacherLayout />,
+                  element: <RoleRoute roles={['teacher']} />,
                   children: [
                     {
-                      path: '/',
-                      element: (
-                        <SuspensePage>
-                          <DashboardPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/schedule',
-                      element: (
-                        <SuspensePage>
-                          <SchedulePage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/availability',
-                      element: (
-                        <SuspensePage>
-                          <AvailabilityPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/homework',
-                      element: (
-                        <SuspensePage>
-                          <HomeworkListPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/homework/new',
-                      element: (
-                        <SuspensePage>
-                          <HomeworkFormPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/homework/:id/edit',
-                      element: (
-                        <SuspensePage>
-                          <HomeworkFormPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/homework/:id/submissions',
-                      element: (
-                        <SuspensePage>
-                          <HomeworkSubmissionsPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/sprint',
-                      element: (
-                        <SuspensePage>
-                          <SprintListPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/sprint/:id',
-                      element: (
-                        <SuspensePage>
-                          <SprintDetailPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/grading',
-                      element: (
-                        <SuspensePage>
-                          <GradingListPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/grading/:id',
-                      element: (
-                        <SuspensePage>
-                          <GradingDetailPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/progress',
-                      element: (
-                        <SuspensePage>
-                          <ProgressPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/classroom',
-                      element: (
-                        <SuspensePage>
-                          <ClassroomPage />
-                        </SuspensePage>
-                      ),
-                    },
-                    {
-                      path: '/notes',
-                      element: (
-                        <SuspensePage>
-                          <NotesPage />
-                        </SuspensePage>
-                      ),
+                      element: <TeacherLayout />,
+                      children: [
+                        {
+                          path: '/',
+                          element: (
+                            <SuspensePage>
+                              <DashboardPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/schedule',
+                          element: (
+                            <SuspensePage>
+                              <SchedulePage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/availability',
+                          element: (
+                            <SuspensePage>
+                              <AvailabilityPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/homework',
+                          element: (
+                            <SuspensePage>
+                              <HomeworkListPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/homework/new',
+                          element: (
+                            <SuspensePage>
+                              <HomeworkFormPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/homework/:id/edit',
+                          element: (
+                            <SuspensePage>
+                              <HomeworkFormPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/homework/:id/submissions',
+                          element: (
+                            <SuspensePage>
+                              <HomeworkSubmissionsPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/lesson-plans',
+                          element: (
+                            <SuspensePage>
+                              <LessonPlanListPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/lesson-plans/new',
+                          element: (
+                            <SuspensePage>
+                              <LessonPlanFormPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/lesson-plans/:id/edit',
+                          element: (
+                            <SuspensePage>
+                              <LessonPlanFormPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/class-materials',
+                          element: (
+                            <SuspensePage>
+                              <ClassMaterialListPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/class-materials/new',
+                          element: (
+                            <SuspensePage>
+                              <ClassMaterialFormPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/class-materials/:id/edit',
+                          element: (
+                            <SuspensePage>
+                              <ClassMaterialFormPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/sprint',
+                          element: (
+                            <SuspensePage>
+                              <SprintListPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/sprint/:id',
+                          element: (
+                            <SuspensePage>
+                              <SprintDetailPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/grading',
+                          element: (
+                            <SuspensePage>
+                              <GradingListPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/grading/:id',
+                          element: (
+                            <SuspensePage>
+                              <GradingDetailPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/progress',
+                          element: (
+                            <SuspensePage>
+                              <ProgressPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/classroom',
+                          element: (
+                            <SuspensePage>
+                              <ClassroomPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/notes',
+                          element: (
+                            <SuspensePage>
+                              <NotesPage />
+                            </SuspensePage>
+                          ),
+                        },
+                      ],
                     },
                   ],
                 },

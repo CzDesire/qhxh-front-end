@@ -27,6 +27,8 @@ export interface CourseCollectionSummary {
   description?: string | null;
   episodeCount: number;
   sortOrder?: number;
+  previewCovers?: string[];
+  firstCourseId?: number | null;
 }
 
 export interface CourseCollectionEpisode {

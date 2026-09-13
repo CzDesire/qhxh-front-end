@@ -39,7 +39,16 @@ export default function ReportPage() {
       <AIReportCard report={report} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Button label="再练一套" onClick={() => navigate('/alevel/practice')} />
-        <Button variant="secondary" label="知识点导航" onClick={() => navigate('/alevel/knowledge-points')} />
+        <Button
+          variant="secondary"
+          label="查看错题集"
+          onClick={() => navigate('/alevel/wrong-questions')}
+        />
+        <Button
+          variant="secondary"
+          label="知识点导航"
+          onClick={() => navigate('/alevel/knowledge-points')}
+        />
       </div>
     </AlevelPageShell>
   );

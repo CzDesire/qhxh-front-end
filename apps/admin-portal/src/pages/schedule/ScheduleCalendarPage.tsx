@@ -6,7 +6,11 @@ import type { ScheduleDto } from '@qhxh/types';
 import { PageHeader } from '../../features/content/components/PageHeader';
 import { fetchSchedules, fetchTeachers } from '../../features/people/api/peopleApi';
 import { ScheduleOverviewCalendar } from './components/ScheduleOverviewCalendar';
-import { scheduleStatusLabel, scheduleStatusVariant } from './scheduleLabels';
+import {
+  formatScheduleStudents,
+  scheduleStatusLabel,
+  scheduleStatusVariant,
+} from './scheduleLabels';
 import {
   addDays,
   formatHm,
@@ -147,7 +151,7 @@ export default function ScheduleCalendarPage() {
                 时间：{selected.startTime} – {formatHm(parseLocal(selected.endTime) || new Date(0))}
               </Text>
               <Text type="body">教师：{selected.teacherName || '-'}</Text>
-              <Text type="body">学员：{selected.studentName || '-'}</Text>
+              <Text type="body">学员：{formatScheduleStudents(selected)}</Text>
               <Text type="body">科目：{selected.subject || '-'}</Text>
               <Text type="body">
                 地点：{selected.location || (selected.classinUrl ? '线上 ClassIn' : '-')}

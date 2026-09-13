@@ -49,11 +49,26 @@ export const NAV_LINKS: readonly NavLink[] = [
 ] as const;
 
 /** 登录后追加；未登录的 NAV_LINKS 保持不变 */
-export const AUTH_NAV_LINKS: readonly NavLink[] = [{ label: '满绩冲刺', to: '/sprint' }];
+export const AUTH_NAV_LINKS: readonly NavLink[] = [
+  {
+    label: '我的课堂',
+    to: '/classroom',
+    isActive: (pathname) => pathname === '/classroom' || pathname.startsWith('/classroom/'),
+  },
+  { label: '满绩冲刺', to: '/sprint' },
+];
 
 export function navLinksForSession(isAuthenticated: boolean): readonly NavLink[] {
   return isAuthenticated ? [...NAV_LINKS, ...AUTH_NAV_LINKS] : NAV_LINKS;
 }
+
+/** 手机底栏固定 5 项中的前 4 项；第 5 项「我的 / 登录」由 MobileNav 补 */
+export const MOBILE_TAB_LINKS: readonly NavLink[] = [
+  { label: '首页', to: '/' },
+  { label: '课程', to: '/courses' },
+  { label: '真题', to: '/ielts/practice', isActive: isExamLibraryPath },
+  { label: '工具', to: '/tools', isActive: isPrepToolsPath },
+];
 
 export function isNavLinkActive(link: NavLink, pathname: string) {
   return link.isActive ? link.isActive(pathname) : defaultIsActive(link.to, pathname);

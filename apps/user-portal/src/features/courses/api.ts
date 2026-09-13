@@ -109,8 +109,22 @@ export async function fetchCourseVideo(id: string | number): Promise<CourseVideo
   return unwrap<CourseVideoResponse>(response);
 }
 
-export async function fetchCourseCollections(): Promise<CourseCollectionSummary[]> {
-  const response = await apiClient.get('/api/v1/course-collections');
+export interface CourseCollectionListQuery {
+  keyword?: string;
+  examType?: string;
+  contentForm?: string;
+}
+
+export async function fetchCourseCollections(
+  query: CourseCollectionListQuery = {},
+): Promise<CourseCollectionSummary[]> {
+  const response = await apiClient.get('/api/v1/course-collections', {
+    params: {
+      keyword: query.keyword || undefined,
+      examType: query.examType || undefined,
+      contentForm: query.contentForm || undefined,
+    },
+  });
   const payload = unwrap<CourseCollectionSummary[] | { rows?: CourseCollectionSummary[] }>(
     response,
   );

@@ -74,6 +74,7 @@ export async function fetchSchedules(params?: {
 
 export async function createSchedule(
   payload: Partial<ScheduleDto> & {
+    studentIds?: number[];
     force?: boolean;
     forceReason?: string;
     hoursCost?: number;

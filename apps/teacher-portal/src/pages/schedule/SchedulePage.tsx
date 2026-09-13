@@ -8,10 +8,7 @@ export default function SchedulePage() {
 
   return (
     <Stack gap={4} padding={0}>
-      <PageHeader
-        title="我的课表"
-        description="1v1 课表只读；距开课 15 分钟内可进入 ClassIn"
-      />
+      <PageHeader title="我的课表" description="课表只读；距开课 15 分钟内可进入 ClassIn" />
       <ScheduleCalendar schedules={data?.rows || []} loading={isLoading} />
     </Stack>
   );

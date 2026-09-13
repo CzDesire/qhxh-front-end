@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Selector, Stack, Text, TextArea, TextInput } from '@qhxh/ui';
+import { useQuery } from '@tanstack/react-query';
+import { Button, CheckboxInput, Selector, Stack, Text, TextArea, TextInput } from '@qhxh/ui';
 import type { ScheduleDto, ScheduleStatus } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { FormPageShell } from '../../features/content/components/FormPageShell';
+import { fetchBindings } from '../../features/people/api/peopleApi';
 
 const STATUSES: ScheduleStatus[] = ['scheduled', 'completed', 'cancelled', 'rescheduled'];
 
@@ -13,6 +15,7 @@ const DEFAULT_VALUES: Partial<ScheduleDto> = {
   endTime: '',
   teacherName: '',
   studentName: '',
+  studentIds: [],
   subject: '',
   location: '',
   classinUrl: '',
@@ -29,21 +32,52 @@ export default function ScheduleDetailPage() {
   useEffect(() => {
     if (list.data && id) {
       const row = list.data.find((item) => item.id === Number(id));
-      if (row) setValues(row);
+      if (row) {
+        const studentIds = row.studentIds?.length
+          ? row.studentIds
+          : row.students?.map((s) => s.id) || (row.studentId ? [row.studentId] : []);
+        setValues({ ...row, studentIds });
+      }
     }
   }, [list.data, id]);
+
+  const bindings = useQuery({
+    queryKey: ['admin', 'people', 'bindings', values.teacherId],
+    queryFn: () => fetchBindings({ teacherId: values.teacherId!, status: 'active', pageSize: 200 }),
+    enabled: Boolean(values.teacherId),
+  });
+
+  const boundStudents = useMemo(
+    () => (bindings.data?.rows || []).filter((b) => b.status === 'active'),
+    [bindings.data],
+  );
 
   const handleChange = <K extends keyof ScheduleDto>(key: K, value: ScheduleDto[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }));
   };
 
+  const toggleStudent = (studentId: number, checked: boolean) => {
+    const current = values.studentIds || [];
+    handleChange(
+      'studentIds',
+      checked ? [...current, studentId] : current.filter((x) => x !== studentId),
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await update.mutateAsync({ id: Number(id), payload: values });
+    await update.mutateAsync({
+      id: Number(id),
+      payload: {
+        ...values,
+        studentIds: values.studentIds || [],
+      },
+    });
     navigate('/schedule/list');
   };
 
   const isSubmitting = update.isPending;
+  const selectedIds = values.studentIds || [];
 
   return (
     <FormPageShell title="排课详情" onBack={() => navigate('/schedule/list')}>
@@ -59,25 +93,32 @@ export default function ScheduleDetailPage() {
             label="开始时间"
             value={values.startTime || ''}
             onChange={(value) => handleChange('startTime', value)}
-            placeholder="ISO 时间"
+            placeholder="yyyy-MM-dd HH:mm:ss"
           />
           <TextInput
             label="结束时间"
             value={values.endTime || ''}
             onChange={(value) => handleChange('endTime', value)}
           />
-          <TextInput
-            label="教师 ID"
-            value={values.teacherId ? String(values.teacherId) : ''}
-            onChange={(value) => handleChange('teacherId', Number(value) || undefined)}
-          />
-          <Text type="supporting">{values.teacherName || '未解析教师名'}</Text>
-          <TextInput
-            label="学员 ID"
-            value={values.studentId ? String(values.studentId) : ''}
-            onChange={(value) => handleChange('studentId', Number(value) || undefined)}
-          />
-          <Text type="supporting">{values.studentName || '未解析学员名'}</Text>
+          <Text type="label">教师</Text>
+          <Text type="body">{values.teacherName || values.teacherId || '—'}</Text>
+          <Stack gap={2}>
+            <Text type="label">学员（可多选）</Text>
+            {bindings.isLoading ? (
+              <Text type="supporting">加载绑定学员…</Text>
+            ) : boundStudents.length === 0 ? (
+              <Text type="supporting">该老师暂无绑定学员</Text>
+            ) : (
+              boundStudents.map((b) => (
+                <CheckboxInput
+                  key={b.studentId}
+                  label={b.studentName || String(b.studentId)}
+                  value={selectedIds.includes(b.studentId)}
+                  onChange={(checked) => toggleStudent(b.studentId, checked)}
+                />
+              ))
+            )}
+          </Stack>
           <TextInput
             label="科目"
             value={values.subject || ''}
@@ -116,7 +157,7 @@ export default function ScheduleDetailPage() {
               type="submit"
               label={isSubmitting ? '保存中…' : '保存'}
               variant="primary"
-              isDisabled={isSubmitting}
+              isDisabled={isSubmitting || selectedIds.length === 0}
               isLoading={isSubmitting}
             />
           </Stack>

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { Renderer, Program, Mesh, Geometry, Triangle, Texture, RenderTarget } from 'ogl';
+import { rippleDpr, textureDrawSize } from '../rippleUtils';
 
 const MAX_WAVES = 48;
 const QUALITY_SCALE: Record<string, number> = { low: 0.4, medium: 0.7, high: 1 };
@@ -216,7 +217,7 @@ const hexToRGB = (hex: string): [number, number, number] => {
 };
 
 export function RippleDistortion({
-  src = '/hero-ripple.png',
+  src = '/hero-ripple.jpg',
   brushSize = 150,
   strength = 0.2,
   swirl = 1,
@@ -258,7 +259,8 @@ export function RippleDistortion({
     const renderer = new Renderer({
       alpha: false,
       antialias: false,
-      dpr: Math.min(window.devicePixelRatio || 1, 1.5),
+      dpr: rippleDpr(quality, window.devicePixelRatio || 1),
+      powerPreference: 'high-performance',
     });
     const gl = renderer.gl;
     gl.clearColor(0.976, 0.973, 0.965, 1);
@@ -279,6 +281,38 @@ export function RippleDistortion({
 
     let disposed = false;
     let loadGeneration = 0;
+    const fitSource = async (image: HTMLImageElement): Promise<TexImageSource> => {
+      const fitted = textureDrawSize(image.naturalWidth || 1, image.naturalHeight || 1);
+      if (
+        fitted.width === (image.naturalWidth || 1) &&
+        fitted.height === (image.naturalHeight || 1)
+      ) {
+        return image;
+      }
+      if (typeof createImageBitmap === 'function') {
+        try {
+          // ImageBitmap ignores UNPACK_FLIP_Y_WEBGL; pre-flip so sampling matches <img>.
+          return await createImageBitmap(image, {
+            resizeWidth: fitted.width,
+            resizeHeight: fitted.height,
+            resizeQuality: 'high',
+            imageOrientation: 'flipY',
+          });
+        } catch {
+          // Canvas 2D fallback below.
+        }
+      }
+      const scratch = document.createElement('canvas');
+      scratch.width = fitted.width;
+      scratch.height = fitted.height;
+      const ctx = scratch.getContext('2d', { alpha: false });
+      if (!ctx) return image;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(image, 0, 0, fitted.width, fitted.height);
+      return scratch;
+    };
+
     const loadTexture = (url: string) => {
       if (!url) return;
       const generation = ++loadGeneration;
@@ -286,13 +320,27 @@ export function RippleDistortion({
       image.crossOrigin = 'anonymous';
       image.decoding = 'async';
       image.onload = () => {
-        if (disposed || generation !== loadGeneration) return;
-        imageTexture.image = image;
-        const uniforms = uniformsRef.current?.composite;
-        if (uniforms) {
-          uniforms.uTextureSize.value = [image.naturalWidth || 1, image.naturalHeight || 1];
-        }
-        startLoop();
+        void (async () => {
+          if (disposed || generation !== loadGeneration) return;
+          let source: TexImageSource = image;
+          try {
+            source = await fitSource(image);
+          } catch {
+            source = image;
+          }
+          if (disposed || generation !== loadGeneration) {
+            if (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap) source.close();
+            return;
+          }
+          imageTexture.image = source as HTMLImageElement;
+          imageTexture.needsUpdate = true;
+          const uniforms = uniformsRef.current?.composite;
+          if (uniforms) {
+            const size = textureDrawSize(image.naturalWidth || 1, image.naturalHeight || 1);
+            uniforms.uTextureSize.value = [size.width, size.height];
+          }
+          startLoop();
+        })();
       };
       image.src = url;
     };
@@ -424,40 +472,67 @@ export function RippleDistortion({
       startLoop();
     };
 
-    const localPoint = (clientX: number, clientY: number): [number, number] | null => {
+    let rectLeft = 0;
+    let rectTop = 0;
+    let rectRight = 1;
+    let rectBottom = 1;
+    let rectHeight = 1;
+    const refreshRect = () => {
       const rect = mount.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return null;
-      if (
-        clientX < rect.left ||
-        clientX > rect.right ||
-        clientY < rect.top ||
-        clientY > rect.bottom
-      ) {
-        return null;
-      }
-      return [clientX - rect.left, rect.height - (clientY - rect.top)];
+      rectLeft = rect.left;
+      rectTop = rect.top;
+      rectRight = rect.right;
+      rectBottom = rect.bottom;
+      rectHeight = rect.height;
     };
 
     let previousX = 0;
     let previousY = 0;
+    let pendingX = Number.NaN;
+    let pendingY = Number.NaN;
+    let pendingPower = 0;
 
-    const onMove = (event: PointerEvent) => {
-      const cfg = configRef.current;
-      if (!inView || !cfg.enabled || reduceMotion || cfg.trigger === 'click') return;
-      const point = localPoint(event.clientX, event.clientY);
+    const pointFromClient = (clientX: number, clientY: number): [number, number] | null => {
+      if (rectRight <= rectLeft || rectBottom <= rectTop) return null;
+      if (clientX < rectLeft || clientX > rectRight || clientY < rectTop || clientY > rectBottom) {
+        return null;
+      }
+      return [clientX - rectLeft, rectHeight - (clientY - rectTop)];
+    };
+
+    const consumePointer = () => {
+      if (Number.isNaN(pendingX)) return;
+      refreshRect();
+      const x = pendingX;
+      const y = pendingY;
+      const power = pendingPower;
+      pendingX = Number.NaN;
+      pendingY = Number.NaN;
+      pendingPower = 0;
+      const point = pointFromClient(x, y);
       if (!point) return;
-      const step = Math.max(1, cfg.spacing);
+      const step = Math.max(1, configRef.current.spacing);
       if (Math.abs(point[0] - previousX) > step || Math.abs(point[1] - previousY) > step) {
-        setNewWave(point[0], point[1], 1);
+        setNewWave(point[0], point[1], power);
         previousX = point[0];
         previousY = point[1];
       }
     };
 
+    const onMove = (event: PointerEvent) => {
+      const cfg = configRef.current;
+      if (!inView || !cfg.enabled || reduceMotion || cfg.trigger === 'click') return;
+      pendingX = event.clientX;
+      pendingY = event.clientY;
+      pendingPower = 1;
+      startLoop();
+    };
+
     const onDown = (event: PointerEvent) => {
       const cfg = configRef.current;
       if (!inView || !cfg.enabled || reduceMotion || cfg.trigger === 'hover') return;
-      const point = localPoint(event.clientX, event.clientY);
+      refreshRect();
+      const point = pointFromClient(event.clientX, event.clientY);
       if (!point) return;
       setNewWave(point[0], point[1], Math.max(1, cfg.clickStrength));
     };
@@ -466,6 +541,7 @@ export function RippleDistortion({
     window.addEventListener('pointerdown', onDown, { passive: true });
 
     function loop(now: number) {
+      consumePointer();
       const delta = previousTime ? Math.min(0.05, (now - previousTime) / 1000) : 0;
       previousTime = now;
       const cfg = configRef.current;

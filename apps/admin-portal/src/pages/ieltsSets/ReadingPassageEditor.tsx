@@ -13,20 +13,24 @@ import {
 import { Save } from 'lucide-react';
 import type { IeltsListeningQuestionAdmin, IeltsReadingPassageAdmin } from '@qhxh/types';
 import { useIeltsSkillSection } from '../../features/content/hooks/useIeltsSkillSection';
-import { QuestionListEditor } from './QuestionListEditor';
+import { QuestionGroupEditor } from './QuestionGroupEditor';
 import {
+  bodyTextToHtml,
+  flattenGroups,
+  groupsFromQuestions,
+  groupsToPayload,
+  groupSnapshots,
   normalizeQuestion,
   num,
-  questionSnapshots,
   questionToPayload,
+  resolveBodyText,
   str,
-  type DraftQuestion,
-  type QTypeSpec,
+  type DraftQuestionGroup,
 } from './questionDraft';
 
 const PASSAGES = [1, 2, 3] as const;
 
-const Q_TYPES: QTypeSpec[] = [
+const Q_TYPES = [
   { value: 'fill', label: '填空 fill' },
   { value: 'choice', label: '单选 choice' },
   { value: 'matching', label: '匹配 matching' },
@@ -35,16 +39,16 @@ const Q_TYPES: QTypeSpec[] = [
 
 interface Draft {
   title: string;
-  bodyHtml: string;
+  bodyText: string;
   durationMinutes: number;
-  questions: DraftQuestion[];
+  groups: DraftQuestionGroup[];
 }
 
 const EMPTY_DRAFT: Draft = {
   title: '',
-  bodyHtml: '',
+  bodyText: '',
   durationMinutes: 20,
-  questions: [],
+  groups: [],
 };
 
 export function ReadingPassageEditor({ setId }: { setId: number }) {
@@ -67,7 +71,7 @@ export function ReadingPassageEditor({ setId }: { setId: number }) {
 
   const dirty = serializeDraft(draft) !== snapshot;
   const exists = Boolean(query.data?.exists);
-  const questionCount = draft.questions.length;
+  const questionCount = draft.groups.reduce((n, g) => n + g.questions.length, 0);
 
   const changePassage = (next: number) => {
     if (next === passage) return;
@@ -92,7 +96,9 @@ export function ReadingPassageEditor({ setId }: { setId: number }) {
       const next = draftFromApi(data, passage);
       setDraft(next);
       setSnapshot(serializeDraft(next));
-      setMessage(`Passage ${passage} 已保存（${next.questions.length} 题）`);
+      setMessage(
+        `Passage ${passage} 已保存（${next.groups.length} 组 / ${flattenGroups(next.groups).length} 题）`,
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : '保存失败');
     }
@@ -115,8 +121,10 @@ export function ReadingPassageEditor({ setId }: { setId: number }) {
   const saving = save.isPending;
   const headerNote = useMemo(() => {
     if (query.isLoading) return '加载中…';
-    return exists ? `已入库 · ${questionCount} 题` : `尚未入库 · ${questionCount} 题草稿`;
-  }, [query.isLoading, exists, questionCount]);
+    return exists
+      ? `已入库 · ${draft.groups.length} 组 / ${questionCount} 题`
+      : `尚未入库 · ${draft.groups.length} 组 / ${questionCount} 题草稿`;
+  }, [query.isLoading, exists, draft.groups.length, questionCount]);
 
   const loaded = Boolean(query.data && Number(query.data.passage) === passage);
 
@@ -191,22 +199,27 @@ export function ReadingPassageEditor({ setId }: { setId: number }) {
                 onChange={(value) => patch({ durationMinutes: value || 0 })}
               />
               <TextArea
-                label="文章正文 HTML（bodyHtml）"
-                value={draft.bodyHtml}
-                onChange={(value) => patch({ bodyHtml: value })}
-                rows={12}
-                placeholder="<p>文章段落…</p>"
+                label="文章正文"
+                value={draft.bodyText}
+                onChange={(value) => patch({ bodyText: value })}
+                rows={14}
+                placeholder={
+                  'A\nThe ping of a text message has never sounded so sweet.\n\nB\nKenya’s biggest mobile operator…'
+                }
               />
+              <Text type="supporting" color="secondary">
+                直接写正文即可，空一行分段。段首可写 A / B / C 作为段落号。
+              </Text>
             </Stack>
           </Card>
 
           <Card padding={6}>
-            <QuestionListEditor
-              questions={draft.questions}
-              onChange={(questions) => patch({ questions })}
+            <QuestionGroupEditor
+              groups={draft.groups}
+              onChange={(groups) => patch({ groups })}
               qTypes={Q_TYPES}
               defaultQType="fill"
-              emptyHint="还没有题目。可手动添加，或用下方 JSON 导入。"
+              emptyHint="还没有题组。按卷面添加一组（如 Q1–Q5），或用下方 JSON 导入。"
             />
           </Card>
 
@@ -232,7 +245,7 @@ export function ReadingPassageEditor({ setId }: { setId: number }) {
                     value={jsonText}
                     onChange={setJsonText}
                     rows={10}
-                    placeholder='{"title":"...","bodyHtml":"...","questions":[...]}'
+                    placeholder='{"title":"...","bodyText":"...","questionGroups":[{"title":"Questions 1-4","instruction":"...","qType":"matching","from":1,"to":4}],"questions":[...]}'
                   />
                   <Button
                     type="button"
@@ -253,42 +266,49 @@ export function ReadingPassageEditor({ setId }: { setId: number }) {
 
 function draftFromApi(data: IeltsReadingPassageAdmin, passage: number): Draft {
   const cj = data.contentJson || {};
+  const questions = (data.questions || []).map((q, i) => normalizeQuestion(q, i));
+  const rawGroups = data.questionGroups ?? cj.questionGroups;
   return {
     title: str(data.title ?? cj.title) || `Reading Passage ${passage}`,
-    bodyHtml: str(data.bodyHtml ?? cj.bodyHtml),
+    bodyText: resolveBodyText(data.bodyText ?? cj.bodyText, data.bodyHtml ?? cj.bodyHtml),
     durationMinutes: num(data.durationMinutes ?? cj.durationMinutes, 20),
-    questions: (data.questions || []).map((q, i) => normalizeQuestion(q, i)),
+    groups: groupsFromQuestions(questions, rawGroups),
   };
 }
 
 function draftFromJson(parsed: unknown, passage: number, current: Draft): Draft {
   if (Array.isArray(parsed)) {
-    return {
-      ...current,
-      questions: parsed.map((q, i) => normalizeQuestion(q as IeltsListeningQuestionAdmin, i)),
-    };
+    const questions = parsed.map((q, i) => normalizeQuestion(q as IeltsListeningQuestionAdmin, i));
+    return { ...current, groups: groupsFromQuestions(questions, null) };
   }
   if (parsed && typeof parsed === 'object') {
-    const obj = parsed as IeltsReadingPassageAdmin;
+    const obj = parsed as IeltsReadingPassageAdmin & {
+      bodyText?: string;
+      questionGroups?: unknown;
+    };
     return draftFromApi({ ...obj, passage, setId: obj.setId || 0 }, passage);
   }
   throw new Error('JSON 需为题目数组或 Passage 对象');
 }
 
 function toPayload(draft: Draft): Record<string, unknown> {
+  const groups = draft.groups;
+  const questions = flattenGroups(groups);
   return {
     title: draft.title.trim() || undefined,
-    bodyHtml: draft.bodyHtml,
+    bodyText: draft.bodyText,
+    bodyHtml: bodyTextToHtml(draft.bodyText),
     durationMinutes: draft.durationMinutes,
-    questions: draft.questions.map((q, i) => questionToPayload(q, i)),
+    questionGroups: groupsToPayload(groups),
+    questions: questions.map((q, i) => questionToPayload(q, i)),
   };
 }
 
 function serializeDraft(d: Draft): string {
   return JSON.stringify({
     title: d.title,
-    bodyHtml: d.bodyHtml,
+    bodyText: d.bodyText,
     durationMinutes: d.durationMinutes,
-    questions: questionSnapshots(d.questions),
+    groups: groupSnapshots(d.groups),
   });
 }

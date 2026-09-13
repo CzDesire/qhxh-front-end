@@ -1,0 +1,76 @@
+.classroom-page {
+  min-height: 100%;
+  background: var(--color-background-surface);
+}
+
+.classroom-hero {
+  background: #0a0a0a;
+  color: #fff;
+  padding: clamp(28px, 5vw, 48px) clamp(20px, 4vw, 48px) 0;
+}
+
+.classroom-hero h1 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.classroom-hero p {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 14px;
+}
+
+.classroom-tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 20px;
+  overflow-x: auto;
+}
+
+.classroom-tab {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.7);
+  padding: 10px 14px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.classroom-tab.is-active {
+  color: #fff;
+  font-weight: 600;
+  border-bottom-color: #fff;
+}
+
+.classroom-body {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 32px) clamp(16px, 4vw, 32px) 48px;
+}
+
+.classroom-card {
+  display: block;
+  padding: 16px 18px;
+  border: 1px solid var(--color-gray-200);
+  border-radius: 12px;
+  background: #fff;
+  text-decoration: none;
+  color: inherit;
+}
+
+.classroom-card + .classroom-card {
+  margin-top: 10px;
+}
+
+.classroom-meta {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  margin-top: 4px;
+}

@@ -6,8 +6,8 @@ import { useAuth } from '@qhxh/auth';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 
 type UserNavActionsProps = {
-  /** Match dark hero / fixed header chrome */
-  variant?: 'dark' | 'light';
+  /** dark：营销深色首屏；light：浅色首屏；paper：产品壳墨色胶囊 */
+  variant?: 'dark' | 'light' | 'paper';
 };
 
 export function UserNavActions({ variant = 'dark' }: UserNavActionsProps) {
@@ -38,6 +38,13 @@ export function UserNavActions({ variant = 'dark' }: UserNavActionsProps) {
   }
 
   if (!isAuthenticated) {
+    if (variant === 'paper') {
+      return (
+        <Link to="/login" className="shell-cta">
+          登录
+        </Link>
+      );
+    }
     return (
       <Link
         to="/login"
@@ -48,14 +55,18 @@ export function UserNavActions({ variant = 'dark' }: UserNavActionsProps) {
           height: 36,
           paddingInline: 14,
           borderRadius: 9999,
-          border: variant === 'dark' ? '1px solid rgba(255,255,255,0.28)' : '1px solid var(--color-border)',
+          border:
+            variant === 'dark'
+              ? '1px solid rgba(255,255,255,0.28)'
+              : '1px solid var(--color-border)',
           color: variant === 'dark' ? '#fff' : 'var(--color-text-primary)',
           textDecoration: 'none',
           fontSize: 13,
           fontWeight: 600,
           background:
             variant === 'dark' ? 'rgba(255,255,255,0.08)' : 'var(--color-background-surface)',
-          transition: 'background 160ms var(--ease-standard), border-color 160ms var(--ease-standard)',
+          transition:
+            'background 160ms var(--ease-standard), border-color 160ms var(--ease-standard)',
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.background =
@@ -95,7 +106,10 @@ export function UserNavActions({ variant = 'dark' }: UserNavActionsProps) {
           width: 36,
           height: 36,
           padding: 0,
-          border: variant === 'dark' ? '2px solid rgba(255,255,255,0.35)' : '2px solid var(--color-gray-300)',
+          border:
+            variant === 'dark'
+              ? '2px solid rgba(255,255,255,0.35)'
+              : '2px solid var(--color-gray-300)',
           borderRadius: 9999,
           background: 'transparent',
           cursor: 'pointer',

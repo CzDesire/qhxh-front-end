@@ -4,10 +4,18 @@ import { Heading, Stack, Text } from '@qhxh/ui';
 interface CoursesHeroProps {
   search: string;
   onSearchChange: (value: string) => void;
-  total: number;
+  collectionCount: number;
+  videoCount: number;
+  inCollection?: boolean;
 }
 
-export function CoursesHero({ search, onSearchChange, total }: CoursesHeroProps) {
+export function CoursesHero({
+  search,
+  onSearchChange,
+  collectionCount,
+  videoCount,
+  inCollection = false,
+}: CoursesHeroProps) {
   return (
     <section
       style={{
@@ -78,7 +86,7 @@ export function CoursesHero({ search, onSearchChange, total }: CoursesHeroProps)
             size="lg"
             style={{ color: 'rgba(255,255,255,0.72)', lineHeight: 1.6, maxWidth: 560 }}
           >
-            名师录播，按考试科目与课型筛选。合集可连续选集播放。
+            名师录播，按考试科目与课型筛选。合集以系列叠图展示，未纳入合集的视频单独列出。
           </Text>
 
           <div
@@ -135,7 +143,13 @@ export function CoursesHero({ search, onSearchChange, total }: CoursesHeroProps)
           </div>
 
           <Text type="supporting" size="sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
-            {total > 0 ? `共 ${total} 条视频` : '浏览已上架的录播课'}
+            {inCollection
+              ? videoCount > 0
+                ? `合集内 ${videoCount} 条视频`
+                : '浏览已上架的录播课'
+              : collectionCount + videoCount > 0
+                ? `共 ${collectionCount} 个合集 · ${videoCount} 条视频`
+                : '浏览已上架的录播课'}
           </Text>
         </Stack>
       </div>

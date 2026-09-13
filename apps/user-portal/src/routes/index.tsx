@@ -1,61 +1,85 @@
-import { Suspense, lazy, useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { Navigate, createBrowserRouter, RouterProvider } from 'react-router-dom';
-import { ProtectedRoute } from '@qhxh/auth';
+import { ProtectedRoute, RouteErrorFallback, lazyWithRetry } from '@qhxh/auth';
 import { Thinking } from '@qhxh/ui';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { LandingLayout } from '../layouts/LandingLayout';
 import { MainLayout } from '../layouts/MainLayout';
 
-const LoginPage = lazy(() => import('../pages/LoginPage'));
-const HomePage = lazy(() => import('../pages/home/HomePage'));
-const TechHero1Page = lazy(() => import('../pages/hero/TechHero1Page'));
+const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'));
+const HomePage = lazyWithRetry(() => import('../pages/home/HomePage'));
+const TechHero1Page = lazyWithRetry(() => import('../pages/hero/TechHero1Page'));
 
 // 雅思模块
-const ToolsPage = lazy(() => import('../pages/ielts/ToolsPage'));
-const PracticeListPage = lazy(() => import('../pages/ielts/PracticeListPage'));
-const SetPracticePage = lazy(() => import('../pages/ielts/SetPracticePage'));
-const ListeningPracticePage = lazy(() => import('../pages/ielts/ListeningPracticePage'));
-const ReadingPracticePage = lazy(() => import('../pages/ielts/ReadingPracticePage'));
-const WritingPracticePage = lazy(() => import('../pages/ielts/WritingPracticePage'));
-const SpeakingPracticePage = lazy(() => import('../pages/ielts/SpeakingPracticePage'));
-const PracticeReportPage = lazy(() => import('../pages/ielts/PracticeReportPage'));
-const JijingListPage = lazy(() => import('../pages/ielts/JijingListPage'));
-const JijingDetailPage = lazy(() => import('../pages/ielts/JijingDetailPage'));
-const VocabularyHomePage = lazy(() => import('../pages/ielts/VocabularyHomePage'));
-const VocabularyLearnPage = lazy(() => import('../pages/ielts/VocabularyLearnPage'));
-const VocabularyStatsPage = lazy(() => import('../pages/ielts/VocabularyStatsPage'));
-const AIPracticePage = lazy(() => import('../pages/ielts/AIPracticePage'));
-const AIPracticeHistoryPage = lazy(() => import('../pages/ielts/AIPracticeHistoryPage'));
-const AIReviewPage = lazy(() => import('../pages/ielts/AIReviewPage'));
-const WrongQuestionsPage = lazy(() => import('../pages/ielts/WrongQuestionsPage'));
-const WrongQuestionRetryPage = lazy(() => import('../pages/ielts/WrongQuestionRetryPage'));
-const LearningReportPage = lazy(() => import('../pages/ielts/LearningReportPage'));
+const ToolsPage = lazyWithRetry(() => import('../pages/ielts/ToolsPage'));
+const PracticeListPage = lazyWithRetry(() => import('../pages/ielts/PracticeListPage'));
+const SetPracticePage = lazyWithRetry(() => import('../pages/ielts/SetPracticePage'));
+const ListeningPracticePage = lazyWithRetry(() => import('../pages/ielts/ListeningPracticePage'));
+const ReadingPracticePage = lazyWithRetry(() => import('../pages/ielts/ReadingPracticePage'));
+const WritingPracticePage = lazyWithRetry(() => import('../pages/ielts/WritingPracticePage'));
+const SpeakingPracticePage = lazyWithRetry(() => import('../pages/ielts/SpeakingPracticePage'));
+const PracticeReportPage = lazyWithRetry(() => import('../pages/ielts/PracticeReportPage'));
+const JijingListPage = lazyWithRetry(() => import('../pages/ielts/JijingListPage'));
+const JijingDetailPage = lazyWithRetry(() => import('../pages/ielts/JijingDetailPage'));
+const VocabularyHomePage = lazyWithRetry(() => import('../pages/ielts/VocabularyHomePage'));
+const VocabularyLearnPage = lazyWithRetry(() => import('../pages/ielts/VocabularyLearnPage'));
+const VocabularyStatsPage = lazyWithRetry(() => import('../pages/ielts/VocabularyStatsPage'));
+const AIPracticePage = lazyWithRetry(() => import('../pages/ielts/AIPracticePage'));
+const AIPracticeHistoryPage = lazyWithRetry(() => import('../pages/ielts/AIPracticeHistoryPage'));
+const AIReviewPage = lazyWithRetry(() => import('../pages/ielts/AIReviewPage'));
+const WrongQuestionsPage = lazyWithRetry(() => import('../pages/ielts/WrongQuestionsPage'));
+const WrongQuestionRetryPage = lazyWithRetry(() => import('../pages/ielts/WrongQuestionRetryPage'));
+const LearningReportPage = lazyWithRetry(() => import('../pages/ielts/LearningReportPage'));
 
 // 兼容旧词汇路由
-const VocabularyBookListPage = lazy(() => import('../pages/vocabulary/WordBookListPage'));
-const VocabularyStudyPage = lazy(() => import('../pages/vocabulary/StudyPage'));
-const VocabularyReviewPage = lazy(() => import('../pages/vocabulary/ReviewPage'));
+const VocabularyBookListPage = lazyWithRetry(() => import('../pages/vocabulary/WordBookListPage'));
+const VocabularyStudyPage = lazyWithRetry(() => import('../pages/vocabulary/StudyPage'));
+const VocabularyReviewPage = lazyWithRetry(() => import('../pages/vocabulary/ReviewPage'));
 
-const AlevelPage = lazy(() => import('../pages/alevel/AlevelPage'));
-const AlevelPracticeListPage = lazy(() => import('../pages/alevel/PracticeListPage'));
-const AlevelPracticePage = lazy(() => import('../pages/alevel/PracticePage'));
-const AlevelPaperTaskPage = lazy(() => import('../pages/alevel/PaperTaskPage'));
-const AlevelPaperTaskReviewPage = lazy(() => import('../pages/alevel/PaperTaskReviewPage'));
-const AlevelPhotoUploadPage = lazy(() => import('../pages/alevel/PhotoUploadPage'));
-const AlevelPhotoResultPage = lazy(() => import('../pages/alevel/PhotoResultPage'));
-const AlevelReportsPage = lazy(() => import('../pages/alevel/ReportsPage'));
-const AlevelReportPage = lazy(() => import('../pages/alevel/ReportPage'));
-const AlevelKnowledgePointsPage = lazy(() => import('../pages/alevel/KnowledgePointsPage'));
-const CoursesPage = lazy(() => import('../pages/courses/CoursesPage'));
-const RecordedCoursePage = lazy(() => import('../pages/courses/RecordedCoursePage'));
-const MaterialsPage = lazy(() => import('../pages/materials/MaterialsPage'));
-const MaterialPreviewPage = lazy(() => import('../pages/materials/MaterialPreviewPage'));
-const ProfilePage = lazy(() => import('../pages/profile/ProfilePage'));
-const ProfileInfoPage = lazy(() => import('../pages/profile/InfoPage'));
-const ProfileSecurityPage = lazy(() => import('../pages/profile/SecurityPage'));
-const SprintListPage = lazy(() => import('../pages/sprint/SprintListPage'));
-const SprintCreatePage = lazy(() => import('../pages/sprint/SprintCreatePage'));
-const SprintDetailPage = lazy(() => import('../pages/sprint/SprintDetailPage'));
+const AlevelPage = lazyWithRetry(() => import('../pages/alevel/AlevelPage'));
+const AlevelPracticeListPage = lazyWithRetry(() => import('../pages/alevel/PracticeListPage'));
+const AlevelPracticePage = lazyWithRetry(() => import('../pages/alevel/PracticePage'));
+const AlevelPaperTaskPage = lazyWithRetry(() => import('../pages/alevel/PaperTaskPage'));
+const AlevelPaperTaskReviewPage = lazyWithRetry(
+  () => import('../pages/alevel/PaperTaskReviewPage'),
+);
+const AlevelPhotoUploadPage = lazyWithRetry(() => import('../pages/alevel/PhotoUploadPage'));
+const AlevelPhotoResultPage = lazyWithRetry(() => import('../pages/alevel/PhotoResultPage'));
+const AlevelReportsPage = lazyWithRetry(() => import('../pages/alevel/ReportsPage'));
+const AlevelReportPage = lazyWithRetry(() => import('../pages/alevel/ReportPage'));
+const AlevelKnowledgePointsPage = lazyWithRetry(
+  () => import('../pages/alevel/KnowledgePointsPage'),
+);
+const AlevelWrongQuestionsPage = lazyWithRetry(() => import('../pages/alevel/WrongQuestionsPage'));
+const AlevelWrongQuestionReviewPage = lazyWithRetry(
+  () => import('../pages/alevel/WrongQuestionReviewPage'),
+);
+const CoursesPage = lazyWithRetry(() => import('../pages/courses/CoursesPage'));
+const RecordedCoursePage = lazyWithRetry(() => import('../pages/courses/RecordedCoursePage'));
+const MaterialsPage = lazyWithRetry(() => import('../pages/materials/MaterialsPage'));
+const MaterialPreviewPage = lazyWithRetry(() => import('../pages/materials/MaterialPreviewPage'));
+const ProfilePage = lazyWithRetry(() => import('../pages/profile/ProfilePage'));
+const ProfileInfoPage = lazyWithRetry(() => import('../pages/profile/InfoPage'));
+const ProfileSecurityPage = lazyWithRetry(() => import('../pages/profile/SecurityPage'));
+const ProfileWrongQuestionsPage = lazyWithRetry(
+  () => import('../pages/profile/WrongQuestionsPage'),
+);
+const SprintListPage = lazyWithRetry(() => import('../pages/sprint/SprintListPage'));
+const SprintCreatePage = lazyWithRetry(() => import('../pages/sprint/SprintCreatePage'));
+const SprintDetailPage = lazyWithRetry(() => import('../pages/sprint/SprintDetailPage'));
+const ClassroomLayout = lazyWithRetry(() => import('../features/classroom/ClassroomLayout'));
+const ClassroomSchedulePage = lazyWithRetry(() => import('../pages/classroom/SchedulePage'));
+const LessonPlanListPage = lazyWithRetry(() => import('../pages/classroom/LessonPlanListPage'));
+const ClassMaterialListPage = lazyWithRetry(() => import('../pages/classroom/MaterialListPage'));
+const ClassroomResourceDetailPage = lazyWithRetry(
+  () => import('../pages/classroom/ResourceDetailPage'),
+);
+const ClassroomHomeworkListPage = lazyWithRetry(
+  () => import('../pages/classroom/HomeworkListPage'),
+);
+const ClassroomHomeworkDetailPage = lazyWithRetry(
+  () => import('../pages/classroom/HomeworkDetailPage'),
+);
 
 function Lazy({ children }: { children: React.ReactNode }) {
   // 路由懒加载只是在拉 JS chunk，不是 AI 推理——文案用「加载中」
@@ -67,431 +91,527 @@ export function AppRouter() {
     () =>
       createBrowserRouter([
         {
-          path: '/login',
-          element: (
-            <AuthLayout>
-              <Lazy>
-                <LoginPage />
-              </Lazy>
-            </AuthLayout>
-          ),
-        },
-        {
-          element: <LandingLayout />,
+          errorElement: <RouteErrorFallback />,
           children: [
             {
-              path: '/',
+              path: '/login',
               element: (
-                <Lazy>
-                  <HomePage />
-                </Lazy>
+                <AuthLayout>
+                  <Lazy>
+                    <LoginPage />
+                  </Lazy>
+                </AuthLayout>
               ),
             },
             {
-              path: '/hero',
-              element: (
-                <Lazy>
-                  <TechHero1Page />
-                </Lazy>
-              ),
-            },
-          ],
-        },
-        {
-          element: <MainLayout />,
-          children: [
-            // —— 雅思：公开浏览 ——
-            {
-              path: '/ielts',
-              element: <Navigate to="/ielts/practice" replace />,
-            },
-            // —— 备考工具箱（与真题库平行） ——
-            {
-              path: '/tools',
-              element: (
-                <Lazy>
-                  <ToolsPage />
-                </Lazy>
-              ),
-            },
-            // 兼容旧路径：/ielts/tools → /tools
-            {
-              path: '/ielts/tools',
-              element: <Navigate to="/tools" replace />,
-            },
-            {
-              path: '/ielts/practice',
-              element: (
-                <Lazy>
-                  <PracticeListPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/ielts/practice/:setId',
-              element: (
-                <Lazy>
-                  <SetPracticePage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/ielts/jijing',
-              element: (
-                <Lazy>
-                  <JijingListPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/ielts/jijing/folder/:folderId',
-              element: (
-                <Lazy>
-                  <JijingListPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/ielts/jijing/preview/:id',
-              element: (
-                <Lazy>
-                  <JijingDetailPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/ielts/jijing/:jijingId',
-              element: (
-                <Lazy>
-                  <JijingDetailPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/ielts/vocabulary',
-              element: (
-                <Lazy>
-                  <VocabularyHomePage />
-                </Lazy>
-              ),
-            },
-            // 兼容旧路径
-            {
-              path: '/ielts/papers/:module',
-              element: (
-                <Lazy>
-                  <PracticeListPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/vocabulary',
-              element: (
-                <Lazy>
-                  <VocabularyBookListPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/alevel',
-              element: (
-                <Lazy>
-                  <AlevelPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/alevel/practice',
-              element: (
-                <Lazy>
-                  <AlevelPracticeListPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/alevel/knowledge-points',
-              element: (
-                <Lazy>
-                  <AlevelKnowledgePointsPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/courses',
-              element: (
-                <Lazy>
-                  <CoursesPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/courses/recorded/:id',
-              element: (
-                <Lazy>
-                  <RecordedCoursePage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/materials',
-              element: (
-                <Lazy>
-                  <MaterialsPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/materials/:id',
-              element: (
-                <Lazy>
-                  <MaterialPreviewPage />
-                </Lazy>
-              ),
-            },
-            {
-              path: '/score-board',
-              element: <Navigate to="/" replace />,
-            },
-            // —— 需登录 ——
-            {
-              element: <ProtectedRoute />,
+              element: <LandingLayout />,
               children: [
                 {
-                  path: '/ielts/practice/:setId/listening',
+                  path: '/',
                   element: (
                     <Lazy>
-                      <ListeningPracticePage />
+                      <HomePage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/practice/:setId/reading',
+                  path: '/hero',
                   element: (
                     <Lazy>
-                      <ReadingPracticePage />
+                      <TechHero1Page />
+                    </Lazy>
+                  ),
+                },
+              ],
+            },
+            {
+              element: <MainLayout />,
+              children: [
+                // —— 雅思：公开浏览 ——
+                {
+                  path: '/ielts',
+                  element: <Navigate to="/ielts/practice" replace />,
+                },
+                // —— 备考工具箱（与真题库平行） ——
+                {
+                  path: '/tools',
+                  element: (
+                    <Lazy>
+                      <ToolsPage />
+                    </Lazy>
+                  ),
+                },
+                // 兼容旧路径：/ielts/tools → /tools
+                {
+                  path: '/ielts/tools',
+                  element: <Navigate to="/tools" replace />,
+                },
+                {
+                  path: '/ielts/practice',
+                  element: (
+                    <Lazy>
+                      <PracticeListPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/practice/:setId/writing',
+                  path: '/ielts/practice/:setId',
                   element: (
                     <Lazy>
-                      <WritingPracticePage />
+                      <SetPracticePage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/practice/:setId/speaking',
+                  path: '/ielts/jijing',
                   element: (
                     <Lazy>
-                      <SpeakingPracticePage />
+                      <JijingListPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/practice/report/:recordId',
+                  path: '/ielts/jijing/folder/:folderId',
                   element: (
                     <Lazy>
-                      <PracticeReportPage />
-                    </Lazy>
-                  ),
-                },
-                // 兼容旧报告路径
-                {
-                  path: '/ielts/report/:recordId',
-                  element: (
-                    <Lazy>
-                      <PracticeReportPage />
+                      <JijingListPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/vocabulary/learn',
+                  path: '/ielts/jijing/preview/:id',
                   element: (
                     <Lazy>
-                      <VocabularyLearnPage />
+                      <JijingDetailPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/vocabulary/stats',
+                  path: '/ielts/jijing/:jijingId',
                   element: (
                     <Lazy>
-                      <VocabularyStatsPage />
+                      <JijingDetailPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/ai-practice',
+                  path: '/ielts/vocabulary',
                   element: (
                     <Lazy>
-                      <AIPracticePage />
+                      <VocabularyHomePage />
+                    </Lazy>
+                  ),
+                },
+                // 兼容旧路径
+                {
+                  path: '/ielts/papers/:module',
+                  element: (
+                    <Lazy>
+                      <PracticeListPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/ai-practice/history',
+                  path: '/vocabulary',
                   element: (
                     <Lazy>
-                      <AIPracticeHistoryPage />
+                      <VocabularyBookListPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/ai-review',
+                  path: '/alevel',
                   element: (
                     <Lazy>
-                      <AIReviewPage />
+                      <AlevelPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/wrong-questions',
+                  path: '/alevel/practice',
                   element: (
                     <Lazy>
-                      <WrongQuestionsPage />
+                      <AlevelPracticeListPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/wrong-questions/:wqId',
+                  path: '/alevel/knowledge-points',
                   element: (
                     <Lazy>
-                      <WrongQuestionRetryPage />
+                      <AlevelKnowledgePointsPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/ielts/report',
+                  path: '/courses',
                   element: (
                     <Lazy>
-                      <LearningReportPage />
+                      <CoursesPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/vocabulary/study/:bookId',
+                  path: '/courses/recorded/:id',
                   element: (
                     <Lazy>
-                      <VocabularyStudyPage />
+                      <RecordedCoursePage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/vocabulary/review',
+                  path: '/materials',
                   element: (
                     <Lazy>
-                      <VocabularyReviewPage />
+                      <MaterialsPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/alevel/practice/:paperId/task',
+                  path: '/materials/:id',
                   element: (
                     <Lazy>
-                      <AlevelPaperTaskPage />
+                      <MaterialPreviewPage />
                     </Lazy>
                   ),
                 },
                 {
-                  path: '/alevel/practice/task/:practiceId/review',
-                  element: (
-                    <Lazy>
-                      <AlevelPaperTaskReviewPage />
-                    </Lazy>
-                  ),
+                  path: '/score-board',
+                  element: <Navigate to="/" replace />,
                 },
+                // —— 需登录 ——
                 {
-                  path: '/alevel/practice/:paperId',
-                  element: (
-                    <Lazy>
-                      <AlevelPracticePage />
-                    </Lazy>
-                  ),
-                },
-                {
-                  path: '/alevel/photo-upload',
-                  element: (
-                    <Lazy>
-                      <AlevelPhotoUploadPage />
-                    </Lazy>
-                  ),
-                },
-                {
-                  path: '/alevel/photo-upload/result/:id',
-                  element: (
-                    <Lazy>
-                      <AlevelPhotoResultPage />
-                    </Lazy>
-                  ),
-                },
-                {
-                  path: '/alevel/reports',
-                  element: (
-                    <Lazy>
-                      <AlevelReportsPage />
-                    </Lazy>
-                  ),
-                },
-                {
-                  path: '/alevel/report/:recordId',
-                  element: (
-                    <Lazy>
-                      <AlevelReportPage />
-                    </Lazy>
-                  ),
-                },
-                {
-                  path: '/sprint',
-                  element: (
-                    <Lazy>
-                      <SprintListPage />
-                    </Lazy>
-                  ),
-                },
-                {
-                  path: '/sprint/new',
-                  element: (
-                    <Lazy>
-                      <SprintCreatePage />
-                    </Lazy>
-                  ),
-                },
-                {
-                  path: '/sprint/:id',
-                  element: (
-                    <Lazy>
-                      <SprintDetailPage />
-                    </Lazy>
-                  ),
-                },
-                {
-                  path: '/profile',
-                  element: (
-                    <Lazy>
-                      <ProfilePage />
-                    </Lazy>
-                  ),
+                  element: <ProtectedRoute />,
                   children: [
                     {
-                      index: true,
-                      element: <Navigate to="/profile/info" replace />,
-                    },
-                    {
-                      path: 'info',
+                      path: '/ielts/practice/:setId/listening',
                       element: (
                         <Lazy>
-                          <ProfileInfoPage />
+                          <ListeningPracticePage />
                         </Lazy>
                       ),
                     },
                     {
-                      path: 'security',
+                      path: '/ielts/practice/:setId/reading',
                       element: (
                         <Lazy>
-                          <ProfileSecurityPage />
+                          <ReadingPracticePage />
                         </Lazy>
                       ),
+                    },
+                    {
+                      path: '/ielts/practice/:setId/writing',
+                      element: (
+                        <Lazy>
+                          <WritingPracticePage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/practice/:setId/speaking',
+                      element: (
+                        <Lazy>
+                          <SpeakingPracticePage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/practice/report/:recordId',
+                      element: (
+                        <Lazy>
+                          <PracticeReportPage />
+                        </Lazy>
+                      ),
+                    },
+                    // 兼容旧报告路径
+                    {
+                      path: '/ielts/report/:recordId',
+                      element: (
+                        <Lazy>
+                          <PracticeReportPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/vocabulary/learn',
+                      element: (
+                        <Lazy>
+                          <VocabularyLearnPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/vocabulary/stats',
+                      element: (
+                        <Lazy>
+                          <VocabularyStatsPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/ai-practice',
+                      element: (
+                        <Lazy>
+                          <AIPracticePage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/ai-practice/history',
+                      element: (
+                        <Lazy>
+                          <AIPracticeHistoryPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/ai-review',
+                      element: (
+                        <Lazy>
+                          <AIReviewPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/wrong-questions',
+                      element: (
+                        <Lazy>
+                          <WrongQuestionsPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/wrong-questions/:wqId',
+                      element: (
+                        <Lazy>
+                          <WrongQuestionRetryPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/report',
+                      element: (
+                        <Lazy>
+                          <LearningReportPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/vocabulary/study/:bookId',
+                      element: (
+                        <Lazy>
+                          <VocabularyStudyPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/vocabulary/review',
+                      element: (
+                        <Lazy>
+                          <VocabularyReviewPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/alevel/practice/:paperId/task',
+                      element: (
+                        <Lazy>
+                          <AlevelPaperTaskPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/alevel/practice/task/:practiceId/review',
+                      element: (
+                        <Lazy>
+                          <AlevelPaperTaskReviewPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/alevel/practice/:paperId',
+                      element: (
+                        <Lazy>
+                          <AlevelPracticePage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/alevel/photo-upload',
+                      element: (
+                        <Lazy>
+                          <AlevelPhotoUploadPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/alevel/photo-upload/result/:id',
+                      element: (
+                        <Lazy>
+                          <AlevelPhotoResultPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/alevel/reports',
+                      element: (
+                        <Lazy>
+                          <AlevelReportsPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/alevel/report/:recordId',
+                      element: (
+                        <Lazy>
+                          <AlevelReportPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/alevel/wrong-questions',
+                      element: (
+                        <Lazy>
+                          <AlevelWrongQuestionsPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/alevel/wrong-questions/:wqId',
+                      element: (
+                        <Lazy>
+                          <AlevelWrongQuestionReviewPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/classroom',
+                      element: (
+                        <Lazy>
+                          <ClassroomLayout />
+                        </Lazy>
+                      ),
+                      children: [
+                        { index: true, element: <Navigate to="/classroom/schedule" replace /> },
+                        {
+                          path: 'schedule',
+                          element: (
+                            <Lazy>
+                              <ClassroomSchedulePage />
+                            </Lazy>
+                          ),
+                        },
+                        {
+                          path: 'lesson-plans',
+                          element: (
+                            <Lazy>
+                              <LessonPlanListPage />
+                            </Lazy>
+                          ),
+                        },
+                        {
+                          path: 'lesson-plans/:id',
+                          element: (
+                            <Lazy>
+                              <ClassroomResourceDetailPage />
+                            </Lazy>
+                          ),
+                        },
+                        {
+                          path: 'materials',
+                          element: (
+                            <Lazy>
+                              <ClassMaterialListPage />
+                            </Lazy>
+                          ),
+                        },
+                        {
+                          path: 'materials/:id',
+                          element: (
+                            <Lazy>
+                              <ClassroomResourceDetailPage />
+                            </Lazy>
+                          ),
+                        },
+                        {
+                          path: 'homework',
+                          element: (
+                            <Lazy>
+                              <ClassroomHomeworkListPage />
+                            </Lazy>
+                          ),
+                        },
+                        {
+                          path: 'homework/:id',
+                          element: (
+                            <Lazy>
+                              <ClassroomHomeworkDetailPage />
+                            </Lazy>
+                          ),
+                        },
+                      ],
+                    },
+                    {
+                      path: '/sprint',
+                      element: (
+                        <Lazy>
+                          <SprintListPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/sprint/new',
+                      element: (
+                        <Lazy>
+                          <SprintCreatePage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/sprint/:id',
+                      element: (
+                        <Lazy>
+                          <SprintDetailPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/profile',
+                      element: (
+                        <Lazy>
+                          <ProfilePage />
+                        </Lazy>
+                      ),
+                      children: [
+                        {
+                          index: true,
+                          element: <Navigate to="/profile/info" replace />,
+                        },
+                        {
+                          path: 'info',
+                          element: (
+                            <Lazy>
+                              <ProfileInfoPage />
+                            </Lazy>
+                          ),
+                        },
+                        {
+                          path: 'security',
+                          element: (
+                            <Lazy>
+                              <ProfileSecurityPage />
+                            </Lazy>
+                          ),
+                        },
+                        {
+                          path: 'wrong-questions',
+                          element: (
+                            <Lazy>
+                              <ProfileWrongQuestionsPage />
+                            </Lazy>
+                          ),
+                        },
+                      ],
                     },
                   ],
                 },

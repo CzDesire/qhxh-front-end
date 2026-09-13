@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, EmptyState, Text, Thinking } from '@qhxh/ui';
 import { CoursesHero } from '../../features/courses/components/CoursesHero';
 import { CatalogFilters } from '../../features/courses/components/CatalogFilters';
+import { CollectionCard } from '../../features/courses/components/CollectionCard';
 import { CourseCard } from '../../features/courses/components/CourseCard';
 import { PopularCourses } from '../../features/courses/components/PopularCourses';
 import { fetchCourseCollections } from '../../features/courses/api';
@@ -79,8 +80,21 @@ export default function CoursesPage() {
 
   const collectionsQuery = useQuery({
     queryKey: ['courses', 'collections'],
-    queryFn: fetchCourseCollections,
+    queryFn: () => fetchCourseCollections(),
     staleTime: 60_000,
+  });
+
+  const catalogCollectionsQuery = useQuery({
+    queryKey: ['courses', 'collections', 'catalog', { search, examType, contentForm }],
+    queryFn: () =>
+      fetchCourseCollections({
+        keyword: search.trim() || undefined,
+        examType: examType || undefined,
+        contentForm: contentForm || undefined,
+      }),
+    enabled: !collectionId,
+    staleTime: 30_000,
+    placeholderData: (prev) => prev,
   });
 
   const latest = useLatestCourses(6);
@@ -114,17 +128,33 @@ export default function CoursesPage() {
 
   const emptyDescription = useMemo(() => {
     if (isError) return '列表加载失败，请稍后重试。';
-    if (hasFilter) return '没有匹配的视频，试试其他关键词或清除筛选。';
+    if (hasFilter) return '没有匹配的合集或视频，试试其他关键词或清除筛选。';
     return '运营还没有上架录播课。';
   }, [hasFilter, isError]);
 
-  if (isLoading && courses.length === 0 && !latest.data) {
+  const allCatalogCollections = collectionId ? [] : (catalogCollectionsQuery.data ?? []);
+  const catalogCollections = page === 1 ? allCatalogCollections : [];
+  const collectionsLoading = !collectionId && catalogCollectionsQuery.isLoading;
+  const hasItems = allCatalogCollections.length > 0 || courses.length > 0;
+
+  if (
+    (isLoading || collectionsLoading) &&
+    courses.length === 0 &&
+    catalogCollections.length === 0 &&
+    !latest.data
+  ) {
     return <Thinking variant="page" />;
   }
 
   return (
     <div style={{ backgroundColor: 'var(--color-background-surface)' }}>
-      <CoursesHero search={search} onSearchChange={changeFilter(setSearch)} total={total} />
+      <CoursesHero
+        search={search}
+        onSearchChange={changeFilter(setSearch)}
+        collectionCount={allCatalogCollections.length}
+        videoCount={total}
+        inCollection={Boolean(collectionId)}
+      />
 
       <div style={{ maxWidth: 1120, margin: '0 auto', paddingInline: 'var(--spacing-6)' }}>
         <div style={{ paddingBlock: 'var(--spacing-6)' }}>
@@ -148,9 +178,9 @@ export default function CoursesPage() {
         ) : null}
 
         <section style={{ paddingBottom: 'var(--spacing-10)' }}>
-          {courses.length === 0 ? (
+          {!hasItems ? (
             <EmptyState
-              title={isError ? '加载失败' : '暂无视频'}
+              title={isError ? '加载失败' : '暂无内容'}
               description={emptyDescription}
               actions={
                 hasFilter ? (
@@ -165,9 +195,14 @@ export default function CoursesPage() {
                 color="secondary"
                 style={{ display: 'block', marginBottom: 16 }}
               >
-                {collectionId ? '按合集顺序' : '共'} {total} 条
+                {collectionId
+                  ? `按合集顺序 ${total} 条`
+                  : `${allCatalogCollections.length} 个合集 · ${total} 条视频`}
               </Text>
               <div className="course-video-grid">
+                {catalogCollections.map((collection) => (
+                  <CollectionCard key={`col-${collection.id}`} collection={collection} />
+                ))}
                 {courses.map((course) => (
                   <CourseCard key={course.id} course={course} />
                 ))}

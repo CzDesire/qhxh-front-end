@@ -6,7 +6,11 @@ import type { ScheduleDto } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
 import { CrudTable } from '../../features/content/components/CrudTable';
 import { PageHeader } from '../../features/content/components/PageHeader';
-import { scheduleStatusLabel, scheduleStatusVariant } from './scheduleLabels';
+import {
+  formatScheduleStudents,
+  scheduleStatusLabel,
+  scheduleStatusVariant,
+} from './scheduleLabels';
 
 export default function ScheduleListPage() {
   const navigate = useNavigate();
@@ -16,7 +20,7 @@ export default function ScheduleListPage() {
   const filtered = (list.data || []).filter(
     (item) =>
       item.title.toLowerCase().includes(search.toLowerCase()) ||
-      (item.studentName || '').includes(search) ||
+      formatScheduleStudents(item).includes(search) ||
       (item.teacherName || '').includes(search),
   );
 
@@ -64,7 +68,7 @@ export default function ScheduleListPage() {
             render: (row) => new Date(row.startTime).toLocaleString(),
           },
           { key: 'teacher', header: '教师', render: (row) => row.teacherName || '-' },
-          { key: 'student', header: '学员', render: (row) => row.studentName || '-' },
+          { key: 'student', header: '学员', render: (row) => formatScheduleStudents(row) },
           { key: 'subject', header: '科目', render: (row) => row.subject || '-' },
           {
             key: 'status',

@@ -1,10 +1,11 @@
 import { NavLink } from 'react-router-dom';
 import { Avatar, Text } from '@qhxh/ui';
-import { Lock, User } from 'lucide-react';
+import { BookmarkX, Lock, User } from 'lucide-react';
 import type { UserDto } from '@qhxh/types';
 
 const MENU_ITEMS = [
   { to: '/profile/info', label: '基本信息', icon: User },
+  { to: '/profile/wrong-questions', label: '错题集', icon: BookmarkX },
   { to: '/profile/security', label: '安全设置', icon: Lock },
 ] as const;
 
@@ -72,7 +73,8 @@ export function ProfileSidebar({ user }: ProfileSidebarProps) {
                 color: isActive ? 'var(--color-gray-1000)' : 'var(--color-text-secondary)',
                 background: isActive ? 'var(--color-gray-100)' : 'transparent',
                 borderLeft: isActive ? '3px solid var(--color-blue-700)' : '3px solid transparent',
-                transition: 'background 160ms var(--ease-standard), color 160ms var(--ease-standard)',
+                transition:
+                  'background 160ms var(--ease-standard), color 160ms var(--ease-standard)',
               })}
             >
               <Icon size={16} />

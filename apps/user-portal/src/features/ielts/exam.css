@@ -388,6 +388,97 @@ button.exam-footer__dot {
   color: var(--color-text-primary, #171717);
 }
 
+.exam-reading-passage__body p {
+  margin: 0 0 1em;
+}
+
+.exam-qgroup {
+  padding-bottom: 8px;
+}
+
+.exam-qgroup__title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--geist-green-700, #1b7a3d);
+}
+
+.exam-qgroup__instruction {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  color: var(--color-text-primary, #171717);
+}
+
+.exam-qgroup__limit {
+  color: #c0392b;
+  font-weight: 700;
+}
+
+.exam-qrow {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.exam-qrow.is-current {
+  background: var(--color-background-muted, #f7f7f7);
+}
+
+.exam-qrow__no {
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 650;
+  background: var(--geist-green-700, #1b7a3d);
+  color: #fff;
+}
+
+.exam-qrow__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.exam-qrow__match {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.exam-qrow__select {
+  width: 120px;
+  flex: 0 0 120px;
+  height: 36px;
+  border: 1px solid var(--color-border, #eaeaea);
+  border-radius: 8px;
+  padding: 0 10px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.exam-qrow__opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border, #eaeaea);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.exam-qrow__opt.is-selected {
+  background: var(--color-background-muted, #f7f7f7);
+}
+
 /* —— 移动端：塌成单栏 + 材料/题目切换 —— */
 @media (max-width: 768px) {
   .exam-split__mobile-tabs {

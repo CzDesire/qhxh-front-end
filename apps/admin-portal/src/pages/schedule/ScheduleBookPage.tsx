@@ -33,9 +33,9 @@ const DURATIONS = [30, 45, 60, 90, 120];
 export default function ScheduleBookPage() {
   const [weekOffset, setWeekOffset] = useState(0);
   const [teacherId, setTeacherId] = useState<number | null>(null);
-  const [studentId, setStudentId] = useState<number | null>(null);
+  const [studentIds, setStudentIds] = useState<number[]>([]);
   const [duration, setDuration] = useState(60);
-  const [title, setTitle] = useState('1v1 课程');
+  const [title, setTitle] = useState('课程');
   const [subject, setSubject] = useState('IELTS');
   const [location, setLocation] = useState('线上 ClassIn');
   const [classinUrl, setClassinUrl] = useState('');
@@ -136,11 +136,6 @@ export default function ScheduleBookPage() {
     label: t.displayName || t.userName,
   }));
 
-  const studentOptions = students.map((b) => ({
-    value: String(b.studentId),
-    label: b.studentName || String(b.studentId),
-  }));
-
   const forceRequired = Boolean(
     selection && !windowContains(parsedWindows, selection.start, selection.end),
   );
@@ -148,10 +143,14 @@ export default function ScheduleBookPage() {
 
   const handleTeacherChange = (value: string) => {
     setTeacherId(Number(value));
-    setStudentId(null);
+    setStudentIds([]);
     setSelection(null);
     setError(null);
     setSuccess(null);
+  };
+
+  const toggleStudent = (id: number, checked: boolean) => {
+    setStudentIds((prev) => (checked ? [...prev, id] : prev.filter((x) => x !== id)));
   };
 
   const handleDuration = (minutes: number) => {
@@ -184,8 +183,8 @@ export default function ScheduleBookPage() {
   };
 
   const handleSubmit = async () => {
-    if (!teacherId || !studentId || !selection) {
-      setError('请选择教师、学员和时间');
+    if (!teacherId || studentIds.length === 0 || !selection) {
+      setError('请选择教师、至少一名学员和时间');
       return;
     }
     if (forceEnabled && !forceReason.trim()) {
@@ -194,8 +193,8 @@ export default function ScheduleBookPage() {
     }
     await book.mutateAsync({
       teacherId,
-      studentId,
-      title: title || '1v1 课程',
+      studentIds,
+      title: title || '课程',
       subject,
       location,
       classinUrl: classinUrl || undefined,
@@ -211,7 +210,7 @@ export default function ScheduleBookPage() {
     <Stack gap={4} padding={0}>
       <PageHeader
         title="预约排课"
-        description="在 7×24 周历上拖选课时。可约、已排课一目了然；空白时段也可强制排课。"
+        description="在 7×24 周历上拖选课时。同一课次可挂多名已绑定学员；空白时段也可强制排课。"
       />
 
       {error ? <Banner status="error" title={error} /> : null}
@@ -233,21 +232,27 @@ export default function ScheduleBookPage() {
               isRequired
               width={280}
             />
-            <Selector
-              label="学员"
-              placeholder={
-                !teacherId ? '请先选择老师' : students.length ? '请选择学员' : '该老师暂无绑定学员'
-              }
-              hasSearch
-              searchPlaceholder="搜索学员"
-              isDisabled={!teacherId || students.length === 0}
-              isLoading={Boolean(teacherId) && bindings.isLoading}
-              options={studentOptions}
-              value={studentId != null ? String(studentId) : undefined}
-              onChange={(value) => setStudentId(Number(value))}
-              isRequired
-              width={280}
-            />
+            <div style={{ minWidth: 280, flex: 1 }}>
+              <Text type="label">学员（可多选）</Text>
+              {!teacherId ? (
+                <Text type="supporting">请先选择老师</Text>
+              ) : bindings.isLoading ? (
+                <Text type="supporting">加载绑定学员…</Text>
+              ) : students.length === 0 ? (
+                <Text type="supporting">该老师暂无绑定学员</Text>
+              ) : (
+                <Stack gap={2} style={{ marginTop: 8, maxHeight: 220, overflowY: 'auto' }}>
+                  {students.map((b) => (
+                    <CheckboxInput
+                      key={b.studentId}
+                      label={b.studentName || String(b.studentId)}
+                      value={studentIds.includes(b.studentId)}
+                      onChange={(checked) => toggleStudent(b.studentId, checked)}
+                    />
+                  ))}
+                </Stack>
+              )}
+            </div>
           </Stack>
           {teacherId && !bindings.isLoading && students.length === 0 ? (
             <Text type="supporting">该老师暂无绑定学员，请先到人员管理建立绑定。</Text>
@@ -379,7 +384,7 @@ export default function ScheduleBookPage() {
               isDisabled={
                 book.isPending ||
                 !teacherId ||
-                !studentId ||
+                studentIds.length === 0 ||
                 !selection ||
                 (forceEnabled && !forceReason.trim())
               }

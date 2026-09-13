@@ -85,6 +85,7 @@ function AdviceBlock({ advice }: { advice: AgentsAdviceContent }) {
 }
 
 function ReviewItem({ item }: { item: PaperQuestionReview }) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const ai = (item.aiResult ?? null) as Record<string, unknown> | null;
   const comment = ai ? String(ai.overallComment ?? ai.overall_comment ?? '') : '';
@@ -229,6 +230,17 @@ function ReviewItem({ item }: { item: PaperQuestionReview }) {
               本题尚未 AI 研判。请返回任务页点击「开始 AI 研判」。
             </Text>
           )}
+          {item.score != null &&
+            item.maxScore != null &&
+            item.score < item.maxScore &&
+            item.questionId != null && (
+              <Button
+                size="sm"
+                variant="secondary"
+                label="去错题本复盘"
+                onClick={() => navigate(`/alevel/wrong-questions?questionId=${item.questionId}`)}
+              />
+            )}
         </Stack>
       )}
     </Card>

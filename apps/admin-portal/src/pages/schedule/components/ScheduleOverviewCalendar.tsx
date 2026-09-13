@@ -3,7 +3,7 @@ import { Button, EmptyState, Stack, TabList, Text } from '@qhxh/ui';
 import { Tab } from '@astryxdesign/core';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ScheduleDto } from '@qhxh/types';
-import { teacherColor } from '../scheduleLabels';
+import { formatScheduleStudents, teacherColor } from '../scheduleLabels';
 import {
   DEFAULT_GRID_END_ROW,
   DEFAULT_GRID_START_ROW,
@@ -289,10 +289,10 @@ function WeekGrid({
                       opacity: cancelled ? 0.55 : 1,
                       zIndex: 1,
                     }}
-                    title={`${ev.item.teacherName || '教师'} · ${ev.item.studentName || '学员'} ${formatHm(ev.start)}–${formatHm(ev.end)}`}
+                    title={`${ev.item.teacherName || '教师'} · ${formatScheduleStudents(ev.item)} ${formatHm(ev.start)}–${formatHm(ev.end)}`}
                   >
                     <div style={{ fontSize: 11, fontWeight: 600, lineHeight: 1.2 }}>
-                      {formatHm(ev.start)} {ev.item.studentName || ev.item.title}
+                      {formatHm(ev.start)} {formatScheduleStudents(ev.item)}
                     </div>
                     <div style={{ fontSize: 10, color: 'var(--color-gray-700)' }}>
                       {ev.item.teacherName || ''}
@@ -416,7 +416,7 @@ function MonthGrid({
                       textOverflow: 'ellipsis',
                     }}
                   >
-                    {start ? formatHm(start) : ''} {item.studentName || item.title}
+                    {start ? formatHm(start) : ''} {formatScheduleStudents(item)}
                   </button>
                 );
               })}

@@ -1,4 +1,4 @@
-import type { ScheduleStatus } from '@qhxh/types';
+import type { ScheduleDto, ScheduleStatus } from '@qhxh/types';
 
 export const STATUS_LABEL: Record<string, string> = {
   scheduled: '已排课',
@@ -38,4 +38,18 @@ export function scheduleStatusLabel(status?: ScheduleStatus | string) {
 
 export function scheduleStatusVariant(status?: ScheduleStatus | string) {
   return STATUS_VARIANT[status || 'scheduled'] || 'neutral';
+}
+
+/** 课次学员展示：≤3 人全列，更多则「甲、乙 等 N 人」 */
+export function formatScheduleStudents(
+  item?: Pick<ScheduleDto, 'students' | 'studentName'> | null,
+) {
+  const names = (item?.students || [])
+    .map((s) => s.name)
+    .filter((n): n is string => Boolean(n && n.trim()));
+  if (names.length > 3) {
+    return `${names.slice(0, 2).join('、')} 等 ${names.length} 人`;
+  }
+  if (names.length) return names.join('、');
+  return item?.studentName || '-';
 }

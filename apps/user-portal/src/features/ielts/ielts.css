@@ -1,3 +1,162 @@
+/* 真题库 — 产品壳纸面（docs/design/产品壳-R1-英伦纸面系统.md） */
+
+.ielts-page {
+  padding: 40px 24px 64px;
+}
+
+.ielts-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.ielts-lede {
+  margin-top: 10px;
+  max-width: 34em;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--shell-muted, #656565);
+}
+
+.ielts-status-line {
+  font-size: 13px;
+  color: var(--shell-muted, #656565);
+  padding-bottom: 4px;
+  white-space: nowrap;
+}
+
+.ielts-skill-index {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--shell-hairline-strong, #00000014);
+}
+
+.ielts-skill-cell {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--shell-hairline-strong, #00000014);
+  padding: 18px 20px 16px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition: background 0.2s ease;
+}
+
+.ielts-skill-cell:last-child {
+  border-right: 0;
+}
+
+.ielts-skill-cell:hover {
+  background: #fff;
+}
+
+.ielts-skill-cell .skill-no {
+  display: block;
+  font-family: var(--shell-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--shell-muted-2, #a4a4a4);
+  margin-bottom: 8px;
+}
+
+.ielts-skill-cell .title {
+  display: block;
+  font-family: var(--shell-serif, Georgia, serif);
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.ielts-skill-cell .skill-meta {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--shell-muted, #656565);
+}
+
+.ielts-view-toggle {
+  margin-left: auto;
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--shell-muted-2, #a4a4a4);
+}
+
+.ielts-view-toggle button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ielts-view-toggle button.is-on {
+  color: var(--shell-ink, #141414);
+}
+
+.ielts-book {
+  width: 56px;
+  height: 74px;
+  border-radius: 2px 4px 4px 2px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 7px 7px;
+  color: #f4efe6;
+  position: relative;
+  flex-shrink: 0;
+  box-shadow:
+    inset 3px 0 0 rgba(255, 255, 255, 0.12),
+    0 8px 16px -10px rgba(0, 0, 0, 0.4);
+}
+
+.ielts-book::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.2));
+}
+
+.ielts-book.c18 {
+  background: linear-gradient(160deg, #1c2430 0%, #3a2a22 55%, #1a1614 100%);
+}
+.ielts-book.olive {
+  background: linear-gradient(160deg, #2c332c 0%, #3f4638 100%);
+}
+.ielts-book.stone {
+  background: linear-gradient(160deg, #2a2622 0%, #4a4038 100%);
+}
+.ielts-book.navy {
+  background: linear-gradient(160deg, #1a2430 0%, #243044 100%);
+}
+
+.ielts-book .yr {
+  font-family: var(--shell-mono, ui-monospace, monospace);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  opacity: 0.75;
+}
+
+.ielts-book .no {
+  font-family: var(--shell-serif, Georgia, serif);
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.ielts-book .lab {
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
 /* 真题库 — Exam Library 合集布局（对齐 ieltsonlinetests）
    备考工具箱 — 与真题库平行的独立模块（/tools） */
 
@@ -11,8 +170,8 @@
 .ielts-library-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  border-bottom: 1px solid var(--color-border, #eaeaea);
+  gap: 28px;
+  border-bottom: 1px solid var(--shell-hairline-strong, #00000014);
   padding-bottom: 0;
 }
 
@@ -23,11 +182,11 @@
   cursor: pointer;
   font: inherit;
   font-size: 14px;
-  font-weight: 550;
-  color: var(--color-text-secondary, #4d4d4d);
-  padding: 10px 14px 12px;
+  font-weight: 400;
+  color: var(--shell-muted, #656565);
+  padding: 0 0 14px;
   margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
+  border-bottom: 1px solid transparent;
   transition:
     color 0.15s ease,
     border-color 0.15s ease;
@@ -38,8 +197,8 @@
 }
 
 .ielts-library-tab.active {
-  color: var(--geist-blue-700, #006bff);
-  border-bottom-color: var(--geist-blue-700, #006bff);
+  color: var(--shell-ink, #141414);
+  border-bottom-color: var(--shell-ink, #141414);
 }
 
 .ielts-library-toolbar {
@@ -294,17 +453,18 @@
   gap: 16px;
   flex-wrap: wrap;
   padding: 14px 18px;
-  border-radius: 10px;
-  border: 1px solid var(--geist-blue-400, #cae7ff);
-  background: linear-gradient(90deg, var(--geist-blue-100, #f0f7ff) 0%, #fff 55%);
+  border-radius: 4px;
+  border: 1px solid var(--shell-hairline-strong, #00000014);
+  background: #fff;
 }
 
 .ielts-continue-label {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--geist-blue-700, #006bff);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--shell-muted, #656565);
   text-transform: uppercase;
+  font-family: var(--shell-mono, ui-monospace, monospace);
 }
 
 .ielts-subject-grid {
@@ -466,10 +626,9 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px;
-  border-radius: 10px;
-  border: 1px solid var(--color-border, #eaeaea);
-  background: var(--color-background-surface, #fff);
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .ielts-toolbar-row {
@@ -507,22 +666,21 @@
   flex: 1;
   min-width: 200px;
   height: 36px;
-  padding: 0 12px 0 36px;
-  border-radius: 8px;
-  border: 1px solid var(--color-border, #eaeaea);
-  background: var(--color-background-100, #fafafa)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238f8f8f' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E")
-    12px center no-repeat;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--shell-hairline-strong, #00000014);
+  border-radius: 0;
+  background: transparent;
   font: inherit;
-  font-size: 13px;
-  color: var(--color-text-primary, #171717);
+  font-size: 14px;
+  color: var(--shell-ink, #141414);
   outline: none;
 }
 
 .ielts-search:focus {
-  border-color: var(--geist-blue-700, #006bff);
-  background-color: #fff;
-  box-shadow: 0 0 0 3px rgba(0, 107, 255, 0.12);
+  border-bottom-color: var(--shell-ink, #141414);
+  background-color: transparent;
+  box-shadow: none;
 }
 
 /* —— 套题行（考满分） —— */
@@ -542,41 +700,41 @@
 
 .ielts-year-head h3 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-family: var(--shell-serif, Georgia, serif);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .ielts-year-head .count {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-text-secondary, #8f8f8f);
-  background: var(--color-gray-100, #f2f2f2);
-  padding: 2px 8px;
-  border-radius: 999px;
+  font-family: var(--shell-sans, Inter, sans-serif);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--shell-muted, #656565);
+  background: none;
+  padding: 0;
 }
 
 .ielts-set-list {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-border, #eaeaea);
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--color-background-surface, #fff);
+  gap: 10px;
+  border: 0;
+  background: transparent;
 }
 
 .ielts-set-row {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1.4fr) minmax(0, 1.2fr) auto auto;
-  gap: 12px 16px;
+  grid-template-columns: 56px minmax(0, 1.4fr) minmax(0, 1.2fr) auto auto;
+  gap: 12px 18px;
   align-items: center;
   width: 100%;
-  padding: 14px 16px;
-  border: none;
-  border-bottom: 1px solid var(--color-border, #eaeaea);
+  padding: 16px 18px;
+  border: 1px solid var(--shell-hairline-strong, #00000014);
+  border-radius: 4px;
   background: #fff;
   text-align: left;
   font: inherit;
@@ -585,22 +743,22 @@
 }
 
 .ielts-set-row:last-child {
-  border-bottom: none;
+  border-bottom: 1px solid var(--shell-hairline-strong, #00000014);
 }
 
 .ielts-set-row:hover {
-  background: var(--color-background-100, #fafafa);
+  background: #fff;
 }
 
 .ielts-set-row:focus-visible {
   outline: none;
-  background: var(--geist-blue-100, #f0f7ff);
+  box-shadow: 0 0 0 1px var(--shell-ink, #141414);
 }
 
 .ielts-set-cover {
-  width: 72px;
-  height: 56px;
-  border-radius: 6px;
+  width: 56px;
+  height: 74px;
+  border-radius: 2px 4px 4px 2px;
   overflow: hidden;
   position: relative;
   flex-shrink: 0;
@@ -667,13 +825,15 @@
 }
 
 .ielts-tag.free {
-  background: var(--geist-green-100, #ecfdec);
-  color: var(--geist-green-800, #279141);
+  background: transparent;
+  color: var(--shell-ink, #141414);
+  box-shadow: inset 0 0 0 1px var(--shell-hairline-strong, #00000014);
 }
 
 .ielts-tag.vip {
-  background: var(--geist-amber-100, #fff6de);
-  color: var(--geist-amber-900, #aa4d00);
+  background: transparent;
+  color: var(--shell-muted, #656565);
+  box-shadow: inset 0 0 0 1px var(--shell-hairline-strong, #00000014);
 }
 
 .ielts-set-scores {
@@ -706,7 +866,7 @@
 }
 
 .ielts-set-scores .pair.done b {
-  color: var(--geist-blue-700, #006bff);
+  color: var(--shell-ink, #141414);
 }
 
 .ielts-set-actions {
@@ -802,18 +962,55 @@
 }
 
 @media (max-width: 900px) {
+  .ielts-page {
+    padding: 24px 16px 32px;
+  }
+
+  .ielts-page-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .ielts-status-line {
+    white-space: normal;
+  }
+
+  .ielts-skill-index {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ielts-skill-cell:nth-child(odd) {
+    border-right: 1px solid var(--shell-hairline-strong, #00000014);
+  }
+
+  .ielts-skill-cell:nth-child(1),
+  .ielts-skill-cell:nth-child(2) {
+    border-bottom: 1px solid var(--shell-hairline-strong, #00000014);
+  }
+
+  .ielts-skill-cell:nth-child(2),
+  .ielts-skill-cell:nth-child(4) {
+    border-right: 0;
+  }
+
+  .ielts-view-toggle {
+    display: none;
+  }
+
   .ielts-subject-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ielts-set-row {
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr);
     grid-template-areas:
       'cover main'
       'cover scores'
       'status actions';
   }
 
+  .ielts-set-row .ielts-book,
   .ielts-set-row .ielts-set-cover {
     grid-area: cover;
   }

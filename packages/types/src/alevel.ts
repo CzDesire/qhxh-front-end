@@ -352,6 +352,86 @@ export interface AlevelReportDto {
   selfScore?: number | null;
 }
 
+export type AlevelWrongStatus = 'unmastered' | 'reviewing' | 'mastered';
+export type AlevelWrongSource = 'online' | 'paper_judge' | 'photo' | 'manual';
+
+export interface AlevelWrongQuestionSummary {
+  id: number;
+  wqId: string;
+  examType?: 'alevel';
+  questionId: number;
+  paperId?: number;
+  paperTitle?: string;
+  subject?: string;
+  questionNo?: string;
+  questionType?: AlevelQuestionKind | string;
+  source?: AlevelWrongSource | string;
+  stem?: string;
+  wrongCount: number;
+  lastWrongAt: string;
+  status: AlevelWrongStatus;
+  mastered: boolean;
+  score?: number | null;
+  maxScore?: number | null;
+  retryable?: boolean;
+  detailPath?: string;
+  correctStreak?: number;
+}
+
+export interface AlevelWrongQuestionDetail extends AlevelWrongQuestionSummary {
+  userAnswer?: unknown;
+  referenceAnswer?: string;
+  correctAnswer?: string;
+  stemImageUrls?: string[];
+  msImageUrls?: string[];
+  msLocked?: boolean;
+  optionsJson?: Array<{ key?: string; label?: string } | string> | null;
+  lastComment?: string;
+  knowledgeIds?: string;
+}
+
+export interface AlevelWrongQuestionStats {
+  total: number;
+  unmastered: number;
+  reviewing: number;
+  mastered: number;
+  recent7d?: number;
+  bySubject?: Record<string, number>;
+}
+
+export interface MeWrongQuestionStats {
+  ielts: {
+    total: number;
+    unmastered: number;
+    reviewing: number;
+    mastered: number;
+  };
+  alevel: AlevelWrongQuestionStats;
+  total: {
+    total: number;
+    unmastered: number;
+    reviewing: number;
+    mastered: number;
+  };
+}
+
+export interface MeWrongQuestionRow {
+  id: number;
+  wqId?: string;
+  examType: 'ielts' | 'alevel';
+  detailPath: string;
+  stem?: string;
+  subject?: string;
+  status?: string;
+  wrongCount?: number;
+  lastWrongAt?: string;
+  paperTitle?: string;
+  setTitle?: string;
+  questionNo?: string;
+  score?: number | null;
+  maxScore?: number | null;
+}
+
 export interface AlevelRecentActivity {
   id: string;
   type: 'practice' | 'correction' | 'report';

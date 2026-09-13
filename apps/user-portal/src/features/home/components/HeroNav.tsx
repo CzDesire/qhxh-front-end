@@ -3,7 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { LionIcon } from './LionIcon';
 import { UserNavActions } from '../../profile/components/UserNavActions';
-import { BRAND_NAME, NAV_LINKS, isNavLinkActive } from '../../../layouts/navConfig';
+import { BRAND_NAME, isNavLinkActive, navLinksForSession } from '../../../layouts/navConfig';
+import { useCurrentUser } from '../../profile/hooks/useCurrentUser';
 
 interface HeroNavProps {
   visible?: boolean;
@@ -14,6 +15,8 @@ interface HeroNavProps {
 export function HeroNav({ visible = true, variant = 'dark' }: HeroNavProps) {
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { isAuthenticated, hydrated } = useCurrentUser();
+  const links = navLinksForSession(hydrated && isAuthenticated);
   const isLight = variant === 'light';
 
   const brandColor = isLight ? '#0f172a' : '#fff';
@@ -84,7 +87,7 @@ export function HeroNav({ visible = true, variant = 'dark' }: HeroNavProps) {
             gap: 'clamp(var(--spacing-4), 2vw, var(--spacing-8))',
           }}
         >
-          {NAV_LINKS.map((link) => {
+          {links.map((link) => {
             const isActive = isNavLinkActive(link, pathname);
 
             return (
@@ -211,7 +214,7 @@ export function HeroNav({ visible = true, variant = 'dark' }: HeroNavProps) {
                 <X size={18} />
               </button>
             </div>
-            {NAV_LINKS.map((link) => {
+            {links.map((link) => {
               const isActive = isNavLinkActive(link, pathname);
               return (
                 <Link

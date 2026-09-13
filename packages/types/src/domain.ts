@@ -53,6 +53,10 @@ export interface CourseCollectionDto {
   status?: CourseStatus | string;
   isPublic?: boolean;
   episodeCount?: number;
+  /** 用户端合集卡叠图，最多 3 张 */
+  previewCovers?: string[];
+  /** 合集第一集，供跳转播放页 */
+  firstCourseId?: number | null;
   items?: CourseCollectionItemDto[];
   createdAt?: string;
   updatedAt?: string;
@@ -162,7 +166,12 @@ export interface TestimonialDto {
   isEnabled?: boolean;
 }
 
-export type ScheduleStatus = 'scheduled' | 'completed' | 'cancelled' | 'rescheduled';
+export type ScheduleStatus = 'scheduled' | 'completed' | 'cancelled' | 'rescheduled' | 'done';
+
+export interface ScheduleStudentLite {
+  id: number;
+  name?: string;
+}
 
 export interface ScheduleDto {
   id: number;
@@ -171,8 +180,11 @@ export interface ScheduleDto {
   endTime: string;
   teacherId?: number;
   teacherName?: string;
+  /** 兼容：第一位学员 */
   studentId?: number;
   studentName?: string;
+  studentIds?: number[];
+  students?: ScheduleStudentLite[];
   classId?: number;
   location?: string;
   classinUrl?: string;
@@ -333,6 +345,16 @@ export interface IeltsListeningAdminOption {
   label: string;
 }
 
+/** 阅读题组（Q1–Q5 共用标题/说明/选项） */
+export interface IeltsQuestionGroupAdmin {
+  title?: string;
+  instruction?: string;
+  qType?: string;
+  from?: number;
+  to?: number;
+  options?: IeltsListeningAdminOption[];
+}
+
 export interface IeltsListeningQuestionAdmin {
   id?: number;
   qType?: string;
@@ -382,7 +404,9 @@ export interface IeltsReadingPassageAdmin {
   sectionId?: number;
   title?: string;
   bodyHtml?: string | null;
+  bodyText?: string | null;
   durationMinutes?: number;
+  questionGroups?: IeltsQuestionGroupAdmin[];
   contentJson?: Record<string, unknown>;
   questions?: IeltsListeningQuestionAdmin[];
 }

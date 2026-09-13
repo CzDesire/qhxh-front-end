@@ -46,7 +46,7 @@ export default defineConfig({
           },
         ],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/api/, /^\/offline\.html$/],
+        navigateFallbackDenylist: [/^\/api/, /^\/offline\.html$/, /^\/assets\//],
       },
       manifest: false,
     }),

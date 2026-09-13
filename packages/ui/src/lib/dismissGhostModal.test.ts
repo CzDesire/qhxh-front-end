@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { closeDialogIfOpen, dismissGhostModal, hasOpenModalDialog } from './dismissGhostModal';
+import {
+  closeDialogIfOpen,
+  dismissGhostModal,
+  hasOpenModalDialog,
+  isDialogVisiblyModal,
+  recoverGhostModal,
+  releaseOrphanedModals,
+} from './dismissGhostModal';
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
@@ -65,6 +72,45 @@ describe('dismissGhostModal', () => {
     document.body.style.pointerEvents = 'none';
 
     dismissGhostModal();
+
+    expect(document.body.hasAttribute('inert')).toBe(false);
+    expect(document.body.style.pointerEvents).toBe('');
+  });
+});
+
+describe('hidden / orphaned modal dialogs', () => {
+  it('does not treat a display:none open dialog as a live modal', () => {
+    const dialog = document.createElement('dialog');
+    dialog.style.display = 'none';
+    document.body.appendChild(dialog);
+    dialog.showModal();
+
+    expect(isDialogVisiblyModal(dialog)).toBe(false);
+    expect(hasOpenModalDialog()).toBe(false);
+  });
+
+  it('closes hidden-but-open dialogs and resets the top layer', () => {
+    const dialog = document.createElement('dialog');
+    dialog.style.display = 'none';
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    expect(dialog.open).toBe(true);
+
+    const close = HTMLDialogElement.prototype.close as ReturnType<typeof vi.fn>;
+    const callsBefore = close.mock.calls.length;
+
+    expect(releaseOrphanedModals()).toBe(true);
+    expect(close.mock.calls.length).toBeGreaterThan(callsBefore);
+
+    recoverGhostModal();
+    expect(document.body.hasAttribute('inert')).toBe(false);
+  });
+
+  it('recoverGhostModal still resets leftover inert when no dialog remains', () => {
+    document.body.setAttribute('inert', '');
+    document.body.style.pointerEvents = 'none';
+
+    recoverGhostModal();
 
     expect(document.body.hasAttribute('inert')).toBe(false);
     expect(document.body.style.pointerEvents).toBe('');

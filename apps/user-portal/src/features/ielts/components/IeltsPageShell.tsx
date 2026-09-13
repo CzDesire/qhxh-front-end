@@ -8,7 +8,7 @@ interface IeltsPageShellProps {
 
 export function IeltsPageShell({ children, maxWidth = 1120 }: IeltsPageShellProps) {
   return (
-    <div style={{ padding: 'var(--spacing-4)' }}>
+    <div className="ielts-page">
       <Stack gap={5} style={{ maxWidth, margin: '0 auto', width: '100%' }}>
         {children}
       </Stack>

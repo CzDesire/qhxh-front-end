@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, Grid, Heading, Stack, Text, Thinking } from '@qhxh/ui';
-import { LayoutGrid, List as ListIcon, Table as TableIcon } from 'lucide-react';
+import { Button, EmptyState, Grid, Stack, Text, Thinking } from '@qhxh/ui';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import { SetCard } from '../../features/ielts/components/SetCard';
 import { UnlockDialog } from '../../features/ielts/components/UnlockDialog';
@@ -19,6 +18,13 @@ import { formatScore, setDisplayTitle, skillMetaOf } from '../../features/ielts/
 import '../../features/ielts/ielts.css';
 
 const SKILLS: IeltsSubject[] = ['listening', 'reading', 'writing', 'speaking'];
+
+const SKILL_INDEX: { subject: IeltsSubject; no: string }[] = [
+  { subject: 'listening', no: '01' },
+  { subject: 'reading', no: '02' },
+  { subject: 'writing', no: '03' },
+  { subject: 'speaking', no: '04' },
+];
 
 const BANK_TABS: { label: string; value: 'set' | IeltsSubject; hint: string }[] = [
   { label: '套题', value: 'set', hint: '完整模考，四科一套' },
@@ -198,47 +204,25 @@ export default function PracticeListPage() {
     />
   );
 
+  const setCount = skill ? rows.length : (stats?.totalSets ?? data?.total ?? 0);
+  const statusBits: string[] = [];
+  if (setCount) statusBits.push(`题库 ${setCount} 套`);
+  if (freeCount > 0) statusBits.push(`其中 ${freeCount} 套可免费体验`);
+
   return (
     <IeltsPageShell>
-      <Stack direction="horizontal" hAlign="between" vAlign="end" wrap="wrap" gap={4}>
-        <Stack gap={1}>
-          <Text
-            type="label"
-            size="sm"
-            style={{
-              color: 'var(--geist-blue-700, #006bff)',
-              letterSpacing: '0.08em',
-              fontWeight: 600,
-            }}
-          >
-            真题库
-          </Text>
-          <Heading level={1}>{heading}</Heading>
-          <Text type="supporting">{supporting}</Text>
-        </Stack>
-        <div className="ielts-mini-stats">
-          <div className="ielts-mini-stat">
-            <div className="l">{skill ? '可练套数' : '总套数'}</div>
-            <div className="v">
-              {skill ? rows.length : (stats?.totalSets ?? data?.total ?? '—')}
-            </div>
+      <div className="ielts-page-head">
+        <div>
+          <div className="shell-kicker">
+            <i /> Exam library
           </div>
-          <div className="ielts-mini-stat">
-            <div className="l">本周练习</div>
-            <div className="v">{stats?.weekPracticeCount ?? '—'}</div>
-          </div>
-          <div className="ielts-mini-stat">
-            <div className="l">平均得分</div>
-            <div className="v accent">
-              {canPractice && stats?.averageScore != null ? formatScore(stats.averageScore) : '—'}
-            </div>
-          </div>
-          <div className="ielts-mini-stat">
-            <div className="l">连续天数</div>
-            <div className="v">{stats?.streakDays ?? '—'}</div>
-          </div>
+          <h1 className="shell-display">{heading}</h1>
+          <p className="ielts-lede">{supporting}</p>
         </div>
-      </Stack>
+        {statusBits.length > 0 ? (
+          <p className="ielts-status-line">{statusBits.join(' · ')}</p>
+        ) : null}
+      </div>
 
       <div className="ielts-library-tabs" role="tablist" aria-label="题库类型">
         {BANK_TABS.map((t) => (
@@ -256,74 +240,44 @@ export default function PracticeListPage() {
       </div>
 
       {!skill && (
-        <div className="ielts-subject-grid" aria-label="单科独立题库">
-          {SKILLS.map((s) => (
+        <div className="ielts-skill-index" aria-label="单科独立题库">
+          {SKILL_INDEX.map(({ subject, no }) => (
             <button
-              key={s}
+              key={subject}
               type="button"
-              className={`ielts-subject-block ${s}`}
-              onClick={() => updateParam('subject', s)}
+              className="ielts-skill-cell"
+              onClick={() => updateParam('subject', subject)}
             >
-              <span className="eyebrow">独立题库</span>
-              <span className="title">{IELTS_SUBJECT_LABELS[s]}</span>
-              <span className="desc">{SKILL_COPY[s].desc}</span>
-              <span className="cta">
-                {skillCounts[s] > 0 ? `${skillCounts[s]} 套可练 →` : '进入题库 →'}
+              <span className="skill-no">{no}</span>
+              <span className="title">{IELTS_SUBJECT_LABELS[subject]}</span>
+              <span className="skill-meta">
+                {skillCounts[subject] > 0 ? `${skillCounts[subject]} 套可练` : '进入题库'}
               </span>
             </button>
           ))}
         </div>
       )}
 
-      {(continueSet || freeCount > 0) && (
-        <Stack direction="horizontal" gap={3} wrap="wrap">
-          {continueSet && (
-            <div className="ielts-continue" style={{ flex: 1, minWidth: 260 }}>
-              <div>
-                <div className="ielts-continue-label">继续上次</div>
-                <div style={{ marginTop: 4, fontSize: 14, fontWeight: 600 }}>
-                  {setDisplayTitle(continueSet)}
-                </div>
-                <div style={{ marginTop: 2, fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                  {continueSet.examType} · {continueSet.region}
-                </div>
-              </div>
-              <Button
-                size="sm"
-                label="继续 →"
-                variant="primary"
-                onClick={() => handleStart(continueSet)}
-              />
+      {continueSet ? (
+        <div className="ielts-continue">
+          <div>
+            <div className="ielts-continue-label">继续上次</div>
+            <div style={{ marginTop: 4, fontSize: 14, fontWeight: 600 }}>
+              {setDisplayTitle(continueSet)}
             </div>
-          )}
-          {freeCount > 0 && (
-            <div
-              className="ielts-continue"
-              style={{
-                flex: 1,
-                minWidth: 220,
-                borderColor: 'var(--geist-green-400, #b9f5bc)',
-                background: 'linear-gradient(90deg, var(--geist-green-100, #ecfdec) 0%, #fff 60%)',
-              }}
-            >
-              <div>
-                <div
-                  className="ielts-continue-label"
-                  style={{ color: 'var(--geist-green-800, #279141)' }}
-                >
-                  免费可练
-                </div>
-                <div style={{ marginTop: 4, fontSize: 14, fontWeight: 600 }}>
-                  当前列表 {freeCount} 套免费真题
-                </div>
-                <div style={{ marginTop: 2, fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                  {skill ? '登录后即可开始该科练习' : '免费套题可进入分科练习'}
-                </div>
-              </div>
+            <div style={{ marginTop: 2, fontSize: 12, color: 'var(--shell-muted)' }}>
+              {continueSet.examType} · {continueSet.region}
             </div>
-          )}
-        </Stack>
-      )}
+          </div>
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
+            onClick={() => handleStart(continueSet)}
+          >
+            继续
+          </button>
+        </div>
+      ) : null}
 
       <div className="ielts-toolbar">
         <div className="ielts-toolbar-row">
@@ -354,25 +308,24 @@ export default function PracticeListPage() {
             aria-label="搜索"
           />
 
-          <Stack direction="horizontal" gap={1}>
+          <div className="ielts-view-toggle">
             {(
               [
-                { key: 'list' as const, icon: <ListIcon size={15} />, label: '列表' },
-                { key: 'card' as const, icon: <LayoutGrid size={15} />, label: '卡片' },
-                { key: 'table' as const, icon: <TableIcon size={15} />, label: '表格' },
+                { key: 'list' as const, label: '列表' },
+                { key: 'card' as const, label: '封面' },
+                { key: 'table' as const, label: '表格' },
               ] as const
             ).map((v) => (
-              <Button
+              <button
                 key={v.key}
-                size="sm"
-                variant={view === v.key ? 'primary' : 'secondary'}
-                isIconOnly
-                label={v.label}
-                icon={v.icon}
+                type="button"
+                className={view === v.key ? 'is-on' : undefined}
                 onClick={() => setView(v.key)}
-              />
+              >
+                {v.label}
+              </button>
             ))}
-          </Stack>
+          </div>
         </div>
 
         <div className="ielts-toolbar-row">
@@ -452,6 +405,7 @@ export default function PracticeListPage() {
                     <td style={{ padding: 12 }}>
                       <Button
                         size="sm"
+                        className="shell-cta shell-cta-sm"
                         label={
                           (meta?.status ?? set.overallStatus) === 'completed'
                             ? '查看报告'

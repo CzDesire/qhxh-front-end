@@ -8,5 +8,7 @@ export * from './hooks/useRouteGuard';
 export * from './components/ProtectedRoute';
 export * from './components/RoleRoute';
 export * from './components/PermissionRoute';
+export * from './components/RouteErrorFallback';
 export * from './utils/jwt';
+export * from './utils/lazyWithRetry';
 export { configureApiAuth } from './lib/configureApiAuth';

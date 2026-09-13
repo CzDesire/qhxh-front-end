@@ -76,4 +76,25 @@ describe('ModalLeakGuard', () => {
       expect(dialog.close).toHaveBeenCalled();
     });
   });
+
+  it('resets leftover inert after a hidden modal dialog closes', async () => {
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close', { bubbles: false }));
+    });
+
+    render(<ModalLeakGuard />);
+
+    const dialog = document.createElement('dialog');
+    dialog.style.display = 'none';
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    document.body.setAttribute('inert', '');
+
+    dialog.close();
+
+    await waitFor(() => {
+      expect(document.body.hasAttribute('inert')).toBe(false);
+    });
+  });
 });

@@ -18,25 +18,19 @@ interface SetCardProps {
 
 const SUBJECT_ORDER: IeltsSubject[] = ['listening', 'reading', 'writing', 'speaking'];
 
-/** 册面色：按月份轮换，模拟真题册封面而非 emoji/渐变条 */
-const COVER_PALETTE = [
-  'linear-gradient(145deg, #0b3d91 0%, #1d6fd8 55%, #5ba3ff 100%)',
-  'linear-gradient(145deg, #0d3b36 0%, #0f766e 55%, #2dd4bf 100%)',
-  'linear-gradient(145deg, #3b0764 0%, #7e22ce 55%, #c084fc 100%)',
-  'linear-gradient(145deg, #1c1917 0%, #44403c 55%, #a8a29e 100%)',
-  'linear-gradient(145deg, #1e3a5f 0%, #0369a1 55%, #7dd3fc 100%)',
-  'linear-gradient(145deg, #3f1d0a 0%, #b45309 55%, #fbbf24 100%)',
-];
+const BOOK_TONES = ['c18', 'olive', 'stone', 'navy'] as const;
 
-function coverStyle(set: IeltsSetListItem): React.CSSProperties {
-  const month = Number((set.date || '').slice(5, 7)) || Number(set.setId) || 1;
-  return { background: COVER_PALETTE[(month - 1) % COVER_PALETTE.length] };
+function bookTone(set: IeltsSetListItem) {
+  const n =
+    Number((set.date || '').slice(5, 7)) || Number(String(set.setId).replace(/\D/g, '')) || 1;
+  return BOOK_TONES[(n - 1) % BOOK_TONES.length];
 }
 
-function monthLabel(set: IeltsSetListItem) {
-  const m = Number((set.date || '').slice(5, 7));
-  if (m >= 1 && m <= 12) return `${m} 月`;
-  return set.setNo || '套题';
+function bookNo(set: IeltsSetListItem) {
+  if (set.setNo) return set.setNo;
+  const day = (set.date || '').slice(8, 10);
+  if (/^\d{2}$/.test(day)) return `Test ${Number(day)}`;
+  return 'IELTS';
 }
 
 function yearLabel(set: IeltsSetListItem) {
@@ -87,14 +81,12 @@ export function SetCard({
           }
         }}
       >
-        <div className="cover" style={coverStyle(set)}>
+        <div className={`cover ielts-book ${bookTone(set)}`}>
           <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', opacity: 0.9 }}>
-            {yearLabel(set)} · {monthLabel(set)}
+            {yearLabel(set)}
           </span>
           <span style={{ fontSize: 18, fontWeight: 650, letterSpacing: '-0.02em', marginTop: 2 }}>
-            {/^\d{2}$/.test((set.date || '').slice(8, 10))
-              ? `${set.date.slice(8, 10)} 日`
-              : set.setNo || '套题'}
+            {bookNo(set)}
           </span>
           {set.userScore != null && (
             <span
@@ -175,6 +167,11 @@ export function SetCard({
                     ? 'secondary'
                     : 'primary'
               }
+              className={
+                skillStatus === 'completed' || skillStatus === 'in_progress'
+                  ? undefined
+                  : 'shell-cta shell-cta-sm'
+              }
               onClick={handleAction}
               style={{ width: '100%' }}
             />
@@ -197,9 +194,10 @@ export function SetCard({
         }
       }}
     >
-      <div className="ielts-set-cover" style={coverStyle(set)} aria-hidden>
-        <span className="vol">{yearLabel(set)}</span>
-        <span className="mon">{monthLabel(set)}</span>
+      <div className={`ielts-book ${bookTone(set)}`} aria-hidden>
+        <span className="yr">{yearLabel(set)}</span>
+        <span className="no">{bookNo(set)}</span>
+        <span className="lab">IELTS</span>
       </div>
 
       <div className="ielts-set-main">
@@ -265,6 +263,11 @@ export function SetCard({
               : skillStatus === 'in_progress'
                 ? 'secondary'
                 : 'primary'
+          }
+          className={
+            skillStatus === 'completed' || skillStatus === 'in_progress'
+              ? undefined
+              : 'shell-cta shell-cta-sm'
           }
           onClick={handleAction}
         />

@@ -8,6 +8,20 @@ import {
 import { fetchCourseList, type CourseApiItem, type CourseListQuery } from '../api';
 import type { CourseCatalogItem } from '../types';
 
+/** 合集叠图固定 3 层；封面不足时用第一张补齐，避免看起来像单集。 */
+export function stackCoverUrls(
+  covers?: Array<string | null | undefined>,
+  fallback?: string | null,
+): string[] {
+  const unique: string[] = [];
+  for (const url of [...(covers ?? []), fallback]) {
+    if (url && !unique.includes(url)) unique.push(url);
+  }
+  if (unique.length === 0) return [];
+  while (unique.length < 3) unique.push(unique[0]);
+  return unique.slice(0, 3);
+}
+
 const EXAM_TYPES: CourseExamType[] = ['ielts', 'alevel', 'other'];
 const CONTENT_FORMS: CourseContentForm[] = ['open', 'lecture', 'skill', 'mock'];
 

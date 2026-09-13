@@ -1,22 +1,16 @@
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
 import { Header } from './Header';
 import { MobileNav } from './MobileNav';
+import './product-shell.css';
 
 export function MainLayout() {
-  const { pathname } = useLocation();
-  const isToolsPage = pathname === '/tools' || pathname.startsWith('/tools/');
-
   return (
-    <div
-      style={{
-        display: 'flex',
-        minHeight: '100vh',
-        flexDirection: 'column',
-        backgroundColor: isToolsPage ? '#ffffff' : 'var(--color-background-surface)',
-      }}
-    >
+    <div className="product-shell">
       <Header />
-      <main style={{ flex: 1, paddingTop: 64, paddingBottom: isToolsPage ? 0 : 64 }}>
+      <main>
         <Outlet />
       </main>
       <MobileNav />

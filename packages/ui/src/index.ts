@@ -2,6 +2,7 @@ import './styles/globals.css';
 import './styles/geist-fonts.css';
 
 export * from './lib/utils';
+export { recoverGhostModal, dismissGhostModal } from './lib/dismissGhostModal';
 export * from './theme/geist-theme';
 export * from './theme/GeistThemeProvider';
 

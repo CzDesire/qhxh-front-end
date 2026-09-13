@@ -205,7 +205,14 @@ export function bookedByDate(
     if (!cells[ymd]) continue;
     const indexes = dateWindowsToSlotIndexes([{ start, end }], start);
     for (const index of indexes) {
-      cells[ymd].push({ index, label: item.studentName || item.title || '已有课' });
+      const studentLabel =
+        'students' in item && Array.isArray((item as { students?: { name?: string }[] }).students)
+          ? (item as { students?: { name?: string }[] }).students
+              ?.map((s) => s.name)
+              .filter(Boolean)
+              .join('、')
+          : item.studentName;
+      cells[ymd].push({ index, label: studentLabel || item.title || '已有课' });
     }
     spans[ymd].push({ start, end });
   }

@@ -98,13 +98,27 @@ export interface ListeningPartContent {
   availableParts?: number[];
 }
 
+/** 阅读/听力卷面题组，如 Questions 1–5 */
+export interface IeltsQuestionGroup {
+  title?: string;
+  instruction?: string;
+  qType?: string;
+  from?: number;
+  to?: number;
+  options?: import('./question').QuestionOption[];
+  questionIds?: number[];
+}
+
 export interface ReadingPassageContent {
   setId: string;
   passage: number;
   title: string;
   bodyHtml: string;
+  /** 纯文本正文；有则优先于把 HTML 当录入源 */
+  bodyText?: string;
   durationMinutes: number;
   questions: import('./question').QuestionDto[];
+  questionGroups?: IeltsQuestionGroup[];
   availableParts?: number[];
 }
 

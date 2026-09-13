@@ -1,0 +1,351 @@
+/* 用户端产品壳 — 英伦纸面。规范：docs/design/产品壳-R1-英伦纸面系统.md */
+
+@font-face {
+  font-family: 'Noto Serif SC';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../orionix-landing/fonts/noto-serif-sc-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Noto Serif SC';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../orionix-landing/fonts/noto-serif-sc-500.woff2') format('woff2');
+}
+
+.product-shell {
+  --shell-bg: #f9f8f6;
+  --shell-ink: #141414;
+  --shell-muted: #656565;
+  --shell-muted-2: #a4a4a4;
+  --shell-hairline: #0000000a;
+  --shell-hairline-strong: #00000014;
+  --shell-accent: #ff0000;
+  --shell-cta: #141414;
+  --shell-cta-fg: #f9f8f6;
+  --shell-serif: 'Fraunces Variable', 'Fraunces', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC',
+    serif;
+  --shell-sans: Inter, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
+  --shell-mono: ui-monospace, 'Geist Mono', 'SF Mono', Menlo, monospace;
+  --shell-nav-h: 72px;
+  --shell-tab-h: 0px;
+  --shell-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--shell-bg);
+  color: var(--shell-ink);
+  font-family: var(--shell-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.product-shell > main {
+  flex: 1;
+  padding-top: var(--shell-nav-h);
+  padding-bottom: var(--shell-tab-h);
+}
+
+.shell-display {
+  font-family: var(--shell-serif);
+  font-weight: 320;
+  font-size: clamp(36px, 4.4vw, 52px);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  color: var(--shell-ink);
+}
+
+.shell-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--shell-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--shell-muted);
+}
+
+.shell-kicker i {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--shell-accent);
+  box-shadow: 0 2px 5px rgba(255, 0, 0, 0.25);
+  font-style: normal;
+}
+
+.shell-cta {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--shell-cta) !important;
+  color: var(--shell-cta-fg) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  border: 0 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.shell-cta-sm {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+.shell-cta-ghost {
+  background: transparent !important;
+  color: var(--shell-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--shell-hairline-strong) !important;
+}
+
+/* —— Header —— */
+.shell-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 40;
+  height: var(--shell-nav-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  background: color-mix(in srgb, var(--shell-bg) 86%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--shell-hairline);
+}
+
+.shell-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--shell-ink);
+  text-decoration: none;
+}
+
+.shell-brand-name {
+  font-weight: 500;
+  font-size: 17px;
+  letter-spacing: -0.04em;
+}
+
+.shell-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.shell-nav a {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--shell-ink);
+  opacity: 0.55;
+  text-decoration: none;
+  transition: opacity 0.25s var(--shell-ease);
+}
+
+.shell-nav a:hover {
+  opacity: 0.85;
+}
+
+.shell-nav a.is-active {
+  opacity: 1;
+}
+
+.shell-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shell-menu-toggle {
+  display: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+.shell-menu-toggle span,
+.shell-menu-toggle span::before,
+.shell-menu-toggle span::after {
+  display: block;
+  width: 16px;
+  height: 1.5px;
+  background: var(--shell-ink);
+  position: relative;
+}
+
+.shell-menu-toggle span::before,
+.shell-menu-toggle span::after {
+  content: '';
+  position: absolute;
+  left: 0;
+}
+
+.shell-menu-toggle span::before {
+  top: -5px;
+}
+
+.shell-menu-toggle span::after {
+  top: 5px;
+}
+
+.shell-drawer {
+  position: fixed;
+  inset: var(--shell-nav-h) 0 0 0;
+  z-index: 39;
+  background: var(--shell-bg);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.shell-drawer a {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  color: var(--shell-ink);
+  text-decoration: none;
+  opacity: 0.7;
+}
+
+.shell-drawer a.is-active {
+  opacity: 1;
+}
+
+/* —— Tab bar —— */
+.shell-tabbar {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  height: 64px;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: color-mix(in srgb, var(--shell-bg) 92%, transparent);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--shell-hairline-strong);
+}
+
+.shell-tabbar a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--shell-muted-2);
+  text-decoration: none;
+}
+
+.shell-tabbar a.is-on {
+  color: var(--shell-ink);
+}
+
+.shell-tabbar a i {
+  width: 5px;
+  height: 5px;
+  border-radius: 99px;
+  background: transparent;
+  font-style: normal;
+}
+
+.shell-tabbar a.is-on i {
+  background: var(--shell-accent);
+}
+
+.shell-invite {
+  padding: 36px 36px 28px;
+  background: var(--shell-bg, #f9f8f6);
+  max-width: 520px;
+}
+
+.shell-invite-title {
+  font-family: var(--shell-serif, Georgia, serif);
+  font-weight: 320;
+  font-size: 32px;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  margin: 8px 0 10px;
+}
+
+.shell-invite-copy {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--shell-muted, #656565);
+}
+
+.shell-invite-list {
+  margin: 20px 0 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.shell-invite-list li {
+  padding: 8px 0 8px 16px;
+  font-size: 14px;
+  border-top: 1px solid var(--shell-hairline, #0000000a);
+  position: relative;
+}
+
+.shell-invite-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 15px;
+  width: 5px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--shell-accent, #ff0000);
+}
+
+.shell-invite-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 860px) {
+  .product-shell {
+    --shell-nav-h: 56px;
+    --shell-tab-h: 64px;
+  }
+
+  .shell-header {
+    padding: 0 16px;
+  }
+
+  .shell-nav,
+  .shell-header-right .shell-cta {
+    display: none;
+  }
+
+  .shell-menu-toggle {
+    display: grid;
+  }
+
+  .shell-tabbar {
+    display: flex;
+  }
+
+  .shell-display {
+    font-size: clamp(32px, 9vw, 40px);
+  }
+}

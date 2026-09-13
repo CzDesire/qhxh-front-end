@@ -13,13 +13,22 @@ export function Hero({ image }: { image?: string }) {
     if (!stage || !image) return undefined;
     const ctx = gsap.context(() => {
       if (reduced) {
-        gsap.set(stage, { opacity: 1, scale: 1, rotation: 0 });
+        gsap.set(stage, { opacity: 1, scale: 1 });
         return;
       }
       gsap.fromTo(
         stage,
-        { opacity: 0, scale: 1.12, rotation: 4 },
-        { opacity: 1, scale: 1, rotation: 0, duration: 1.45, ease: 'power3.out', delay: 0.08 },
+        { opacity: 0, scale: 1.08 },
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 1.2,
+          ease: 'power3.out',
+          delay: 0.08,
+          onComplete: () => {
+            gsap.set(stage, { clearProps: 'transform' });
+          },
+        },
       );
     }, root);
     return () => ctx.revert();

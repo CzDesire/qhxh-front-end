@@ -28,9 +28,14 @@ export default function OrionixPage() {
 
   useEffect(() => {
     const root = document.querySelector('.orionix-page');
-    const lenis = new Lenis({ lerp: 0.08, autoRaf: true });
+    const lenis = new Lenis({ lerp: 0.08 });
     const onScroll = () => ScrollTrigger.update();
     lenis.on('scroll', onScroll);
+    const ticker = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(ticker);
+    gsap.ticker.lagSmoothing(0);
 
     const onClick = (event: MouseEvent) => {
       const link = (event.target as HTMLElement).closest(
@@ -61,6 +66,8 @@ export default function OrionixPage() {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('load', refresh);
       lenis.off('scroll', onScroll);
+      gsap.ticker.remove(ticker);
+      gsap.ticker.lagSmoothing(500);
       ScrollTrigger.getAll().forEach((st) => st.kill());
       lenis.destroy();
     };

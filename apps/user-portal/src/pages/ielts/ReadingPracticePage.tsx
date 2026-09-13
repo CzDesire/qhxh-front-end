@@ -5,6 +5,7 @@ import { AnswerSheet } from '../../features/ielts/components/AnswerSheet';
 import { ExamSplitPane } from '../../features/ielts/components/ExamSplitPane';
 import { ExamFooterNav } from '../../features/ielts/components/ExamFooterNav';
 import { PracticeTopBar } from '../../features/ielts/components/PracticeTopBar';
+import { ReadingQuestionGroups } from '../../features/ielts/components/ReadingQuestionGroups';
 import { useSaveDraft, useSubmitPractice } from '../../features/ielts/hooks/usePracticeActions';
 import { useReadingPassage } from '../../features/ielts/hooks/useSubjectContent';
 import { usePracticeStore } from '../../features/ielts/stores/practiceStore';
@@ -73,7 +74,18 @@ export default function ReadingPracticePage() {
     passage: catalog?.passage,
   });
   const questions = data?.questions ?? [];
+  const questionGroups = data?.questionGroups ?? [];
+  const grouped = questionGroups.length > 0;
   const passageIndex = parts.indexOf(passage);
+
+  const selectQuestion = (id: number) => {
+    setCurrentId(id);
+    if (grouped) {
+      document
+        .getElementById(`reading-q-${id}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
 
   const isLoading = !catalog && passageQueries.some((q) => q.isLoading);
   const isError = !catalog && Boolean(currentQuery?.isError);
@@ -138,18 +150,27 @@ export default function ReadingPracticePage() {
               已答 {answeredCount} / {questions.length} 题
             </div>
             {questions.length === 0 && <Text type="supporting">该文章暂无题目。</Text>}
-            {currentQuestion && (
+            {grouped ? (
+              <ReadingQuestionGroups
+                groups={questionGroups}
+                questions={questions}
+                answers={answers}
+                currentId={currentId}
+                onChange={(id, value) => setAnswer(id, value)}
+                onSelect={selectQuestion}
+              />
+            ) : currentQuestion ? (
               <QuestionCard
                 question={currentQuestion}
                 answer={answers[currentQuestion.id] ?? answers[String(currentQuestion.id)]}
                 onChange={(value) => setAnswer(currentQuestion.id, value)}
               />
-            )}
+            ) : null}
             <AnswerSheet
               questions={questions}
               answers={answers}
               currentId={currentId ?? undefined}
-              onSelect={setCurrentId}
+              onSelect={selectQuestion}
             />
           </Stack>
         }
@@ -178,7 +199,7 @@ export default function ReadingPracticePage() {
                       (answers[q.id] ?? answers[String(q.id)]) !== undefined &&
                       (answers[q.id] ?? answers[String(q.id)]) !== '',
                     current: q.id === currentId,
-                    onClick: () => setCurrentId(q.id),
+                    onClick: () => selectQuestion(q.id),
                   }))
                 : undefined,
             onClick: () => changePassage(p),

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, Camera, FileText, GraduationCap, Lock, Map } from 'lucide-react';
+import { BookOpen, BookmarkX, Camera, FileText, GraduationCap, Lock, Map } from 'lucide-react';
 import { Button, EmptyState, Stack, Thinking } from '@qhxh/ui';
 import { Heading } from '@astryxdesign/core/Heading';
 import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
@@ -93,6 +93,13 @@ export default function AlevelPage() {
             icon={<FileText size={18} />}
             locked={!canPractice}
             onClick={() => requirePaid(() => navigate('/alevel/reports'))}
+          />
+          <FeatureEntryCard
+            title="错题集"
+            description="研判丢分后自动收录，客观题可重做，解答题对照细则复盘"
+            icon={<BookmarkX size={18} />}
+            locked={!canPractice}
+            onClick={() => requirePaid(() => navigate('/alevel/wrong-questions'))}
           />
           <FeatureEntryCard
             title="知识点导航"

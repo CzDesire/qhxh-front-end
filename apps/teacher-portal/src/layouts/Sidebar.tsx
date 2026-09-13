@@ -12,6 +12,8 @@ import {
   StickyNote,
   LayoutDashboard,
   Rocket,
+  FileText,
+  FolderOpen,
 } from 'lucide-react';
 import { RouterLink } from '../components/RouterLink';
 import { useDashboard } from '../features/teacher/hooks/useDashboard';
@@ -21,6 +23,8 @@ const MENU_ITEMS = [
   { path: '/schedule', title: '课表', icon: CalendarDays },
   { path: '/availability', title: '可用时间', icon: CalendarClock },
   { path: '/homework', title: '作业', icon: BookOpen },
+  { path: '/lesson-plans', title: '教案', icon: FileText },
+  { path: '/class-materials', title: '资料', icon: FolderOpen },
   { path: '/sprint', title: '满绩冲刺', icon: Rocket, badgeKey: 'sprint' as const },
   { path: '/grading', title: '批改', icon: ClipboardCheck, badgeKey: 'pending' as const },
   { path: '/progress', title: '学生进度', icon: TrendingUp },
