@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Badge, Button, EmptyState, Heading, Stack, Text, TextInput, Thinking } from '@qhxh/ui';
+import { TextInput, Thinking } from '@qhxh/ui';
 import { ChevronRight, FileText, Folder, Heart, Image as ImageIcon, Search } from 'lucide-react';
 import type { JijingFolderTreeNode, JijingNode } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
@@ -12,7 +12,7 @@ import {
 import '../../features/ielts/jijing-library.css';
 
 function formatSize(bytes?: number | null) {
-  if (bytes == null || bytes <= 0) return '—';
+  if (bytes == null || bytes <= 0) return '';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -56,20 +56,24 @@ export default function JijingListPage() {
   return (
     <IeltsPageShell>
       <div className="jijing-lib">
-        <Stack gap={2}>
-          <Heading level={1}>机经资料库</Heading>
-          <Text type="supporting">按文件夹浏览考试回忆与资料，支持 PDF / PPT / Word 在线预览</Text>
-        </Stack>
+        <div>
+          <div className="shell-kicker">
+            <i /> 机经
+          </div>
+          <h1 className="shell-display">机经资料库</h1>
+          <p className="jijing-lib-lede">按文件夹浏览考试回忆与讲义，打开即可预览。</p>
+        </div>
 
-        <TextInput
-          label="搜索"
-          isLabelHidden
-          placeholder="搜索资料名称"
-          value={search}
-          onChange={setSearch}
-          startIcon={<Search size={16} />}
-          style={{ maxWidth: 400 }}
-        />
+        <div className="jijing-lib-search">
+          <TextInput
+            label="搜索"
+            isLabelHidden
+            placeholder="搜索资料名称"
+            value={search}
+            onChange={setSearch}
+            startIcon={<Search size={16} />}
+          />
+        </div>
 
         <div className="jijing-lib-layout">
           <aside className="jijing-lib-tree">
@@ -119,49 +123,44 @@ export default function JijingListPage() {
 
             {listing.isLoading ? (
               <div style={{ padding: 48, display: 'flex', justifyContent: 'center' }}>
-                <Thinking label="加载机经…" />
+                <Thinking label="加载中…" />
               </div>
             ) : rows.length === 0 ? (
-              <div style={{ padding: 32 }}>
-                <EmptyState
-                  title={search.trim() ? '没有匹配的资料' : '此文件夹是空的'}
-                  description="管理员上传后将显示在这里"
-                />
+              <div className="shell-empty" style={{ padding: '32px 18px' }}>
+                <div className="shell-kicker">
+                  <i /> 机经
+                </div>
+                <h2>{search.trim() ? '没有匹配的资料' : '此文件夹是空的'}</h2>
+                <p>管理员上传后将显示在这里。</p>
               </div>
             ) : (
               rows.map((row) => (
-                <div key={row.id} className="jijing-lib-row" style={{ display: 'grid' }}>
+                <div key={row.id} className="jijing-lib-row">
                   <button type="button" className="jijing-lib-name" onClick={() => openNode(row)}>
                     <NodeIcon node={row} />
                     <span>{row.name}</span>
                   </button>
-                  <Badge label={typeLabel(row)} />
+                  <span className="jijing-lib-mark">{typeLabel(row)}</span>
                   <span className="jijing-lib-size">
-                    <Text type="supporting">
-                      {row.nodeType === 'folder' ? '' : formatSize(row.fileSize)}
-                    </Text>
+                    {row.nodeType === 'folder' ? '' : formatSize(row.fileSize)}
                   </span>
                   {row.nodeType === 'folder' ? (
-                    <span className="jijing-lib-fav" />
+                    <button
+                      type="button"
+                      className="shell-cta shell-cta-sm shell-cta-ghost"
+                      onClick={() => openNode(row)}
+                    >
+                      打开
+                    </button>
                   ) : (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      isIconOnly
-                      label="收藏"
-                      icon={
-                        <Heart
-                          size={16}
-                          fill={row.isFavorite ? 'var(--geist-red-700, #fc0035)' : 'transparent'}
-                          color={
-                            row.isFavorite
-                              ? 'var(--geist-red-700, #fc0035)'
-                              : 'var(--color-text-secondary)'
-                          }
-                        />
-                      }
+                    <button
+                      type="button"
+                      className={`jijing-lib-fav-btn${row.isFavorite ? ' is-on' : ''}`}
+                      aria-label="收藏"
                       onClick={() => favorite.mutate(row.id)}
-                    />
+                    >
+                      <Heart size={16} fill={row.isFavorite ? 'currentColor' : 'transparent'} />
+                    </button>
                   )}
                 </div>
               ))

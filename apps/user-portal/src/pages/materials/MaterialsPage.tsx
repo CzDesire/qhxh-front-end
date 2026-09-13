@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Download, Eye, FileText, Film } from 'lucide-react';
 import { useAuthStore } from '@qhxh/auth';
-import { Badge, Button, EmptyState, Heading, Stack, Text, Thinking } from '@qhxh/ui';
+import { Text, Thinking } from '@qhxh/ui';
 import {
   fetchMaterialDownload,
   fetchMaterials,
@@ -11,7 +11,7 @@ import {
 import { BusinessError } from '@qhxh/api';
 
 function formatSize(bytes?: number | null): string {
-  if (bytes == null || bytes <= 0) return '—';
+  if (bytes == null || bytes <= 0) return '';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -57,113 +57,118 @@ export default function MaterialsPage() {
   };
 
   return (
-    <Stack
-      gap={5}
-      style={{ maxWidth: 960, margin: '0 auto', padding: 'var(--spacing-8) var(--spacing-6)' }}
-    >
-      <Stack gap={2}>
-        <Heading level={1} style={{ fontSize: 'clamp(24px, 3vw, 32px)' }}>
-          教辅资料
-        </Heading>
-        <Text type="body" color="secondary">
-          在线预览 PDF / 视频，付费资料下载需会员权限
-        </Text>
-      </Stack>
+    <div className="shell-page">
+      <style>{`
+        .materials-lede {
+          margin: 10px 0 28px;
+          max-width: 34em;
+          font-size: 15px;
+          line-height: 1.65;
+          color: var(--shell-muted);
+        }
+        .materials-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 16px;
+          align-items: center;
+          justify-content: space-between;
+          padding: 16px 18px;
+          border-radius: var(--shell-radius);
+          border: 1px solid var(--shell-hairline-strong);
+          background: var(--shell-surface);
+        }
+        .materials-row + .materials-row { margin-top: 8px; }
+        .materials-icon {
+          width: 40px;
+          height: 40px;
+          border-radius: var(--shell-radius);
+          background: var(--shell-paper);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          color: var(--shell-ink);
+        }
+        .materials-mark {
+          font-size: 12px;
+          color: var(--shell-muted);
+        }
+        .materials-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      `}</style>
+      <div className="shell-kicker">
+        <i /> 教辅
+      </div>
+      <h1 className="shell-display">教辅资料</h1>
+      <p className="materials-lede">在线预览讲义与视频。付费资料下载需开通完整练习。</p>
 
       {msg ? (
-        <Text type="supporting" style={{ color: 'var(--geist-red-700)' }}>
+        <Text type="supporting" style={{ color: 'var(--shell-danger)', marginBottom: 16 }}>
           {msg}
         </Text>
       ) : null}
 
       {loading ? (
-        <Thinking label="加载资料…" />
+        <Thinking label="加载中…" />
       ) : rows.length === 0 ? (
-        <EmptyState title="暂无资料" description="管理员上传后将显示在此列表" />
+        <div className="shell-empty">
+          <div className="shell-kicker">
+            <i /> 教辅
+          </div>
+          <h2>暂无资料</h2>
+          <p>管理员上传后将显示在此列表。</p>
+        </div>
       ) : (
-        <Stack gap={3}>
+        <div>
           {rows.map((m) => {
             const isVideo = (m.category || '').toLowerCase().includes('video');
+            const size = formatSize(m.fileSize);
             return (
-              <article
-                key={m.id}
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: 16,
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: 'var(--spacing-4)',
-                  borderRadius: 12,
-                  border: '1px solid var(--color-border)',
-                  background: 'var(--color-background-surface)',
-                }}
-              >
+              <article key={m.id} className="materials-row">
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center', minWidth: 0 }}>
-                  <div
-                    style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 10,
-                      background: 'var(--geist-gray-100)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
+                  <div className="materials-icon">
                     {isVideo ? <Film size={18} /> : <FileText size={18} />}
                   </div>
-                  <Stack gap={1} style={{ minWidth: 0 }}>
+                  <div style={{ minWidth: 0 }}>
                     <Text type="label" weight="semibold" maxLines={1}>
                       {m.title}
                     </Text>
                     <div
-                      style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}
+                      style={{
+                        display: 'flex',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        marginTop: 4,
+                      }}
                     >
-                      {m.category ? (
-                        <Badge label={m.category} style={{ background: 'var(--geist-gray-100)' }} />
-                      ) : null}
-                      {m.needPaid === 1 ? (
-                        <Badge
-                          label="会员下载"
-                          style={{
-                            background: 'var(--geist-amber-100)',
-                            color: 'var(--geist-amber-900)',
-                          }}
-                        />
-                      ) : (
-                        <Badge
-                          label="免费下载"
-                          style={{
-                            background: 'var(--geist-blue-100)',
-                            color: 'var(--geist-blue-800)',
-                          }}
-                        />
-                      )}
-                      <Text type="supporting" color="secondary" size="sm">
-                        {formatSize(m.fileSize)}
-                      </Text>
+                      {m.category ? <span className="materials-mark">{m.category}</span> : null}
+                      <span className="materials-mark">
+                        {m.needPaid === 1 ? '会员下载' : '免费'}
+                      </span>
+                      {size ? <span className="materials-mark">{size}</span> : null}
                     </div>
-                  </Stack>
+                  </div>
                 </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <Link to={`/materials/${m.id}`} style={{ textDecoration: 'none' }}>
-                    <Button label="预览" variant="secondary" size="sm" icon={<Eye size={14} />} />
+                <div className="materials-actions">
+                  <Link
+                    to={`/materials/${m.id}`}
+                    className="shell-cta shell-cta-sm shell-cta-ghost"
+                  >
+                    <Eye size={14} /> 预览
                   </Link>
-                  <Button
-                    label="下载"
-                    variant="primary"
-                    size="sm"
-                    icon={<Download size={14} />}
+                  <button
+                    type="button"
+                    className="shell-cta shell-cta-sm"
                     onClick={() => void onDownload(m.id)}
-                  />
+                  >
+                    <Download size={14} /> 下载
+                  </button>
                 </div>
               </article>
             );
           })}
-        </Stack>
+        </div>
       )}
-    </Stack>
+    </div>
   );
 }

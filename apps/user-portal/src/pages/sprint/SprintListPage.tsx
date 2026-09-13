@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EmptyState, Thinking } from '@qhxh/ui';
+import { Thinking } from '@qhxh/ui';
 import { useSprintTasks } from '../../features/sprint/hooks/useSprintTasks';
 import { SprintEmpty } from '../../features/sprint/components/SprintEmpty';
 import { SprintHero } from '../../features/sprint/components/SprintHero';
@@ -26,7 +26,10 @@ export default function SprintListPage() {
             <Thinking label="加载中…" />
           ) : rows.length === 0 ? (
             status ? (
-              <EmptyState title="这个状态下没有任务" />
+              <div className="shell-empty">
+                <h2>这个状态下没有任务</h2>
+                <p>换一个筛选，或上传新的作业。</p>
+              </div>
             ) : (
               <SprintEmpty />
             )

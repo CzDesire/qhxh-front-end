@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, EmptyState, Stack, Text, Thinking } from '@qhxh/ui';
+import { Stack, Text, Thinking } from '@qhxh/ui';
 import { ArrowLeft } from 'lucide-react';
 import { useMyTeachResource, useResourceDownload } from '../../features/classroom/hooks';
 
@@ -16,21 +16,29 @@ export default function ResourceDetailPage() {
 
   if (detail.isLoading) return <Thinking variant="page" label="加载中…" />;
   if (!detail.data) {
-    return <EmptyState title="内容不存在" description="可能尚未发布或未指派给你" />;
+    return (
+      <div className="shell-empty classroom-empty">
+        <div className="shell-kicker">
+          <i /> 资料
+        </div>
+        <h2>内容不存在</h2>
+        <p>可能尚未发布或未指派给你。</p>
+      </div>
+    );
   }
 
   const item = detail.data;
 
   return (
     <Stack gap={4}>
-      <Button
-        label="返回"
-        icon={<ArrowLeft size={16} />}
-        variant="secondary"
-        size="sm"
-        isIconOnly
+      <button
+        type="button"
+        className="shell-cta shell-cta-sm shell-cta-ghost"
         onClick={() => navigate(back)}
-      />
+        aria-label="返回"
+      >
+        <ArrowLeft size={16} /> 返回
+      </button>
       <Text type="display-2" as="h2">
         {item.title}
       </Text>
@@ -47,13 +55,14 @@ export default function ResourceDetailPage() {
         <Stack gap={2}>
           <Text type="label">附件</Text>
           {item.files.map((file) => (
-            <Button
+            <button
               key={file.id}
-              label={file.originalName || '下载'}
-              variant="secondary"
-              size="sm"
+              type="button"
+              className="shell-cta shell-cta-sm"
               onClick={() => download.mutate({ resourceId: item.id, fileId: file.id })}
-            />
+            >
+              {file.originalName || '下载'}
+            </button>
           ))}
         </Stack>
       ) : (

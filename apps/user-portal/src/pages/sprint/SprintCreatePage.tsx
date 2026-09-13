@@ -1,16 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  AttachmentRow,
-  Button,
-  EmptyState,
-  FileDropzone,
-  Heading,
-  Stack,
-  Text,
-  TextArea,
-  TextInput,
-} from '@qhxh/ui';
+import { AttachmentRow, FileDropzone, Stack, Text, TextArea, TextInput } from '@qhxh/ui';
 import { BusinessError } from '@qhxh/api';
 import type { SprintFileBindDto } from '@qhxh/types';
 import { SPRINT_FILE_ACCEPT, SPRINT_MAX_FILES, formatFileSize } from '@qhxh/utils';
@@ -91,10 +81,19 @@ export default function SprintCreatePage() {
       <div className="sprint-shell sprint-shell-narrow">
         <div className="sprint-form">
           <Stack gap={2} hAlign="start">
-            <Button label="返回列表" variant="ghost" onClick={() => navigate('/sprint')} />
-            <Heading level={1} style={{ fontSize: 'clamp(24px, 3vw, 32px)' }}>
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm shell-cta-ghost"
+              onClick={() => navigate('/sprint')}
+            >
+              返回列表
+            </button>
+            <div className="shell-kicker">
+              <i /> 满绩冲刺
+            </div>
+            <h1 className="shell-display" style={{ fontSize: 'clamp(28px, 4vw, 40px)' }}>
               把作业交出去
-            </Heading>
+            </h1>
             <Text type="body" color="secondary">
               选择文件和老师，答案会回到同一条任务
             </Text>
@@ -103,7 +102,10 @@ export default function SprintCreatePage() {
           {teachers.isLoading ? (
             <Text type="supporting">加载教师列表…</Text>
           ) : rows.length === 0 ? (
-            <EmptyState title="暂无在职教师可指定" />
+            <div className="shell-empty">
+              <h2>暂无在职教师可指定</h2>
+              <p>请联系班主任安排老师后再提交。</p>
+            </div>
           ) : (
             <>
               <TextInput
@@ -150,18 +152,27 @@ export default function SprintCreatePage() {
               />
 
               {msg ? (
-                <Text type="supporting" style={{ color: 'var(--geist-red-700)' }}>
+                <Text type="supporting" style={{ color: 'var(--shell-danger)' }}>
                   {msg}
                 </Text>
               ) : null}
 
               <div className="sprint-sticky-bar">
-                <Button label="返回" variant="ghost" onClick={() => navigate('/sprint')} />
-                <Button
-                  label="交给这位老师"
-                  isDisabled={create.isPending || uploading || rows.length === 0}
+                <button
+                  type="button"
+                  className="shell-cta shell-cta-ghost"
+                  onClick={() => navigate('/sprint')}
+                >
+                  返回
+                </button>
+                <button
+                  type="button"
+                  className="shell-cta"
+                  disabled={create.isPending || uploading || rows.length === 0}
                   onClick={() => void onCreate()}
-                />
+                >
+                  交给这位老师
+                </button>
               </div>
             </>
           )}

@@ -64,15 +64,7 @@ export function SprintTeacherPicker({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="搜索老师姓名或科目"
-          style={{
-            marginTop: 12,
-            width: '100%',
-            height: 40,
-            borderRadius: 10,
-            border: '1px solid var(--color-border)',
-            paddingInline: 12,
-            font: 'inherit',
-          }}
+          className="sprint-search"
         />
       ) : null}
       <div

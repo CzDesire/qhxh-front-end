@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Download } from 'lucide-react';
 import { useAuthStore } from '@qhxh/auth';
-import { Button, Heading, Stack, Text, Thinking, VideoPlayer, PDFViewer } from '@qhxh/ui';
+import { Stack, Text, Thinking, VideoPlayer, PDFViewer } from '@qhxh/ui';
 import {
   fetchMaterialDownload,
   fetchMaterialPreview,
@@ -61,36 +61,34 @@ export default function MaterialPreviewPage() {
 
   if (!hydrated || loading) {
     return (
-      <div style={{ padding: 'var(--spacing-10)', display: 'flex', justifyContent: 'center' }}>
-        <Thinking variant="page" label="加载预览…" />
+      <div className="shell-page" style={{ display: 'flex', justifyContent: 'center' }}>
+        <Thinking variant="page" label="加载中…" />
       </div>
     );
   }
 
   return (
-    <div style={{ maxWidth: 960, margin: '0 auto', padding: 'var(--spacing-6)' }}>
+    <div className="shell-page" style={{ maxWidth: 960 }}>
       <Link
         to="/materials"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 8,
-          color: 'var(--color-text-secondary)',
-          textDecoration: 'none',
-          marginBottom: 16,
-          fontSize: 14,
-        }}
+        className="shell-link"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 16 }}
       >
         <ArrowLeft size={16} /> 返回资料列表
       </Link>
 
       {error && !preview ? (
-        <Stack gap={3}>
-          <Text type="body" color="secondary">
-            {error}
-          </Text>
-          <Button label="返回" variant="secondary" onClick={() => navigate('/materials')} />
-        </Stack>
+        <div className="shell-empty">
+          <h2>无法预览</h2>
+          <p>{error}</p>
+          <button
+            type="button"
+            className="shell-cta shell-cta-ghost"
+            onClick={() => navigate('/materials')}
+          >
+            返回
+          </button>
+        </div>
       ) : preview ? (
         <Stack gap={4}>
           <div
@@ -102,18 +100,19 @@ export default function MaterialPreviewPage() {
               justifyContent: 'space-between',
             }}
           >
-            <Heading level={1} style={{ fontSize: 24 }}>
+            <h1 className="shell-display" style={{ fontSize: 'clamp(28px, 4vw, 40px)' }}>
               {preview.title}
-            </Heading>
-            <Button
-              label="下载"
-              variant="primary"
-              icon={<Download size={16} />}
+            </h1>
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm"
               onClick={() => void onDownload()}
-            />
+            >
+              <Download size={16} /> 下载
+            </button>
           </div>
           {error ? (
-            <Text type="supporting" style={{ color: 'var(--geist-red-700)' }}>
+            <Text type="supporting" style={{ color: 'var(--shell-danger)' }}>
               {error}
             </Text>
           ) : null}
@@ -122,18 +121,13 @@ export default function MaterialPreviewPage() {
           ) : preview.type === 'pdf' && preview.previewUrl ? (
             <PDFViewer url={preview.previewUrl} />
           ) : (
-            <Stack
-              gap={2}
-              style={{
-                padding: 48,
-                borderRadius: 12,
-                border: '1px dashed var(--color-border)',
-                textAlign: 'center',
-              }}
-            >
-              <Text type="body">该文件格式暂不支持在线预览</Text>
-              <Button label="下载文件" variant="primary" onClick={() => void onDownload()} />
-            </Stack>
+            <div className="shell-empty">
+              <h2>暂不支持在线预览</h2>
+              <p>可以下载后用本机软件打开。</p>
+              <button type="button" className="shell-cta" onClick={() => void onDownload()}>
+                下载文件
+              </button>
+            </div>
           )}
         </Stack>
       ) : null}

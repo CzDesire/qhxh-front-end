@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Avatar, Button, Heading, Stack, Text, TextInput, Thinking } from '@qhxh/ui';
+import { Avatar, Stack, Text, TextInput, Thinking } from '@qhxh/ui';
 import { usePermissionStore } from '@qhxh/auth';
 import { updateProfile } from '../../features/profile/api';
 import { useCurrentUser } from '../../features/profile/hooks/useCurrentUser';
@@ -72,7 +72,9 @@ export default function InfoPage() {
   return (
     <Stack gap={6}>
       <Stack gap={1}>
-        <Heading level={2}>基本信息</Heading>
+        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 500, letterSpacing: '-0.03em' }}>
+          基本信息
+        </h2>
         <Text type="supporting">更新昵称、联系方式与头像</Text>
       </Stack>
 
@@ -80,10 +82,11 @@ export default function InfoPage() {
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 'var(--spacing-4)',
-          padding: 'var(--spacing-4)',
-          borderRadius: 12,
-          background: 'var(--color-gray-100)',
+          gap: 16,
+          padding: 16,
+          borderRadius: 'var(--shell-radius)',
+          background: 'var(--shell-paper)',
+          border: '1px solid var(--shell-hairline-strong)',
         }}
       >
         <Avatar name={displayName} src={avatar || undefined} size={72} alt={displayName} />
@@ -140,7 +143,7 @@ export default function InfoPage() {
           type="body"
           style={{
             fontSize: 14,
-            color: message.type === 'ok' ? 'var(--color-green-800)' : 'var(--color-red-700)',
+            color: message.type === 'ok' ? 'var(--shell-ink)' : 'var(--shell-danger)',
           }}
         >
           {message.text}
@@ -148,12 +151,22 @@ export default function InfoPage() {
       ) : null}
 
       <Stack direction="horizontal" gap={3}>
-        <Button
-          label={saving ? '保存中…' : '保存修改'}
-          onClick={handleSave}
-          isDisabled={!dirty || saving}
-        />
-        <Button label="取消" variant="secondary" onClick={handleReset} isDisabled={!dirty || saving} />
+        <button
+          type="button"
+          className="shell-cta"
+          disabled={!dirty || saving}
+          onClick={() => void handleSave()}
+        >
+          {saving ? '保存中…' : '保存修改'}
+        </button>
+        <button
+          type="button"
+          className="shell-cta shell-cta-ghost"
+          onClick={handleReset}
+          disabled={!dirty || saving}
+        >
+          取消
+        </button>
       </Stack>
     </Stack>
   );
