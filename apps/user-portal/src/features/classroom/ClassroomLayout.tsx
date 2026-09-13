@@ -11,9 +11,12 @@ const TABS = [
 export default function ClassroomLayout() {
   return (
     <div className="classroom-page">
-      <div className="classroom-hero">
-        <h1>我的课堂</h1>
-        <p>查看课表、教案、资料，并提交老师布置的作业</p>
+      <header className="classroom-head">
+        <div className="shell-kicker">
+          <i /> 课堂
+        </div>
+        <h1 className="shell-display">我的课堂</h1>
+        <p className="classroom-lede">查看课表、教案、资料，并提交老师布置的作业。</p>
         <nav className="classroom-tabs" aria-label="课堂分区">
           {TABS.map((tab) => (
             <NavLink
@@ -25,7 +28,7 @@ export default function ClassroomLayout() {
             </NavLink>
           ))}
         </nav>
-      </div>
+      </header>
       <div className="classroom-body">
         <Outlet />
       </div>

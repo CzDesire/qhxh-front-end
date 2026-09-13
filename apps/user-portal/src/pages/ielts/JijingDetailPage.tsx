@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import DOMPurify from 'dompurify';
-import { Button, Heading, Stack, Text, Thinking, PDFViewer } from '@qhxh/ui';
+import { Stack, Text, Thinking, PDFViewer } from '@qhxh/ui';
 import { ArrowLeft, Download, Heart } from 'lucide-react';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import {
@@ -38,7 +38,16 @@ export default function JijingDetailPage() {
   if (!data && !node.data) {
     return (
       <IeltsPageShell>
-        <Text>资料不存在</Text>
+        <div className="shell-empty">
+          <div className="shell-kicker">
+            <i /> 机经
+          </div>
+          <h2>资料不存在</h2>
+          <p>可能已下架，或链接已失效。</p>
+          <Link to="/ielts/jijing" className="shell-cta">
+            返回目录
+          </Link>
+        </div>
       </IeltsPageShell>
     );
   }
@@ -51,46 +60,37 @@ export default function JijingDetailPage() {
   return (
     <IeltsPageShell maxWidth={960}>
       <div className="jijing-lib">
-        <Link
-          to={parentHref}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            color: 'var(--color-text-secondary)',
-            textDecoration: 'none',
-            fontSize: 14,
-          }}
-        >
+        <Link to={parentHref} className="jijing-lib-back">
           <ArrowLeft size={16} /> 返回目录
         </Link>
 
         <Stack direction="horizontal" hAlign="between" vAlign="start" wrap="wrap">
           <Stack gap={1}>
-            <Heading level={1}>{data?.name || node.data?.name}</Heading>
+            <h1 className="shell-display" style={{ fontSize: 'clamp(28px, 4vw, 40px)' }}>
+              {data?.name || node.data?.name}
+            </h1>
             <Text type="supporting">
               {data?.nodeType === 'article' ? '文章' : data?.ext ? data.ext.toUpperCase() : '资料'}
               {data?.viewCount != null ? ` · 浏览 ${data.viewCount}` : ''}
             </Text>
           </Stack>
-          <Stack direction="horizontal" gap={2}>
+          <div className="jijing-lib-actions">
             {data?.nodeType !== 'folder' ? (
-              <Button
-                variant="secondary"
-                label={data?.isFavorite ? '已收藏' : '收藏'}
-                icon={
-                  <Heart
-                    size={16}
-                    fill={data?.isFavorite ? 'var(--geist-red-700, #fc0035)' : 'transparent'}
-                  />
-                }
+              <button
+                type="button"
+                className="shell-cta shell-cta-sm shell-cta-ghost"
                 onClick={() => favorite.mutate(data?.id || nodeId)}
-              />
+              >
+                <Heart size={16} fill={data?.isFavorite ? 'currentColor' : 'transparent'} />
+                {data?.isFavorite ? '已收藏' : '收藏'}
+              </button>
             ) : null}
             {data?.previewType && data.previewType !== 'article' ? (
-              <Button label="下载" icon={<Download size={16} />} onClick={onDownload} />
+              <button type="button" className="shell-cta shell-cta-sm" onClick={onDownload}>
+                <Download size={16} /> 下载
+              </button>
             ) : null}
-          </Stack>
+          </div>
         </Stack>
 
         <div className="jijing-lib-preview">
@@ -117,10 +117,13 @@ export default function JijingDetailPage() {
               )}
             </div>
           ) : (
-            <Stack gap={2} style={{ padding: 48, textAlign: 'center' }}>
-              <Text type="body">该文件格式暂不支持在线预览</Text>
-              <Button label="下载文件" onClick={onDownload} />
-            </Stack>
+            <div className="shell-empty" style={{ padding: 48 }}>
+              <h2>暂不支持在线预览</h2>
+              <p>可以下载后用本机软件打开。</p>
+              <button type="button" className="shell-cta" onClick={onDownload}>
+                下载文件
+              </button>
+            </div>
           )}
         </div>
       </div>

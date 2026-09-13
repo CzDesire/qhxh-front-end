@@ -1,4 +1,4 @@
-import { Badge, Button, EmptyState, Stack, Text, Thinking } from '@qhxh/ui';
+import { Stack, Text, Thinking } from '@qhxh/ui';
 import type { ScheduleDto } from '@qhxh/types';
 import { useMySchedule } from '../../features/classroom/hooks';
 import { getClassInEnterState, openClassIn } from '../../features/classroom/classin';
@@ -9,14 +9,6 @@ const STATUS_LABEL: Record<string, string> = {
   done: '已完成',
   cancelled: '已取消',
   rescheduled: '已调课',
-};
-
-const STATUS_VARIANT: Record<string, 'info' | 'success' | 'error' | 'warning' | 'neutral'> = {
-  scheduled: 'info',
-  completed: 'success',
-  done: 'success',
-  cancelled: 'error',
-  rescheduled: 'warning',
 };
 
 function formatWhen(s: string) {
@@ -34,7 +26,15 @@ export default function ClassroomSchedulePage() {
   if (isLoading) return <Thinking variant="page" label="加载中…" />;
 
   if (!rows.length) {
-    return <EmptyState title="还没有排课" description="管理员为你预约课后，课表会显示在这里" />;
+    return (
+      <div className="shell-empty classroom-empty">
+        <div className="shell-kicker">
+          <i /> 课表
+        </div>
+        <h2>还没有排课</h2>
+        <p>管理员为你预约课后，课表会显示在这里。</p>
+      </div>
+    );
   }
 
   const upcoming = rows.filter((s) => s.status === 'scheduled');
@@ -52,14 +52,14 @@ function Section({ title, items }: { title: string; items: ScheduleDto[] }) {
   if (!items.length) {
     return (
       <Stack gap={2}>
-        <Text type="label">{title}</Text>
+        <p className="classroom-section-label">{title}</p>
         <Text type="supporting">暂无</Text>
       </Stack>
     );
   }
   return (
     <Stack gap={2}>
-      <Text type="label">{title}</Text>
+      <p className="classroom-section-label">{title}</p>
       {items.map((item) => (
         <article key={item.id} className="classroom-card">
           <Stack
@@ -74,10 +74,9 @@ function Section({ title, items }: { title: string; items: ScheduleDto[] }) {
                 <Text type="body" weight="semibold">
                   {item.title || '课程'}
                 </Text>
-                <Badge
-                  label={STATUS_LABEL[item.status || 'scheduled'] || item.status || '已排课'}
-                  variant={STATUS_VARIANT[item.status || 'scheduled'] || 'neutral'}
-                />
+                <span className="classroom-mark">
+                  {STATUS_LABEL[item.status || 'scheduled'] || item.status || '已排课'}
+                </span>
               </Stack>
               <div className="classroom-meta">
                 {formatWhen(item.startTime)} – {formatWhen(item.endTime).slice(-5)}
@@ -105,15 +104,16 @@ function EnterButton({ schedule }: { schedule: ScheduleDto }) {
   }
   return (
     <span title={state.enterable ? '打开 ClassIn' : state.reason}>
-      <Button
-        label="进入教室"
-        size="sm"
-        variant="secondary"
-        isDisabled={!state.enterable}
+      <button
+        type="button"
+        className="shell-cta shell-cta-sm"
+        disabled={!state.enterable}
         onClick={() => {
           if (state.enterable && schedule.classinUrl) openClassIn(schedule.classinUrl);
         }}
-      />
+      >
+        进入教室
+      </button>
     </span>
   );
 }

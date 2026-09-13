@@ -1,5 +1,5 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Card, EmptyState, Grid, Heading, Stack, StatCard, Text, Thinking } from '@qhxh/ui';
+import { Stack, Text, Thinking } from '@qhxh/ui';
 import {
   useMeWrongQuestions,
   useMeWrongStats,
@@ -57,41 +57,120 @@ export default function ProfileWrongQuestionsPage() {
 
   return (
     <Stack gap={4}>
+      <style>{`
+        .profile-wq-tabs {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 28px;
+          border-bottom: 1px solid var(--shell-hairline-strong);
+        }
+        .profile-wq-tab {
+          appearance: none;
+          border: 0;
+          background: transparent;
+          padding: 0 0 14px;
+          margin-bottom: -1px;
+          border-bottom: 1px solid transparent;
+          font: inherit;
+          font-size: 14px;
+          color: var(--shell-muted);
+          cursor: pointer;
+        }
+        .profile-wq-tab.is-on {
+          color: var(--shell-ink);
+          border-bottom-color: var(--shell-ink);
+        }
+        .profile-wq-stats {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .profile-wq-stat {
+          padding: 12px 14px;
+          border: 1px solid var(--shell-hairline-strong);
+          border-radius: var(--shell-radius);
+          background: var(--shell-paper);
+        }
+        .profile-wq-stat span {
+          display: block;
+          font-size: 12px;
+          color: var(--shell-muted);
+        }
+        .profile-wq-stat strong {
+          display: block;
+          margin-top: 4px;
+          font-size: 20px;
+          font-weight: 500;
+          letter-spacing: -0.03em;
+        }
+        .profile-wq-row {
+          display: block;
+          padding: 16px 18px;
+          border: 1px solid var(--shell-hairline-strong);
+          border-radius: var(--shell-radius);
+          background: var(--shell-surface);
+        }
+        .profile-wq-row + .profile-wq-row { margin-top: 8px; }
+        .profile-wq-select {
+          height: 36px;
+          border-radius: var(--shell-radius);
+          border: 1px solid var(--shell-hairline-strong);
+          padding-inline: 12px;
+          background: var(--shell-surface);
+          color: var(--shell-ink);
+          font: inherit;
+        }
+        @media (max-width: 720px) {
+          .profile-wq-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+      `}</style>
       <div>
-        <Heading level={2}>错题集</Heading>
+        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 500, letterSpacing: '-0.03em' }}>
+          错题集
+        </h2>
         <Text type="supporting">汇总雅思真题与 A-Level 丢分题，复习时跳回对应模块。</Text>
       </div>
 
       {statsLoading ? (
         <Thinking />
       ) : (
-        <Grid columns={{ minWidth: 120, max: 4 }} gap={3}>
-          <StatCard title="合计" value={total?.total ?? 0} />
-          <StatCard title="未掌握" value={total?.unmastered ?? 0} />
-          <StatCard title="雅思" value={stats?.ielts?.total ?? 0} />
-          <StatCard title="A-Level" value={stats?.alevel?.total ?? 0} />
-        </Grid>
+        <div className="profile-wq-stats">
+          <div className="profile-wq-stat">
+            <span>合计</span>
+            <strong>{total?.total ?? 0}</strong>
+          </div>
+          <div className="profile-wq-stat">
+            <span>未掌握</span>
+            <strong>{total?.unmastered ?? 0}</strong>
+          </div>
+          <div className="profile-wq-stat">
+            <span>雅思</span>
+            <strong>{stats?.ielts?.total ?? 0}</strong>
+          </div>
+          <div className="profile-wq-stat">
+            <span>A-Level</span>
+            <strong>{stats?.alevel?.total ?? 0}</strong>
+          </div>
+        </div>
       )}
 
-      <Stack direction="horizontal" gap={2} wrap="wrap">
-        {EXAM_TABS.map((tab) => (
-          <Button
-            key={tab.value}
-            size="sm"
-            variant={examType === tab.value ? 'primary' : 'secondary'}
-            label={tab.label}
-            onClick={() => setParam('examType', tab.value)}
-          />
-        ))}
+      <Stack direction="horizontal" gap={3} wrap="wrap" vAlign="center">
+        <div className="profile-wq-tabs" role="tablist" aria-label="考试类型">
+          {EXAM_TABS.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              className={`profile-wq-tab${examType === tab.value ? ' is-on' : ''}`}
+              onClick={() => setParam('examType', tab.value)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
         <select
           value={status}
           onChange={(e) => setParam('status', e.target.value)}
-          style={{
-            height: 36,
-            borderRadius: 6,
-            border: '1px solid var(--color-border)',
-            paddingInline: 12,
-          }}
+          className="profile-wq-select"
         >
           {STATUS_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -104,23 +183,28 @@ export default function ProfileWrongQuestionsPage() {
       {isLoading ? (
         <Thinking />
       ) : !data?.rows?.length ? (
-        <EmptyState
-          title="还没有错题"
-          description="完成雅思听/读或 A-Level 研判后，丢分题会自动出现在这里"
-          actions={
-            <Stack direction="horizontal" gap={2}>
-              <Button size="sm" label="去雅思练习" onClick={() => navigate('/ielts/practice')} />
-              <Button
-                size="sm"
-                variant="secondary"
-                label="去 A-Level"
-                onClick={() => navigate('/alevel/practice')}
-              />
-            </Stack>
-          }
-        />
+        <div className="shell-empty">
+          <h2>还没有错题</h2>
+          <p>完成雅思听/读或 A-Level 研判后，丢分题会自动出现在这里。</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm"
+              onClick={() => navigate('/ielts/practice')}
+            >
+              去雅思练习
+            </button>
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm shell-cta-ghost"
+              onClick={() => navigate('/alevel/practice')}
+            >
+              去 A-Level
+            </button>
+          </div>
+        </div>
       ) : (
-        <Stack gap={3}>
+        <div>
           {data.rows.map((item) => {
             const path =
               item.detailPath ||
@@ -128,7 +212,7 @@ export default function ProfileWrongQuestionsPage() {
                 ? `/ielts/wrong-questions/${item.wqId ?? item.id}`
                 : `/alevel/wrong-questions/${item.wqId ?? item.id}`);
             return (
-              <Card key={`${item.examType}-${item.id}`} padding={4}>
+              <article key={`${item.examType}-${item.id}`} className="profile-wq-row">
                 <Stack gap={2}>
                   <Text type="label" color="secondary">
                     {examLabel(item.examType)}
@@ -151,12 +235,18 @@ export default function ProfileWrongQuestionsPage() {
                         ? ' · 复习中'
                         : ' · 未掌握'}
                   </Text>
-                  <Button size="sm" label="去复习" onClick={() => navigate(path)} />
+                  <button
+                    type="button"
+                    className="shell-cta shell-cta-sm"
+                    onClick={() => navigate(path)}
+                  >
+                    去复习
+                  </button>
                 </Stack>
-              </Card>
+              </article>
             );
           })}
-        </Stack>
+        </div>
       )}
     </Stack>
   );

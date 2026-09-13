@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Banner, Button, EmptyState, Stack, Text, TextArea, Thinking } from '@qhxh/ui';
+import { Stack, Text, TextArea, Thinking } from '@qhxh/ui';
 import { ArrowLeft } from 'lucide-react';
 import { useHomeworkSubmit, useMyHomework } from '../../features/classroom/hooks';
 
@@ -16,7 +16,15 @@ export default function ClassroomHomeworkDetailPage() {
 
   if (detail.isLoading) return <Thinking variant="page" label="加载中…" />;
   if (!detail.data) {
-    return <EmptyState title="作业不存在" description="可能未指派给你" />;
+    return (
+      <div className="shell-empty classroom-empty">
+        <div className="shell-kicker">
+          <i /> 作业
+        </div>
+        <h2>作业不存在</h2>
+        <p>可能未指派给你。</p>
+      </div>
+    );
   }
 
   const item = detail.data;
@@ -35,14 +43,14 @@ export default function ClassroomHomeworkDetailPage() {
 
   return (
     <Stack gap={4}>
-      <Button
-        label="返回"
-        icon={<ArrowLeft size={16} />}
-        variant="secondary"
-        size="sm"
-        isIconOnly
+      <button
+        type="button"
+        className="shell-cta shell-cta-sm shell-cta-ghost"
         onClick={() => navigate('/classroom/homework')}
-      />
+        aria-label="返回"
+      >
+        <ArrowLeft size={16} /> 返回
+      </button>
       <Text type="display-2" as="h2">
         {item.title}
       </Text>
@@ -57,14 +65,13 @@ export default function ClassroomHomeworkDetailPage() {
       ) : null}
 
       {graded ? (
-        <Banner
-          status="success"
-          title={`得分 ${item.submission?.gradeScore ?? '—'}`}
-          description={item.submission?.gradeComment || '老师已批改'}
-        />
+        <Text type="body">
+          得分 {item.submission?.gradeScore ?? '—'}
+          {item.submission?.gradeComment ? ` · ${item.submission.gradeComment}` : ' · 老师已批改'}
+        </Text>
       ) : null}
 
-      {submitted && !graded ? <Banner status="info" title="已提交，等待老师批改" /> : null}
+      {submitted && !graded ? <Text type="supporting">已提交，等待老师批改</Text> : null}
 
       {!graded ? (
         <Stack gap={3}>
@@ -80,14 +87,22 @@ export default function ClassroomHomeworkDetailPage() {
             onChange={(e) => setFile(e.target.files?.[0] || null)}
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.zip"
           />
-          {msg ? <Text type="supporting">{msg}</Text> : null}
-          <Button
-            label={submit.isPending ? '提交中…' : submitted ? '重新提交' : '提交作业'}
-            variant="primary"
-            isDisabled={submit.isPending || (!content.trim() && !file)}
-            isLoading={submit.isPending}
+          {msg ? (
+            <Text
+              type="supporting"
+              style={{ color: msg === '已提交' ? 'var(--shell-ink)' : 'var(--shell-danger)' }}
+            >
+              {msg}
+            </Text>
+          ) : null}
+          <button
+            type="button"
+            className="shell-cta"
+            disabled={submit.isPending || (!content.trim() && !file)}
             onClick={() => void onSubmit()}
-          />
+          >
+            {submit.isPending ? '提交中…' : submitted ? '重新提交' : '提交作业'}
+          </button>
         </Stack>
       ) : null}
     </Stack>

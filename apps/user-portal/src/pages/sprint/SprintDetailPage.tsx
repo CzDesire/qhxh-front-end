@@ -1,15 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  AttachmentRow,
-  Button,
-  EmptyState,
-  Heading,
-  StatusStepper,
-  TeacherAvatar,
-  Text,
-  Thinking,
-} from '@qhxh/ui';
+import { AttachmentRow, StatusStepper, TeacherAvatar, Text, Thinking } from '@qhxh/ui';
 import { BusinessError } from '@qhxh/api';
 import type { SprintFileMetaDto } from '@qhxh/types';
 import { SPRINT_STEPS, formatFileSize, formatRelativeTime, sprintStepIndex } from '@qhxh/utils';
@@ -39,8 +30,13 @@ export default function SprintDetailPage() {
     return (
       <div className="sprint-page">
         <div className="sprint-shell">
-          <EmptyState title="任务不存在" />
-          <Button label="返回" variant="ghost" onClick={() => navigate('/sprint')} />
+          <div className="shell-empty">
+            <h2>任务不存在</h2>
+            <p>可能已取消，或链接已失效。</p>
+            <button type="button" className="shell-cta" onClick={() => navigate('/sprint')}>
+              返回列表
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -52,7 +48,13 @@ export default function SprintDetailPage() {
   return (
     <div className="sprint-page">
       <div className="sprint-shell">
-        <Button label="返回列表" variant="ghost" onClick={() => navigate('/sprint')} />
+        <button
+          type="button"
+          className="shell-cta shell-cta-sm shell-cta-ghost"
+          onClick={() => navigate('/sprint')}
+        >
+          返回列表
+        </button>
         <div
           style={{
             display: 'flex',
@@ -64,9 +66,9 @@ export default function SprintDetailPage() {
           }}
         >
           <div>
-            <Heading level={1} style={{ fontSize: 'clamp(24px, 3vw, 32px)' }}>
+            <h1 className="shell-display" style={{ fontSize: 'clamp(28px, 4vw, 40px)' }}>
               {data.title}
-            </Heading>
+            </h1>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 10 }}>
               <TeacherAvatar name={teacherName} src={data.teacherAvatarUrl} size={36} />
               <Text type="supporting" color="secondary">
@@ -89,7 +91,7 @@ export default function SprintDetailPage() {
         {msg ? (
           <Text
             type="supporting"
-            style={{ color: 'var(--geist-red-700)', display: 'block', marginTop: 12 }}
+            style={{ color: 'var(--shell-danger)', display: 'block', marginTop: 12 }}
           >
             {msg}
           </Text>
@@ -137,10 +139,10 @@ export default function SprintDetailPage() {
 
         {data.status === 'pending_teacher' ? (
           <div style={{ marginTop: 20 }}>
-            <Button
-              label="取消任务"
-              variant="secondary"
-              isDisabled={cancel.isPending}
+            <button
+              type="button"
+              className="shell-cta shell-cta-ghost"
+              disabled={cancel.isPending}
               onClick={async () => {
                 try {
                   await cancel.mutateAsync(taskId);
@@ -149,7 +151,9 @@ export default function SprintDetailPage() {
                   setMsg(e instanceof BusinessError ? e.message : '无法取消');
                 }
               }}
-            />
+            >
+              取消任务
+            </button>
           </div>
         ) : null}
       </div>

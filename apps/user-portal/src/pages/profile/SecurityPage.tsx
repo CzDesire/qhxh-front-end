@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Heading, Stack, Text, TextInput } from '@qhxh/ui';
+import { Stack, Text, TextInput } from '@qhxh/ui';
 import { useAuth } from '@qhxh/auth';
 import { changePassword } from '../../features/profile/api';
 import { useCurrentUser } from '../../features/profile/hooks/useCurrentUser';
@@ -75,7 +75,9 @@ export default function SecurityPage() {
   return (
     <Stack gap={6}>
       <Stack gap={1}>
-        <Heading level={2}>安全设置</Heading>
+        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 500, letterSpacing: '-0.03em' }}>
+          安全设置
+        </h2>
         <Text type="supporting">修改密码、查看已绑定的联系方式</Text>
       </Stack>
 
@@ -91,7 +93,7 @@ export default function SecurityPage() {
       </div>
 
       <Stack gap={4}>
-        <Heading level={3}>修改密码</Heading>
+        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>修改密码</h3>
         <TextInput
           label="当前密码"
           type="password"
@@ -114,12 +116,7 @@ export default function SecurityPage() {
             type="supporting"
             style={{
               fontSize: 13,
-              color:
-                strength.score >= 3
-                  ? 'var(--color-green-800)'
-                  : strength.score === 2
-                    ? 'var(--color-amber-900)'
-                    : 'var(--color-red-700)',
+              color: strength.score >= 2 ? 'var(--shell-ink)' : 'var(--shell-danger)',
             }}
           >
             密码强度：{strength.label}
@@ -134,7 +131,7 @@ export default function SecurityPage() {
           htmlName="confirmPassword"
         />
         {confirmPassword && confirmPassword !== newPassword ? (
-          <Text type="body" style={{ fontSize: 13, color: 'var(--color-red-700)' }}>
+          <Text type="body" style={{ fontSize: 13, color: 'var(--shell-danger)' }}>
             两次输入的新密码不一致
           </Text>
         ) : null}
@@ -145,7 +142,7 @@ export default function SecurityPage() {
           type="body"
           style={{
             fontSize: 14,
-            color: message.type === 'ok' ? 'var(--color-green-800)' : 'var(--color-red-700)',
+            color: message.type === 'ok' ? 'var(--shell-ink)' : 'var(--shell-danger)',
           }}
         >
           {message.text}
@@ -153,32 +150,37 @@ export default function SecurityPage() {
       ) : null}
 
       <div>
-        <Button
-          label={saving ? '提交中…' : '更新密码'}
-          onClick={handleSubmit}
-          isDisabled={!canSubmit || saving}
-        />
+        <button
+          type="button"
+          className="shell-cta"
+          onClick={() => void handleSubmit()}
+          disabled={!canSubmit || saving}
+        >
+          {saving ? '提交中…' : '更新密码'}
+        </button>
       </div>
 
       <div
         style={{
-          marginTop: 'var(--spacing-4)',
-          paddingTop: 'var(--spacing-6)',
-          borderTop: '1px solid var(--color-gray-200)',
+          marginTop: 16,
+          paddingTop: 24,
+          borderTop: '1px solid var(--shell-hairline-strong)',
         }}
       >
         <Stack gap={3}>
-          <Heading level={3}>账号操作</Heading>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>账号操作</h3>
           <Text type="supporting">退出当前设备登录状态</Text>
           <div>
-            <Button
-              label="退出登录"
-              variant="secondary"
+            <button
+              type="button"
+              className="shell-cta shell-cta-ghost"
               onClick={async () => {
                 await logout();
                 navigate('/', { replace: true });
               }}
-            />
+            >
+              退出登录
+            </button>
           </div>
         </Stack>
       </div>
@@ -190,10 +192,10 @@ function InfoTile({ label, value }: { label: string; value: string }) {
   return (
     <div
       style={{
-        padding: 'var(--spacing-4)',
-        borderRadius: 10,
-        border: '1px solid var(--color-gray-200)',
-        background: 'var(--color-gray-100)',
+        padding: 16,
+        borderRadius: 'var(--shell-radius)',
+        border: '1px solid var(--shell-hairline-strong)',
+        background: 'var(--shell-paper)',
       }}
     >
       <Text type="supporting" style={{ fontSize: 12 }}>

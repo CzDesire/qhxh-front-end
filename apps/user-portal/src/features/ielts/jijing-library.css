@@ -1,8 +1,18 @@
 .jijing-lib {
-  --jijing-border: var(--color-border, #eaeaea);
-  --jijing-surface: var(--color-background-surface, #fff);
-  --jijing-muted: var(--color-text-secondary, #666);
-  --jijing-hover: rgba(0, 0, 0, 0.03);
+  color: var(--shell-ink, #141414);
+}
+
+.jijing-lib-lede {
+  margin: 10px 0 0;
+  max-width: 34em;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--shell-muted, #656565);
+}
+
+.jijing-lib-search {
+  max-width: 400px;
+  margin-top: 8px;
 }
 
 .jijing-lib-layout {
@@ -14,9 +24,9 @@
 
 .jijing-lib-tree,
 .jijing-lib-main {
-  border: 1px solid var(--jijing-border);
-  border-radius: 12px;
-  background: var(--jijing-surface);
+  border: 1px solid var(--shell-hairline-strong, #00000014);
+  border-radius: var(--shell-radius, 4px);
+  background: var(--shell-surface, #ffffff);
   min-height: 320px;
 }
 
@@ -31,18 +41,23 @@
   width: 100%;
   border: 0;
   background: transparent;
-  border-radius: 8px;
+  border-radius: var(--shell-radius, 4px);
   padding: 6px 8px;
   cursor: pointer;
   text-align: left;
   font: inherit;
   font-size: 13px;
-  color: inherit;
+  color: var(--shell-ink, #141414);
 }
 
 .jijing-lib-tree-btn.active {
-  background: var(--jijing-hover);
+  background: var(--shell-paper, #f4f2ee);
   font-weight: 600;
+}
+
+.jijing-lib-tree-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--shell-focus, 0 0 0 2px #f9f8f6, 0 0 0 4px #141414);
 }
 
 .jijing-lib-crumbs {
@@ -51,23 +66,33 @@
   gap: 4px;
   align-items: center;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--jijing-border);
+  border-bottom: 1px solid var(--shell-hairline-strong, #00000014);
   font-size: 13px;
+  color: var(--shell-muted, #656565);
 }
 
 .jijing-lib-crumb {
   border: 0;
   background: transparent;
-  color: var(--geist-blue-700, #006bff);
+  color: var(--shell-link, #141414);
   cursor: pointer;
   font: inherit;
   padding: 0;
+  opacity: 0.7;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.jijing-lib-crumb:hover {
+  opacity: 1;
 }
 
 .jijing-lib-crumb.current {
-  color: inherit;
+  color: var(--shell-ink, #141414);
   cursor: default;
   font-weight: 550;
+  opacity: 1;
+  text-decoration: none;
 }
 
 .jijing-lib-row {
@@ -78,9 +103,8 @@
   width: 100%;
   padding: 12px 14px;
   border: 0;
-  border-top: 1px solid var(--jijing-border);
+  border-top: 1px solid var(--shell-hairline, #0000000a);
   background: transparent;
-  cursor: pointer;
   text-align: left;
   font: inherit;
   color: inherit;
@@ -91,7 +115,7 @@
 }
 
 .jijing-lib-row:hover {
-  background: var(--jijing-hover);
+  background: var(--shell-paper, #f4f2ee);
 }
 
 .jijing-lib-name {
@@ -99,6 +123,13 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: var(--shell-ink, #141414);
+  text-align: left;
 }
 
 .jijing-lib-name span {
@@ -107,10 +138,56 @@
   white-space: nowrap;
 }
 
+.jijing-lib-mark {
+  font-family: var(--shell-mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--shell-muted, #656565);
+  white-space: nowrap;
+}
+
+.jijing-lib-size {
+  font-size: 12px;
+  color: var(--shell-muted, #656565);
+  white-space: nowrap;
+}
+
+.jijing-lib-fav {
+  width: 36px;
+  height: 36px;
+}
+
+.jijing-lib-fav-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 8px;
+  cursor: pointer;
+  color: var(--shell-muted, #656565);
+}
+
+.jijing-lib-fav-btn.is-on {
+  color: var(--shell-ink, #141414);
+}
+
+.jijing-lib-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--shell-link, #141414);
+  text-decoration: none;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.jijing-lib-back:hover {
+  opacity: 1;
+}
+
 .jijing-lib-preview {
-  border: 1px solid var(--jijing-border);
-  border-radius: 12px;
-  background: var(--jijing-surface);
+  border: 1px solid var(--shell-hairline-strong, #00000014);
+  border-radius: var(--shell-radius, 4px);
+  background: var(--shell-surface, #ffffff);
   overflow: auto;
   min-height: 360px;
 }
@@ -119,6 +196,13 @@
   width: 100%;
   min-height: 70vh;
   border: 0;
+}
+
+.jijing-lib-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
 
 @media (max-width: 720px) {

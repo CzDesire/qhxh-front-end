@@ -23,10 +23,10 @@ export function ProfileSidebar({ user }: ProfileSidebarProps) {
         width: '100%',
         maxWidth: 260,
         flexShrink: 0,
-        padding: 'var(--spacing-6)',
-        borderRadius: 12,
-        background: 'var(--color-background-surface)',
-        border: '1px solid var(--color-gray-200)',
+        padding: 24,
+        borderRadius: 'var(--shell-radius)',
+        background: 'var(--shell-surface)',
+        border: '1px solid var(--shell-hairline-strong)',
       }}
     >
       <div
@@ -35,9 +35,9 @@ export function ProfileSidebar({ user }: ProfileSidebarProps) {
           flexDirection: 'column',
           alignItems: 'center',
           gap: 10,
-          paddingBottom: 'var(--spacing-6)',
-          marginBottom: 'var(--spacing-4)',
-          borderBottom: '1px solid var(--color-gray-200)',
+          paddingBottom: 24,
+          marginBottom: 16,
+          borderBottom: '1px solid var(--shell-hairline-strong)',
           textAlign: 'center',
         }}
       >
@@ -66,19 +66,33 @@ export function ProfileSidebar({ user }: ProfileSidebarProps) {
                 alignItems: 'center',
                 gap: 10,
                 padding: '10px 12px',
-                borderRadius: 8,
+                borderRadius: 'var(--shell-radius)',
                 textDecoration: 'none',
                 fontSize: 14,
                 fontWeight: isActive ? 600 : 500,
-                color: isActive ? 'var(--color-gray-1000)' : 'var(--color-text-secondary)',
-                background: isActive ? 'var(--color-gray-100)' : 'transparent',
-                borderLeft: isActive ? '3px solid var(--color-blue-700)' : '3px solid transparent',
-                transition:
-                  'background 160ms var(--ease-standard), color 160ms var(--ease-standard)',
+                color: isActive ? 'var(--shell-ink)' : 'var(--shell-muted)',
+                background: isActive ? 'var(--shell-paper)' : 'transparent',
               })}
             >
-              <Icon size={16} />
-              {item.label}
+              {({ isActive }) => (
+                <>
+                  {isActive ? (
+                    <i
+                      aria-hidden="true"
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: 99,
+                        background: 'var(--shell-accent)',
+                        flexShrink: 0,
+                      }}
+                    />
+                  ) : (
+                    <Icon size={16} />
+                  )}
+                  {item.label}
+                </>
+              )}
             </NavLink>
           );
         })}
@@ -96,10 +110,8 @@ function formatRoles(roles?: string[]) {
     teacher: '教师',
     admin: '管理员',
   };
-  const labels = roles.map((r) => map[r] || r);
-  // Prefer highest-privilege label for display
   if (roles.includes('admin')) return map.admin;
   if (roles.includes('teacher')) return map.teacher;
   if (roles.includes('paid_user')) return map.paid_user;
-  return labels[0];
+  return map[roles[0]] || roles[0];
 }

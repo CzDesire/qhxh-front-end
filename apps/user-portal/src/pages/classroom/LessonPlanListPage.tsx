@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { EmptyState, Text, Thinking } from '@qhxh/ui';
+import { Text, Thinking } from '@qhxh/ui';
 import { useMyLessonPlans } from '../../features/classroom/hooks';
 
 export default function LessonPlanListPage() {
@@ -8,7 +8,15 @@ export default function LessonPlanListPage() {
 
   if (isLoading) return <Thinking variant="page" label="加载中…" />;
   if (!rows.length) {
-    return <EmptyState title="还没有教案" description="老师发布后会出现在这里" />;
+    return (
+      <div className="shell-empty classroom-empty">
+        <div className="shell-kicker">
+          <i /> 教案
+        </div>
+        <h2>还没有教案</h2>
+        <p>老师发布后会出现在这里。</p>
+      </div>
+    );
   }
 
   return (

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { EmptyState, Text, Thinking } from '@qhxh/ui';
+import { Text, Thinking } from '@qhxh/ui';
 import { useMyClassMaterials } from '../../features/classroom/hooks';
 
 export default function ClassMaterialListPage() {
@@ -8,7 +8,15 @@ export default function ClassMaterialListPage() {
 
   if (isLoading) return <Thinking variant="page" label="加载中…" />;
   if (!rows.length) {
-    return <EmptyState title="还没有课堂资料" description="老师发给你的讲义、习题会显示在这里" />;
+    return (
+      <div className="shell-empty classroom-empty">
+        <div className="shell-kicker">
+          <i /> 资料
+        </div>
+        <h2>还没有课堂资料</h2>
+        <p>老师发给你的讲义、习题会显示在这里。</p>
+      </div>
+    );
   }
 
   return (
