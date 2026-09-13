@@ -62,12 +62,12 @@ export function navLinksForSession(isAuthenticated: boolean): readonly NavLink[]
   return isAuthenticated ? [...NAV_LINKS, ...AUTH_NAV_LINKS] : NAV_LINKS;
 }
 
-/** 手机底栏固定 5 项中的前 4 项；第 5 项「我的 / 登录」由 MobileNav 补 */
+/** 手机底栏固定 5 项中的前 4 项；第 5 项「我的 / 登录」由 MobileNav 补。不含首页。 */
 export const MOBILE_TAB_LINKS: readonly NavLink[] = [
-  { label: '首页', to: '/' },
-  { label: '课程', to: '/courses' },
-  { label: '真题', to: '/ielts/practice', isActive: isExamLibraryPath },
+  { label: '雅思', to: '/ielts/practice', isActive: isExamLibraryPath },
+  { label: 'A-Level', to: '/alevel', isActive: isAlevelPath },
   { label: '工具', to: '/tools', isActive: isPrepToolsPath },
+  { label: '课程', to: '/courses' },
 ];
 
 export function isNavLinkActive(link: NavLink, pathname: string) {
