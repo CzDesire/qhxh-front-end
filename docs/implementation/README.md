@@ -43,5 +43,7 @@
 ## 关联文档
 
 - [../README.md](../README.md) — 架构总览
-- [../design.md](../design.md) — Geist 设计 Token
+- [../design.md](../design.md) — Geist 设计 Token（教师端 / 管理端；控件底层）
+- [../design/用户端纸面改造/README.md](../design/用户端纸面改造/README.md) — 用户端产品页改造（宪法 / 工作流 / checkpoint）
+- [../design/产品壳-R1-英伦纸面系统.md](../design/产品壳-R1-英伦纸面系统.md) — 用户端产品页视觉过稿附录
 - [../../qhxh-document/PRD_v1.md](../../qhxh-document/PRD_v1.md) — 产品定义

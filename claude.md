@@ -7,6 +7,7 @@
 > - **系统地图（业务域 + 三端落点 + 后端对照，现网为准）**：`qhxh-document/橙皮书-程序架构.md`；
 > - 产品行为与权限以 `qhxh-document/PRD_v1.md` 为准（未落地处以橙皮书标记为准）；
 > - 颜色、字体、间距、组件 Token 以本目录下的 `design.md`（Geist 设计系统）为准；
+> - **用户端产品页（`MainLayout` / `AuthLayout`）皮肤与改造计划以 `docs/design/用户端纸面改造/` 为准**（先读其中 `00-宪法.md`）。过稿附录：`docs/design/产品壳-R1-英伦纸面系统.md`。不要再按 Geist 仪表盘 / Linear / 考满分做功能页；教师端与管理端仍用 Geist；
 > - 整体技术架构、Monorepo 结构、共享包与阶段计划以本目录下的 `curried-spinning-pony.md` 为准。
 
 ---
@@ -58,7 +59,8 @@ qhxh-front-end/
 **强制规范**：
 
 - **Primary UI 颜色是 `#171717`（gray-1000）**，不是蓝色。主按钮、主标题、图标默认色均使用 gray-1000。
-- **蓝色 `#006bff` 仅用于**：链接、成功状态、焦点环（focus ring）。
+- **用户端产品页**（`MainLayout` / `AuthLayout`）主色按 `docs/design/用户端纸面改造/00-宪法.md`：纸色底 `#f9f8f6`、墨色 `#141414`、强调红 `#ff0000` 只做圆点；页级 H1 用衬线。产品页文字链用墨色，不要 Geist 蓝。
+- **教师端 / 管理端**：蓝色 `#006bff` 仅用于链接、成功状态、焦点环（focus ring）。
 - 错误态用 red 系列，警告用 amber，成功反馈可用 green/blue，但不得用蓝色按钮表达主要操作。
 - 边框、hover 背景优先使用 `gray-alpha-*`（半透明），文字/填充优先使用实色 `gray-*`。
 
