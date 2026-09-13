@@ -1,9 +1,10 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, Grid, Heading, RadarChart, BarChart, Stack, Text, Thinking } from '@qhxh/ui';
+import { Card, Grid, Heading, RadarChart, BarChart, Stack, Text, Thinking } from '@qhxh/ui';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import { useIeltsReport } from '../../features/ielts/hooks/useIeltsReport';
 import { formatScore } from '../../features/ielts/utils/score';
+import '../../features/ielts/exam.css';
 
 export default function PracticeReportPage() {
   const { recordId = '' } = useParams();
@@ -14,7 +15,17 @@ export default function PracticeReportPage() {
   if (!report) {
     return (
       <IeltsPageShell>
-        <Text>报告不存在</Text>
+        <div className="shell-empty">
+          <p className="shell-kicker">
+            <i />
+            练习报告
+          </p>
+          <h1 className="shell-display">报告不存在</h1>
+          <p>这份练习记录可能已删除，或链接已失效。</p>
+          <Link to="/ielts/practice" className="shell-cta shell-cta-sm">
+            返回真题练习
+          </Link>
+        </div>
       </IeltsPageShell>
     );
   }
@@ -34,7 +45,7 @@ export default function PracticeReportPage() {
     <IeltsPageShell>
       <Stack gap={1}>
         <Text type="supporting">
-          <Link to="/ielts/practice" style={{ color: 'var(--geist-blue-700, #006bff)' }}>
+          <Link to="/ielts/practice" className="shell-link">
             真题练习
           </Link>
           {' / 练习报告'}
@@ -46,12 +57,16 @@ export default function PracticeReportPage() {
           wrap="wrap"
           style={{ gap: 12 }}
         >
-          <Heading level={1}>{report.title}</Heading>
-          <Button
-            variant="secondary"
-            label="再次练习"
+          <Heading level={1} className="shell-display">
+            {report.title}
+          </Heading>
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
             onClick={() => navigate(`/ielts/practice/${report.setId}`)}
-          />
+          >
+            再次练习
+          </button>
         </Stack>
         <Text type="supporting">生成时间：{new Date(report.generatedAt).toLocaleString()}</Text>
       </Stack>
@@ -61,9 +76,7 @@ export default function PracticeReportPage() {
           <Text type="label" color="secondary">
             Band Score
           </Text>
-          <Heading level={1} style={{ color: 'var(--geist-blue-700, #006bff)', fontSize: 48 }}>
-            {formatScore(report.bandScore)}
-          </Heading>
+          <div className="exam-score">{formatScore(report.bandScore)}</div>
           <Text type="supporting">
             {report.details && report.subjects?.[0]?.totalCount
               ? `正确 ${report.subjects[0].correctCount ?? '—'}/${report.subjects[0].totalCount} · `
@@ -116,7 +129,10 @@ export default function PracticeReportPage() {
               key={kp.id}
               direction="horizontal"
               hAlign="between"
-              style={{ paddingBlock: 8, borderBottom: '1px solid var(--color-border)' }}
+              style={{
+                paddingBlock: 8,
+                borderBottom: '1px solid var(--shell-hairline-strong, #00000014)',
+              }}
             >
               <Text type="body">
                 {kp.name}（{IELTS_SUBJECT_LABELS[kp.subject]}）
@@ -141,17 +157,21 @@ export default function PracticeReportPage() {
                 direction="horizontal"
                 hAlign="between"
                 vAlign="center"
-                style={{ paddingBlock: 8, borderBottom: '1px solid var(--color-border)' }}
+                style={{
+                  paddingBlock: 8,
+                  borderBottom: '1px solid var(--shell-hairline-strong, #00000014)',
+                }}
               >
                 <Text type="body" style={{ flex: 1 }}>
                   {wq.stem}
                 </Text>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  label="去重做"
+                <button
+                  type="button"
+                  className="shell-cta shell-cta-sm shell-cta-ghost"
                   onClick={() => navigate(`/ielts/wrong-questions/${wq.wqId}`)}
-                />
+                >
+                  去重做
+                </button>
               </Stack>
             ))}
           </Stack>
@@ -162,8 +182,8 @@ export default function PracticeReportPage() {
         <Card padding={0}>
           <div
             style={{
-              padding: 'var(--spacing-3) var(--spacing-4)',
-              borderBottom: '1px solid var(--color-border)',
+              padding: '12px 16px',
+              borderBottom: '1px solid var(--shell-hairline-strong, #00000014)',
             }}
           >
             <Heading level={4}>答题详情</Heading>
@@ -171,20 +191,16 @@ export default function PracticeReportPage() {
           {report.details.map((d, idx) => (
             <div
               key={d.questionId}
-              style={{ padding: 'var(--spacing-4)', borderBottom: '1px solid var(--color-border)' }}
+              style={{
+                padding: 16,
+                borderBottom: '1px solid var(--shell-hairline-strong, #00000014)',
+              }}
             >
               <Stack direction="horizontal" hAlign="between">
                 <Text type="label" weight="medium">
                   Question {idx + 1}
                 </Text>
-                <Text
-                  type="label"
-                  style={{
-                    color: d.correct
-                      ? 'var(--geist-green-700, #28a948)'
-                      : 'var(--geist-red-700, #fc0035)',
-                  }}
-                >
+                <Text type="label" className={d.correct ? 'exam-result-ok' : 'exam-result-bad'}>
                   {d.correct ? '正确' : '错误'} · {d.score} 分
                 </Text>
               </Stack>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, Dialog, DialogHeader, QuestionCard, Stack, Text, Thinking } from '@qhxh/ui';
+import { Dialog, DialogHeader, QuestionCard, Stack, Text, Thinking } from '@qhxh/ui';
 import { AnswerSheet } from '../../features/ielts/components/AnswerSheet';
 import { ExamSplitPane } from '../../features/ielts/components/ExamSplitPane';
 import { ExamFooterNav } from '../../features/ielts/components/ExamFooterNav';
@@ -109,7 +109,7 @@ export default function ReadingPracticePage() {
       : 0;
 
   return (
-    <div className="exam-page">
+    <div className="exam-page exam-session">
       <PracticeTopBar
         title={`阅读 · 文章 ${passage}`}
         remainingSeconds={remainingSeconds}
@@ -119,12 +119,13 @@ export default function ReadingPracticePage() {
         onExpire={() => setShowSubmit(true)}
         onSubmit={() => setShowSubmit(true)}
         rightExtra={
-          <Button
-            size="sm"
-            variant="ghost"
-            label="保存进度"
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
             onClick={() => saveDraft.mutate({ setId, subject: 'reading', part: passage, answers })}
-          />
+          >
+            保存进度
+          </button>
         }
       />
 
@@ -217,16 +218,22 @@ export default function ReadingPracticePage() {
           subtitle={`提交后不可修改。已答 ${answeredCount}/${data?.questions.length ?? 0} 题，确认提交？`}
           onOpenChange={setShowSubmit}
         />
-        <div style={{ padding: 'var(--spacing-4)' }}>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <Button variant="ghost" label="继续作答" onClick={() => setShowSubmit(false)} />
-            <Button
-              variant="primary"
-              label={submit.isPending ? '提交中...' : '确认提交'}
-              onClick={handleSubmit}
-              isLoading={submit.isPending}
-            />
-          </div>
+        <div className="exam-dialog-actions">
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
+            onClick={() => setShowSubmit(false)}
+          >
+            继续作答
+          </button>
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
+            onClick={handleSubmit}
+            disabled={submit.isPending}
+          >
+            {submit.isPending ? '提交中...' : '确认提交'}
+          </button>
         </div>
       </Dialog>
     </div>

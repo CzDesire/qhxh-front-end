@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, Heading, QuestionCard, Stack, Text, Thinking } from '@qhxh/ui';
+import { Card, Heading, QuestionCard, Stack, Text, Thinking } from '@qhxh/ui';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import {
@@ -9,6 +9,7 @@ import {
   useStartWrongQuestionReview,
   useWrongQuestionDetail,
 } from '../../features/ielts/hooks/useWrongQuestions';
+import '../../features/ielts/exam.css';
 
 export default function WrongQuestionRetryPage() {
   const { wqId = '' } = useParams();
@@ -33,7 +34,17 @@ export default function WrongQuestionRetryPage() {
   if (!data) {
     return (
       <IeltsPageShell>
-        <Text>错题不存在</Text>
+        <div className="shell-empty">
+          <p className="shell-kicker">
+            <i />
+            错题
+          </p>
+          <h1 className="shell-display">错题不存在</h1>
+          <p>这条错题可能已删除。</p>
+          <Link to="/ielts/wrong-questions" className="shell-cta shell-cta-sm">
+            返回错题集
+          </Link>
+        </div>
       </IeltsPageShell>
     );
   }
@@ -46,12 +57,14 @@ export default function WrongQuestionRetryPage() {
   return (
     <IeltsPageShell maxWidth={720}>
       <Text type="supporting">
-        <Link to="/ielts/wrong-questions" style={{ color: 'var(--geist-blue-700, #006bff)' }}>
+        <Link to="/ielts/wrong-questions" className="shell-link">
           错题集
         </Link>
         {' / 重做'}
       </Text>
-      <Heading level={1}>错题重做</Heading>
+      <Heading level={1} className="shell-display">
+        错题重做
+      </Heading>
       <Text type="supporting">
         {IELTS_SUBJECT_LABELS[data.subject]} · {data.setId}
         {data.knowledgePoint ? ` · ${data.knowledgePoint}` : ''}
@@ -65,11 +78,7 @@ export default function WrongQuestionRetryPage() {
             <Text
               type="large"
               weight="medium"
-              style={{
-                color: result.correct
-                  ? 'var(--geist-green-700, #28a948)'
-                  : 'var(--geist-red-700, #fc0035)',
-              }}
+              className={result.correct ? 'exam-result-ok' : 'exam-result-bad'}
             >
               {result.correct ? '回答正确' : '回答错误'}
             </Text>
@@ -82,21 +91,28 @@ export default function WrongQuestionRetryPage() {
       )}
 
       <Stack direction="horizontal" gap={2}>
-        <Button
-          label={retry.isPending ? '提交中...' : '提交重做'}
+        <button
+          type="button"
+          className="shell-cta"
           onClick={handleRetry}
-          isLoading={retry.isPending}
-        />
-        <Button
-          variant="secondary"
-          label="标记掌握"
+          disabled={retry.isPending}
+        >
+          {retry.isPending ? '提交中...' : '提交重做'}
+        </button>
+        <button
+          type="button"
+          className="shell-cta shell-cta-ghost"
           onClick={() => master.mutate({ wqId, mastered: true })}
-        />
-        <Button
-          variant="ghost"
-          label="返回列表"
+        >
+          标记掌握
+        </button>
+        <button
+          type="button"
+          className="shell-cta shell-cta-ghost"
           onClick={() => navigate('/ielts/wrong-questions')}
-        />
+        >
+          返回列表
+        </button>
       </Stack>
     </IeltsPageShell>
   );

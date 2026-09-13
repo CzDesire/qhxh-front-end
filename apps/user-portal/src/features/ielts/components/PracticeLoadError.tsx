@@ -1,5 +1,3 @@
-import { Button, EmptyState, Stack } from '@qhxh/ui';
-
 interface PracticeLoadErrorProps {
   title?: string;
   description?: string;
@@ -14,12 +12,25 @@ export function PracticeLoadError({
   onBack,
 }: PracticeLoadErrorProps) {
   return (
-    <div style={{ padding: 48 }}>
-      <EmptyState title={title} description={description} />
-      <Stack direction="horizontal" gap={2} hAlign="center">
-        {onRetry ? <Button size="sm" variant="primary" label="重试" onClick={onRetry} /> : null}
-        {onBack ? <Button size="sm" variant="secondary" label="返回" onClick={onBack} /> : null}
-      </Stack>
+    <div className="shell-page">
+      <div className="shell-empty">
+        <p className="shell-kicker">
+          <i />
+          加载失败
+        </p>
+        <h1 className="shell-display">{title}</h1>
+        <p>{description}</p>
+        {onRetry ? (
+          <button type="button" className="shell-cta shell-cta-sm" onClick={onRetry}>
+            重试
+          </button>
+        ) : null}
+        {onBack ? (
+          <button type="button" className="shell-cta shell-cta-sm shell-cta-ghost" onClick={onBack}>
+            返回
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

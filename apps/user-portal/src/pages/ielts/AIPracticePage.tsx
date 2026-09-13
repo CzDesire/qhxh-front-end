@@ -1,16 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  Button,
-  Card,
-  EmptyState,
-  Grid,
-  Heading,
-  Stack,
-  Text,
-  TextArea,
-  Thinking,
-} from '@qhxh/ui';
+import { Card, Grid, Heading, Stack, Text, TextArea, Thinking } from '@qhxh/ui';
 import { IELTS_SUBJECT_LABELS, type AIChatMessage } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import { UnlockDialog } from '../../features/ielts/components/UnlockDialog';
@@ -20,6 +10,7 @@ import {
   useAITopics,
 } from '../../features/ielts/hooks/useAIPractice';
 import { useMembership } from '../../features/ielts/hooks/useMembership';
+import '../../features/ielts/exam.css';
 
 export default function AIPracticePage() {
   const navigate = useNavigate();
@@ -48,11 +39,17 @@ export default function AIPracticePage() {
   if (!canPractice) {
     return (
       <IeltsPageShell>
-        <EmptyState
-          title="该功能需要付费解锁"
-          description="开通会员后可使用 AI 智能练习"
-          actions={<Button label="了解会员" onClick={() => setUnlockOpen(true)} />}
-        />
+        <div className="shell-empty">
+          <p className="shell-kicker">
+            <i />
+            会员
+          </p>
+          <h1 className="shell-display">该功能需要开通完整练习</h1>
+          <p>开通后可使用 AI 智能练习。</p>
+          <button type="button" className="shell-cta" onClick={() => setUnlockOpen(true)}>
+            了解会员
+          </button>
+        </div>
         <UnlockDialog open={unlockOpen} onOpenChange={setUnlockOpen} />
       </IeltsPageShell>
     );
@@ -90,14 +87,18 @@ export default function AIPracticePage() {
     <IeltsPageShell maxWidth={960}>
       <Stack direction="horizontal" hAlign="between" vAlign="center">
         <Stack gap={1}>
-          <Heading level={1}>AI 智能练习</Heading>
+          <Heading level={1} className="shell-display">
+            AI 智能练习
+          </Heading>
           <Text type="supporting">对话式专项突破，即时反馈</Text>
         </Stack>
-        <Button
-          variant="secondary"
-          label="历史记录"
+        <button
+          type="button"
+          className="shell-cta shell-cta-sm shell-cta-ghost"
           onClick={() => navigate('/ielts/ai-practice/history')}
-        />
+        >
+          历史记录
+        </button>
       </Stack>
 
       {topicsLoading ? (
@@ -108,13 +109,7 @@ export default function AIPracticePage() {
             <Card
               key={topic.id}
               padding={3}
-              style={{
-                cursor: 'pointer',
-                border:
-                  activeTopic?.id === topic.id
-                    ? '1px solid var(--color-text-primary)'
-                    : '1px solid var(--color-border)',
-              }}
+              className={`exam-topic-card${activeTopic?.id === topic.id ? ' is-active' : ''}`}
               onClick={() => {
                 const next = new URLSearchParams(searchParams);
                 next.set('topic', topic.id);
@@ -149,9 +144,7 @@ export default function AIPracticePage() {
             <Thinking />
           ) : localMessages.length === 0 ? (
             <Stack gap={2} vAlign="center" style={{ paddingBlock: 48 }}>
-              <Text type="supporting">
-                选择主题后开始对话。当前：{activeTopic?.title ?? '—'}
-              </Text>
+              <Text type="supporting">选择主题后开始对话。当前：{activeTopic?.title ?? '—'}</Text>
               <Text type="supporting">{activeTopic?.description}</Text>
             </Stack>
           ) : (
@@ -159,17 +152,7 @@ export default function AIPracticePage() {
               {localMessages.map((m) => (
                 <div
                   key={m.id}
-                  style={{
-                    alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
-                    maxWidth: '80%',
-                    padding: '10px 14px',
-                    borderRadius: 12,
-                    background:
-                      m.role === 'user'
-                        ? 'var(--color-text-primary)'
-                        : 'var(--color-gray-100)',
-                    color: m.role === 'user' ? '#fff' : 'var(--color-text-primary)',
-                  }}
+                  className={m.role === 'user' ? 'exam-chat-user' : 'exam-chat-assistant'}
                 >
                   <Text type="body" style={{ color: 'inherit' }}>
                     {m.content}
@@ -182,8 +165,8 @@ export default function AIPracticePage() {
         </div>
         <div
           style={{
-            borderTop: '1px solid var(--color-border)',
-            padding: 'var(--spacing-3)',
+            borderTop: '1px solid var(--shell-hairline-strong, #00000014)',
+            padding: 12,
           }}
         >
           <Stack gap={2}>
@@ -197,19 +180,21 @@ export default function AIPracticePage() {
             />
             <Stack direction="horizontal" hAlign="end" gap={2}>
               {chat.isPending && <Text type="supporting">Thinking · 深度思考中</Text>}
-              <Button
-                label="发送"
+              <button
+                type="button"
+                className="shell-cta shell-cta-sm"
                 onClick={handleSend}
-                isDisabled={!input.trim() || chat.isPending}
-                isLoading={chat.isPending}
-              />
+                disabled={!input.trim() || chat.isPending}
+              >
+                {chat.isPending ? '发送中...' : '发送'}
+              </button>
             </Stack>
           </Stack>
         </div>
       </Card>
 
       <Text type="supporting">
-        <Link to="/tools" style={{ color: 'var(--geist-blue-700, #006bff)' }}>
+        <Link to="/tools" className="shell-link">
           返回备考工具箱
         </Link>
       </Text>

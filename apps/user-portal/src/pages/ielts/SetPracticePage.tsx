@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Button,
   Card,
   Dialog,
   DialogHeader,
@@ -21,6 +20,7 @@ import { useIeltsSetDetail } from '../../features/ielts/hooks/useIeltsSetDetail'
 import { useMembership } from '../../features/ielts/hooks/useMembership';
 import type { IeltsSetDetail, IeltsSubject, SubjectMeta } from '@qhxh/types';
 import { setDisplayTitle } from '../../features/ielts/utils/score';
+import '../../features/ielts/exam.css';
 
 const SUBJECT_PATH: Record<IeltsSubject, string> = {
   listening: 'listening',
@@ -39,27 +39,40 @@ function setHeading(detail: IeltsSetDetail) {
   return setDisplayTitle(detail);
 }
 
+function loginPath(returnTo: string) {
+  return `/login?return_url=${encodeURIComponent(returnTo)}`;
+}
+
 export default function SetPracticePage() {
   const { setId = '' } = useParams();
   const navigate = useNavigate();
   const { data: detail, isLoading, isError, refetch } = useIeltsSetDetail(setId);
-  const { canPractice } = useMembership();
+  const { canPractice, isAuthenticated } = useMembership();
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [mockOpen, setMockOpen] = useState(false);
 
-  if (isLoading) return <Thinking variant="page" />;
+  if (isLoading) return <Thinking variant="page" label="加载中…" />;
   if (isError || !detail) {
     return (
       <IeltsPageShell>
-        <Text>套题不存在或加载失败</Text>
-        <Stack direction="horizontal" gap={2}>
-          <Button label="重试" onClick={() => refetch()} />
-          <Button
-            label="返回列表"
-            variant="secondary"
+        <div className="shell-empty">
+          <p className="shell-kicker">
+            <i />
+            套题
+          </p>
+          <h1 className="shell-display">套题不存在或加载失败</h1>
+          <p>请稍后重试，或返回真题列表另选一套。</p>
+          <button type="button" className="shell-cta shell-cta-sm" onClick={() => refetch()}>
+            重试
+          </button>
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
             onClick={() => navigate('/ielts/practice')}
-          />
-        </Stack>
+          >
+            返回列表
+          </button>
+        </div>
       </IeltsPageShell>
     );
   }
@@ -68,44 +81,56 @@ export default function SetPracticePage() {
   const history = detail.history ?? [];
   const heading = setHeading(detail);
 
-  const goSubject = (meta: SubjectMeta) => {
-    if (!canPractice && !isFreeSet) {
+  const guardStart = (dest: string) => {
+    if (!isAuthenticated) {
+      if (isFreeSet) {
+        navigate(loginPath(dest));
+        return false;
+      }
       setUnlockOpen(true);
-      return;
+      return false;
     }
-    // 免费套题也可进入套题页，但答题需付费（PRD：前 3 套可进套题页，开始答题拦截）
     if (!canPractice) {
       setUnlockOpen(true);
-      return;
+      return false;
     }
-    navigate(`/ielts/practice/${detail.setId}/${SUBJECT_PATH[meta.subject]}`);
+    return true;
+  };
+
+  const goSubject = (meta: SubjectMeta) => {
+    const dest = `/ielts/practice/${detail.setId}/${SUBJECT_PATH[meta.subject]}`;
+    if (!guardStart(dest)) return;
+    navigate(dest);
   };
 
   const startMock = () => {
-    if (!canPractice) {
-      setUnlockOpen(true);
-      return;
-    }
     const first = (detail.subjects ?? []).find((s) => (s.questionCount ?? 0) > 0);
     if (!first) {
       setMockOpen(false);
       return;
     }
+    const dest = `/ielts/practice/${detail.setId}/${SUBJECT_PATH[first.subject]}?mock=1`;
+    if (!guardStart(dest)) {
+      setMockOpen(false);
+      return;
+    }
     setMockOpen(false);
-    navigate(`/ielts/practice/${detail.setId}/${SUBJECT_PATH[first.subject]}?mock=1`);
+    navigate(dest);
   };
 
   return (
     <IeltsPageShell>
       <Stack gap={1}>
         <Text type="supporting">
-          <Link to="/ielts/practice" style={{ color: 'var(--geist-blue-700, #006bff)' }}>
+          <Link to="/ielts/practice" className="shell-link">
             真题练习
           </Link>
           {' / '}
           {heading}
         </Text>
-        <Heading level={1}>{heading}</Heading>
+        <Heading level={1} className="shell-display">
+          {heading}
+        </Heading>
         <Stack direction="horizontal" gap={3} vAlign="center" wrap="wrap">
           <Text type="supporting">
             {detail.examType} · {detail.region}
@@ -143,13 +168,10 @@ export default function SetPracticePage() {
           <Text type="supporting">
             按真实考试顺序完成全部四科，限时约 2 小时 45 分钟。中途退出可保存进度，但计时不会暂停。
           </Text>
-          <Button
-            label="开始完整模考"
-            variant="primary"
-            size="lg"
-            icon={<Play size={16} />}
-            onClick={() => setMockOpen(true)}
-          />
+          <button type="button" className="shell-cta" onClick={() => setMockOpen(true)}>
+            <Play size={16} />
+            开始完整模考
+          </button>
         </Stack>
       </Card>
 
@@ -165,7 +187,7 @@ export default function SetPracticePage() {
                 vAlign="center"
                 style={{
                   paddingBlock: 8,
-                  borderBottom: '1px solid var(--color-border)',
+                  borderBottom: '1px solid var(--shell-hairline-strong, #00000014)',
                   cursor: 'pointer',
                 }}
                 onClick={() => navigate(`/ielts/practice/report/${h.recordId}`)}
@@ -187,11 +209,17 @@ export default function SetPracticePage() {
           subtitle="完整模考将按听力 → 阅读 → 写作 → 口语的顺序进行，总时长约 2 小时 45 分钟。中途退出可保存进度，但计时不会暂停。确认开始？"
           onOpenChange={setMockOpen}
         />
-        <div style={{ padding: 'var(--spacing-4)' }}>
-          <Stack direction="horizontal" gap={2} hAlign="end">
-            <Button variant="ghost" label="取消" onClick={() => setMockOpen(false)} />
-            <Button variant="primary" label="确认开始" onClick={startMock} />
-          </Stack>
+        <div className="exam-dialog-actions">
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
+            onClick={() => setMockOpen(false)}
+          >
+            取消
+          </button>
+          <button type="button" className="shell-cta shell-cta-sm" onClick={startMock}>
+            确认开始
+          </button>
         </div>
       </Dialog>
 

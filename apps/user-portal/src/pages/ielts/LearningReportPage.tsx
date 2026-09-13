@@ -1,16 +1,5 @@
 import { useState } from 'react';
-import {
-  Button,
-  Card,
-  EmptyState,
-  Grid,
-  Heading,
-  LineChart,
-  Stack,
-  StatCard,
-  Text,
-  Thinking,
-} from '@qhxh/ui';
+import { Card, Grid, Heading, LineChart, Stack, StatCard, Text, Thinking } from '@qhxh/ui';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import { UnlockDialog } from '../../features/ielts/components/UnlockDialog';
@@ -27,11 +16,17 @@ export default function LearningReportPage() {
   if (!canPractice) {
     return (
       <IeltsPageShell>
-        <EmptyState
-          title="该功能需要付费解锁"
-          description="开通会员后可查看跨套数学习报告"
-          actions={<Button label="了解会员" onClick={() => setUnlockOpen(true)} />}
-        />
+        <div className="shell-empty">
+          <p className="shell-kicker">
+            <i />
+            会员
+          </p>
+          <h1 className="shell-display">该功能需要开通完整练习</h1>
+          <p>开通后可查看跨套数学习报告。</p>
+          <button type="button" className="shell-cta" onClick={() => setUnlockOpen(true)}>
+            了解会员
+          </button>
+        </div>
         <UnlockDialog open={unlockOpen} onOpenChange={setUnlockOpen} />
       </IeltsPageShell>
     );
@@ -41,7 +36,14 @@ export default function LearningReportPage() {
   if (!data) {
     return (
       <IeltsPageShell>
-        <EmptyState title="暂无报告" description="完成练习后生成学习报告" />
+        <div className="shell-empty">
+          <p className="shell-kicker">
+            <i />
+            报告
+          </p>
+          <h1 className="shell-display">暂无报告</h1>
+          <p>完成练习后生成学习报告。</p>
+        </div>
       </IeltsPageShell>
     );
   }
@@ -68,7 +70,9 @@ export default function LearningReportPage() {
         style={{ gap: 12 }}
       >
         <Stack gap={1}>
-          <Heading level={1}>学习报告总览</Heading>
+          <Heading level={1} className="shell-display">
+            学习报告总览
+          </Heading>
           <Text type="supporting">跨套数聚合趋势与弱项分析</Text>
         </Stack>
         <Stack direction="horizontal" gap={2}>
@@ -77,13 +81,18 @@ export default function LearningReportPage() {
             { value: '30d', label: '近 30 天' },
             { value: '90d', label: '近 90 天' },
           ].map((p) => (
-            <Button
+            <button
               key={p.value}
-              size="sm"
-              variant={period === p.value ? 'primary' : 'secondary'}
-              label={p.label}
+              type="button"
+              className={
+                period === p.value
+                  ? 'shell-cta shell-cta-sm'
+                  : 'shell-cta shell-cta-sm shell-cta-ghost'
+              }
               onClick={() => setPeriod(p.value)}
-            />
+            >
+              {p.label}
+            </button>
           ))}
         </Stack>
       </Stack>
@@ -125,7 +134,10 @@ export default function LearningReportPage() {
                 key={kp.id}
                 direction="horizontal"
                 hAlign="between"
-                style={{ paddingBlock: 8, borderBottom: '1px solid var(--color-border)' }}
+                style={{
+                  paddingBlock: 8,
+                  borderBottom: '1px solid var(--shell-hairline-strong, #00000014)',
+                }}
               >
                 <Text type="body">
                   {kp.name}（{IELTS_SUBJECT_LABELS[kp.subject]}）

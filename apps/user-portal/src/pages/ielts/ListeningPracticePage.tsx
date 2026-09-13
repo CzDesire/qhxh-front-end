@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AudioPlayer,
-  Button,
   Card,
   Dialog,
   DialogHeader,
@@ -177,7 +176,7 @@ export default function ListeningPracticePage() {
       : 0;
 
   return (
-    <div className="exam-page">
+    <div className="exam-page exam-session">
       <PracticeTopBar
         title={`听力 · 第 ${part} 部分`}
         remainingSeconds={remainingSeconds}
@@ -191,24 +190,26 @@ export default function ListeningPracticePage() {
         submitLabel="Submit"
         rightExtra={
           <>
-            <Button
-              size="sm"
-              variant="secondary"
-              label={paused ? '继续' : '暂停'}
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm shell-cta-ghost"
               onClick={() => setPaused((p) => !p)}
-              isDisabled={isMock}
-            />
+              disabled={isMock}
+            >
+              {paused ? '继续' : '暂停'}
+            </button>
             {part !== lastPart && (
-              <Button
-                size="sm"
-                variant="secondary"
-                label="保存并下一 Part"
+              <button
+                type="button"
+                className="shell-cta shell-cta-sm shell-cta-ghost"
                 onClick={async () => {
                   await handleSave();
                   const next = parts[Math.min(parts.length - 1, parts.indexOf(part) + 1)] ?? part;
                   changePart(next);
                 }}
-              />
+              >
+                保存并下一 Part
+              </button>
             )}
           </>
         }
@@ -239,15 +240,16 @@ export default function ListeningPracticePage() {
                   <Text type="supporting">
                     练习模式可暂停、倍速和回听。模考模式按考试规则播放。
                   </Text>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    label="知道了"
+                  <button
+                    type="button"
+                    className="shell-cta shell-cta-sm shell-cta-ghost"
                     onClick={() => {
                       sessionStorage.setItem('ielts_audio_tip', '1');
                       setAudioTipDismissed(true);
                     }}
-                  />
+                  >
+                    知道了
+                  </button>
                 </Stack>
               </Card>
             )}
@@ -354,17 +356,22 @@ export default function ListeningPracticePage() {
           subtitle={`提交后不可修改。已答 ${answeredCount}/${allQuestions.length || questions.length} 题，确认提交？`}
           onOpenChange={setShowSubmit}
         />
-        <div style={{ padding: 'var(--spacing-4)' }}>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <Button variant="ghost" label="继续作答" onClick={() => setShowSubmit(false)} />
-            <Button
-              variant="primary"
-              label={submit.isPending ? '提交中...' : '确认提交'}
-              onClick={handleSubmit}
-              isDisabled={submit.isPending}
-              isLoading={submit.isPending}
-            />
-          </div>
+        <div className="exam-dialog-actions">
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
+            onClick={() => setShowSubmit(false)}
+          >
+            继续作答
+          </button>
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
+            onClick={handleSubmit}
+            disabled={submit.isPending}
+          >
+            {submit.isPending ? '提交中...' : '确认提交'}
+          </button>
         </div>
       </Dialog>
 
@@ -374,18 +381,24 @@ export default function ListeningPracticePage() {
           subtitle="退出将保存当前进度，是否继续？"
           onOpenChange={setShowExit}
         />
-        <div style={{ padding: 'var(--spacing-4)' }}>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <Button variant="ghost" label="取消" onClick={() => setShowExit(false)} />
-            <Button
-              variant="primary"
-              label="保存并退出"
-              onClick={async () => {
-                await handleSave();
-                navigate(`/ielts/practice/${setId}`);
-              }}
-            />
-          </div>
+        <div className="exam-dialog-actions">
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
+            onClick={() => setShowExit(false)}
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
+            onClick={async () => {
+              await handleSave();
+              navigate(`/ielts/practice/${setId}`);
+            }}
+          >
+            保存并退出
+          </button>
         </div>
       </Dialog>
     </div>

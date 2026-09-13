@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, Card, Dialog, DialogHeader, Stack, Text, TextArea, Thinking } from '@qhxh/ui';
+import { Card, Dialog, DialogHeader, Stack, Text, TextArea, Thinking } from '@qhxh/ui';
 import { Mic, Square } from 'lucide-react';
 import { ExamSplitPane } from '../../features/ielts/components/ExamSplitPane';
 import { ExamFooterNav } from '../../features/ielts/components/ExamFooterNav';
@@ -136,7 +136,7 @@ export default function SpeakingPracticePage() {
   }
 
   return (
-    <div className="exam-page">
+    <div className="exam-page exam-session">
       <PracticeTopBar
         title={`口语 · 第 ${part} 部分`}
         remainingSeconds={remainingSeconds}
@@ -146,12 +146,13 @@ export default function SpeakingPracticePage() {
         onExpire={() => setShowSubmit(true)}
         onSubmit={() => setShowSubmit(true)}
         rightExtra={
-          <Button
-            size="sm"
-            variant="ghost"
-            label="保存进度"
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
             onClick={() => saveDraft.mutate({ setId, subject: 'speaking', part, answers })}
-          />
+          >
+            保存进度
+          </button>
         }
       />
 
@@ -160,12 +161,12 @@ export default function SpeakingPracticePage() {
         left={
           <Stack gap={3}>
             {part === 2 && data.cueCard && (
-              <Card padding={4} style={{ background: 'var(--geist-background-200, #fafafa)' }}>
+              <Card padding={4} style={{ background: 'var(--shell-paper, #f4f2ee)' }}>
                 <Stack gap={2}>
                   <Text type="large" weight="medium">
                     {data.cueCard.topic}
                   </Text>
-                  <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--color-text-secondary)' }}>
+                  <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--shell-muted, #656565)' }}>
                     {data.cueCard.prompts.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
@@ -173,7 +174,13 @@ export default function SpeakingPracticePage() {
                   {preparing && (
                     <Stack direction="horizontal" hAlign="between" vAlign="center">
                       <Text type="label">准备时间：{prepareLeft}s</Text>
-                      <Button size="sm" label="开始回答" onClick={() => setPreparing(false)} />
+                      <button
+                        type="button"
+                        className="shell-cta shell-cta-sm"
+                        onClick={() => setPreparing(false)}
+                      >
+                        开始回答
+                      </button>
                     </Stack>
                   )}
                 </Stack>
@@ -199,18 +206,28 @@ export default function SpeakingPracticePage() {
         right={
           <Stack gap={3}>
             <Stack direction="horizontal" gap={2}>
-              <Button
-                size="sm"
-                variant={mode === 'text' ? 'primary' : 'secondary'}
-                label="文本输入"
+              <button
+                type="button"
+                className={
+                  mode === 'text'
+                    ? 'shell-cta shell-cta-sm'
+                    : 'shell-cta shell-cta-sm shell-cta-ghost'
+                }
                 onClick={() => setMode('text')}
-              />
-              <Button
-                size="sm"
-                variant={mode === 'audio' ? 'primary' : 'secondary'}
-                label="录音输入"
+              >
+                文本输入
+              </button>
+              <button
+                type="button"
+                className={
+                  mode === 'audio'
+                    ? 'shell-cta shell-cta-sm'
+                    : 'shell-cta shell-cta-sm shell-cta-ghost'
+                }
                 onClick={() => setMode('audio')}
-              />
+              >
+                录音输入
+              </button>
             </Stack>
 
             {mode === 'text' ? (
@@ -224,22 +241,14 @@ export default function SpeakingPracticePage() {
               />
             ) : (
               <Stack gap={3} vAlign="center" style={{ paddingBlock: 24 }}>
-                <Button
-                  variant="primary"
-                  size="lg"
-                  isIconOnly
-                  label={recording ? '停止录音' : '开始录音'}
-                  icon={recording ? <Square size={20} /> : <Mic size={20} />}
+                <button
+                  type="button"
+                  className={`exam-record-btn${recording ? ' is-recording' : ''}`}
+                  aria-label={recording ? '停止录音' : '开始录音'}
                   onClick={recording ? stopRecording : startRecording}
-                  style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: 9999,
-                    backgroundColor: recording
-                      ? 'var(--geist-red-800, #c4002b)'
-                      : 'var(--geist-red-700, #fc0035)',
-                  }}
-                />
+                >
+                  {recording ? <Square size={20} /> : <Mic size={20} />}
+                </button>
                 <Text type="supporting" style={{ fontVariantNumeric: 'tabular-nums' }}>
                   {String(Math.floor(recordSeconds / 60)).padStart(2, '0')}:
                   {String(recordSeconds % 60).padStart(2, '0')} / 建议 1–2 分钟
@@ -257,18 +266,22 @@ export default function SpeakingPracticePage() {
             )}
 
             <Stack direction="horizontal" gap={2} hAlign="end">
-              <Button
-                variant="ghost"
-                label="上一题"
-                isDisabled={qIndex <= 0}
+              <button
+                type="button"
+                className="shell-cta shell-cta-sm shell-cta-ghost"
+                disabled={qIndex <= 0}
                 onClick={() => setQIndex((i) => Math.max(0, i - 1))}
-              />
-              <Button
-                variant="secondary"
-                label="下一题"
-                isDisabled={qIndex >= questions.length - 1}
+              >
+                上一题
+              </button>
+              <button
+                type="button"
+                className="shell-cta shell-cta-sm"
+                disabled={qIndex >= questions.length - 1}
                 onClick={() => setQIndex((i) => i + 1)}
-              />
+              >
+                下一题
+              </button>
             </Stack>
           </Stack>
         }
@@ -306,16 +319,22 @@ export default function SpeakingPracticePage() {
           subtitle={`提交后将触发 AI 评分。本部分已答 ${answeredCount}/${questions.length} 题，确认提交？`}
           onOpenChange={setShowSubmit}
         />
-        <div style={{ padding: 'var(--spacing-4)' }}>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <Button variant="ghost" label="继续回答" onClick={() => setShowSubmit(false)} />
-            <Button
-              variant="primary"
-              label={submit.isPending ? '提交中...' : '确认提交'}
-              onClick={handleSubmit}
-              isLoading={submit.isPending}
-            />
-          </div>
+        <div className="exam-dialog-actions">
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
+            onClick={() => setShowSubmit(false)}
+          >
+            继续回答
+          </button>
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
+            onClick={handleSubmit}
+            disabled={submit.isPending}
+          >
+            {submit.isPending ? '提交中...' : '确认提交'}
+          </button>
         </div>
       </Dialog>
     </div>

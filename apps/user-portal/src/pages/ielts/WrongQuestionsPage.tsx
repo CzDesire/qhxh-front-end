@@ -1,16 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  Button,
-  Card,
-  EmptyState,
-  Grid,
-  Heading,
-  Stack,
-  StatCard,
-  Text,
-  Thinking,
-} from '@qhxh/ui';
+import { Card, Grid, Heading, Stack, StatCard, Text, Thinking } from '@qhxh/ui';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import { PartTabs } from '../../features/ielts/components/PartTabs';
@@ -21,6 +11,7 @@ import {
   useWrongQuestionStats,
   useWrongQuestions,
 } from '../../features/ielts/hooks/useWrongQuestions';
+import '../../features/ielts/exam.css';
 
 const SUBJECT_TABS = ['全部', '听力', '阅读', '写作', '口语'];
 const SUBJECT_VALUES = ['all', 'listening', 'reading', 'writing', 'speaking'];
@@ -52,11 +43,17 @@ export default function WrongQuestionsPage() {
   if (!canPractice) {
     return (
       <IeltsPageShell>
-        <EmptyState
-          title="该功能需要付费解锁"
-          description="开通会员后可查看错题集并重做巩固"
-          actions={<Button label="了解会员" onClick={() => setUnlockOpen(true)} />}
-        />
+        <div className="shell-empty">
+          <p className="shell-kicker">
+            <i />
+            会员
+          </p>
+          <h1 className="shell-display">该功能需要开通完整练习</h1>
+          <p>开通后可查看错题集并重做巩固。</p>
+          <button type="button" className="shell-cta" onClick={() => setUnlockOpen(true)}>
+            了解会员
+          </button>
+        </div>
         <UnlockDialog open={unlockOpen} onOpenChange={setUnlockOpen} />
       </IeltsPageShell>
     );
@@ -67,7 +64,9 @@ export default function WrongQuestionsPage() {
   return (
     <IeltsPageShell>
       <Stack gap={2}>
-        <Heading level={1}>错题集</Heading>
+        <Heading level={1} className="shell-display">
+          错题集
+        </Heading>
         <Text type="supporting">复盘错题、标记掌握、定向巩固</Text>
       </Stack>
 
@@ -102,7 +101,7 @@ export default function WrongQuestionsPage() {
             else next.set('status', e.target.value);
             setSearchParams(next);
           }}
-          style={selectStyle}
+          className="exam-select"
         >
           {STATUS_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -117,7 +116,7 @@ export default function WrongQuestionsPage() {
             next.set('sort', e.target.value);
             setSearchParams(next);
           }}
-          style={selectStyle}
+          className="exam-select"
         >
           <option value="last_wrong">最近错误</option>
           <option value="wrong_count">错误次数</option>
@@ -127,7 +126,14 @@ export default function WrongQuestionsPage() {
       {isLoading ? (
         <Thinking />
       ) : !data?.rows?.length ? (
-        <EmptyState title="暂无错题" description="继续练习后，错题会自动收录" />
+        <div className="shell-empty">
+          <p className="shell-kicker">
+            <i />
+            错题
+          </p>
+          <h1 className="shell-display">暂无错题</h1>
+          <p>继续练习后，错题会自动收录。</p>
+        </div>
       ) : (
         <Stack gap={3}>
           {data.rows.map((item) => (
@@ -152,22 +158,25 @@ export default function WrongQuestionsPage() {
                   </Stack>
                 </Stack>
                 <Stack direction="horizontal" gap={2}>
-                  <Button
-                    size="sm"
-                    label="重做"
+                  <button
+                    type="button"
+                    className="shell-cta shell-cta-sm"
                     onClick={() => navigate(`/ielts/wrong-questions/${item.wqId}`)}
-                  />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    label={item.status === 'mastered' ? '取消掌握' : '标记掌握'}
+                  >
+                    重做
+                  </button>
+                  <button
+                    type="button"
+                    className="shell-cta shell-cta-sm shell-cta-ghost"
                     onClick={() =>
                       master.mutate({
                         wqId: item.wqId,
                         mastered: item.status !== 'mastered',
                       })
                     }
-                  />
+                  >
+                    {item.status === 'mastered' ? '取消掌握' : '标记掌握'}
+                  </button>
                 </Stack>
               </Stack>
             </Card>
@@ -177,10 +186,3 @@ export default function WrongQuestionsPage() {
     </IeltsPageShell>
   );
 }
-
-const selectStyle: React.CSSProperties = {
-  height: 36,
-  borderRadius: 6,
-  border: '1px solid var(--color-border)',
-  paddingInline: 12,
-};

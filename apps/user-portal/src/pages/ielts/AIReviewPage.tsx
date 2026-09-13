@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, EmptyState, Grid, Heading, Stack, Text, Thinking } from '@qhxh/ui';
+import { Card, Grid, Heading, Stack, Text, Thinking } from '@qhxh/ui';
 import { RefreshCw } from 'lucide-react';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
@@ -44,11 +44,17 @@ export default function AIReviewPage() {
   if (!canPractice) {
     return (
       <IeltsPageShell>
-        <EmptyState
-          title="该功能需要付费解锁"
-          description="开通会员后可使用 AI 定向复习"
-          actions={<Button label="了解会员" onClick={() => setUnlockOpen(true)} />}
-        />
+        <div className="shell-empty">
+          <p className="shell-kicker">
+            <i />
+            会员
+          </p>
+          <h1 className="shell-display">该功能需要开通完整练习</h1>
+          <p>开通后可使用 AI 定向复习。</p>
+          <button type="button" className="shell-cta" onClick={() => setUnlockOpen(true)}>
+            了解会员
+          </button>
+        </div>
         <UnlockDialog open={unlockOpen} onOpenChange={setUnlockOpen} />
       </IeltsPageShell>
     );
@@ -58,25 +64,36 @@ export default function AIReviewPage() {
     <IeltsPageShell>
       <Stack direction="horizontal" hAlign="between" vAlign="center">
         <Stack gap={1}>
-          <Heading level={1}>AI 定向复习</Heading>
+          <Heading level={1} className="shell-display">
+            AI 定向复习
+          </Heading>
           <Text type="supporting">基于弱项知识点的智能推荐练习</Text>
         </Stack>
-        <Button
-          variant="secondary"
-          label={refresh.isPending ? '刷新中...' : '刷新推荐'}
-          icon={<RefreshCw size={16} />}
+        <button
+          type="button"
+          className="shell-cta shell-cta-sm shell-cta-ghost"
           onClick={async () => {
             const res = await refresh.mutateAsync();
             setItems(res);
           }}
-          isLoading={refresh.isPending}
-        />
+          disabled={refresh.isPending}
+        >
+          <RefreshCw size={16} />
+          {refresh.isPending ? '刷新中...' : '刷新推荐'}
+        </button>
       </Stack>
 
       {isLoading ? (
         <Thinking />
       ) : !list?.length ? (
-        <EmptyState title="暂无推荐" description="多做几套真题后会生成定向复习建议" />
+        <div className="shell-empty">
+          <p className="shell-kicker">
+            <i />
+            复习
+          </p>
+          <h1 className="shell-display">暂无推荐</h1>
+          <p>多做几套真题后会生成定向复习建议。</p>
+        </div>
       ) : (
         <Grid columns={{ minWidth: 280, max: 3 }} gap={4}>
           {list.map((item) => (
@@ -94,19 +111,21 @@ export default function AIReviewPage() {
                 <Text type="supporting">
                   约 {item.estimatedMinutes} 分钟 · {item.questionCount} 题
                 </Text>
-                <Button
-                  label="开始复习"
+                <button
+                  type="button"
+                  className="shell-cta shell-cta-sm"
                   onClick={() => {
                     if (isSafeActionUrl(item.actionUrl)) {
                       navigate(item.actionUrl);
                       return;
                     }
-                    // fallback if backend omitted actionUrl
                     navigate(
                       `/ielts/ai-practice?topic=topic-${item.subject}-form&kpId=${item.knowledgePointId ?? ''}`,
                     );
                   }}
-                />
+                >
+                  开始复习
+                </button>
               </Stack>
             </Card>
           ))}
