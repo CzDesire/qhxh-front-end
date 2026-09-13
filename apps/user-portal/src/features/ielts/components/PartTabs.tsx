@@ -21,17 +21,7 @@ export function PartTabs({ labels, value, onChange, completed = [], partNumbers 
             key={label}
             type="button"
             onClick={() => onChange(part)}
-            style={{
-              height: 36,
-              paddingInline: 14,
-              borderRadius: 6,
-              border: '1px solid var(--color-border)',
-              backgroundColor: active ? 'var(--color-text-primary)' : 'transparent',
-              color: active ? '#fff' : 'var(--color-text-primary)',
-              fontSize: 14,
-              fontWeight: 500,
-              cursor: 'pointer',
-            }}
+            className={active ? 'shell-cta shell-cta-sm' : 'shell-cta shell-cta-sm shell-cta-ghost'}
           >
             {label}
             {done ? ' ✓' : ''}

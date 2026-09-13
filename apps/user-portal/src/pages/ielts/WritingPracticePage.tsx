@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, Dialog, DialogHeader, TextArea, Thinking } from '@qhxh/ui';
+import { Dialog, DialogHeader, TextArea, Thinking } from '@qhxh/ui';
 import { ExamSplitPane } from '../../features/ielts/components/ExamSplitPane';
 import { ExamFooterNav } from '../../features/ielts/components/ExamFooterNav';
 import { PracticeTopBar } from '../../features/ielts/components/PracticeTopBar';
@@ -121,7 +121,7 @@ export default function WritingPracticePage() {
   }
 
   return (
-    <div className="exam-page">
+    <div className="exam-page exam-session">
       <PracticeTopBar
         title={`写作 · 任务 ${task}`}
         remainingSeconds={remainingSeconds}
@@ -133,10 +133,9 @@ export default function WritingPracticePage() {
         onSubmit={() => setShowSubmit(true)}
         submitDisabled={words < minWords}
         rightExtra={
-          <Button
-            size="sm"
-            variant="ghost"
-            label="保存草稿"
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
             onClick={() =>
               saveDraft.mutate({
                 setId,
@@ -146,7 +145,9 @@ export default function WritingPracticePage() {
                 content: JSON.stringify({ task1, task2 }),
               })
             }
-          />
+          >
+            保存草稿
+          </button>
         }
       />
 
@@ -185,26 +186,20 @@ export default function WritingPracticePage() {
               rows={16}
               placeholder="请输入作文内容..."
             />
-            <div className="exam-writing-editor__status">
-              <span
-                style={{
-                  color:
-                    words < minWords
-                      ? 'var(--geist-amber-700, #ffae00)'
-                      : 'var(--geist-green-700, #28a948)',
-                }}
-              >
+            <div className={`exam-writing-editor__status${words < minWords ? ' is-short' : ''}`}>
+              <span>
                 Words Count: {words}
                 {words < minWords ? `（至少 ${minWords} 词）` : ''}
               </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                label="清空"
+              <button
+                type="button"
+                className="shell-cta shell-cta-sm shell-cta-ghost"
                 onClick={() => {
                   if (window.confirm('确认清空当前任务内容？')) setContent('');
                 }}
-              />
+              >
+                清空
+              </button>
             </div>
           </div>
         }
@@ -230,22 +225,28 @@ export default function WritingPracticePage() {
           subtitle="提交后将触发 AI 评分（约 60 秒）。确认提交？"
           onOpenChange={setShowSubmit}
         />
-        <div style={{ padding: 'var(--spacing-4)' }}>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <Button variant="ghost" label="继续写作" onClick={() => setShowSubmit(false)} />
-            <Button
-              variant="primary"
-              label={submit.isPending ? '提交中...' : '确认提交'}
-              onClick={handleSubmit}
-              isLoading={submit.isPending}
-            />
-          </div>
+        <div className="exam-dialog-actions">
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
+            onClick={() => setShowSubmit(false)}
+          >
+            继续写作
+          </button>
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
+            onClick={handleSubmit}
+            disabled={submit.isPending}
+          >
+            {submit.isPending ? '提交中...' : '确认提交'}
+          </button>
         </div>
       </Dialog>
 
       <Dialog isOpen={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogHeader title="图表预览" onOpenChange={setPreviewOpen} />
-        <div style={{ padding: 'var(--spacing-4)' }}>
+        <div style={{ padding: 16 }}>
           {data.chartImageUrl && (
             <img src={data.chartImageUrl} alt="chart large" style={{ width: '100%' }} />
           )}

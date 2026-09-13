@@ -41,7 +41,6 @@ export function Timer({
   const m = Math.floor(remaining / 60);
   const s = remaining % 60;
   const isCritical = remaining < 60;
-  const isWarn = remaining < 300 && !isCritical;
 
   const display =
     format === 'minutes' && remaining >= 120
@@ -53,13 +52,9 @@ export function Timer({
       type="large"
       className={className}
       style={{
-        fontFamily: 'var(--font-mono, monospace)',
+        fontFamily: 'var(--shell-mono, ui-monospace, monospace)',
         fontVariantNumeric: 'tabular-nums',
-        color: isCritical
-          ? 'var(--geist-red-700, #fc0035)'
-          : isWarn
-            ? 'var(--geist-amber-700, #ffae00)'
-            : 'var(--color-text-primary)',
+        color: isCritical ? 'var(--shell-danger, #8b1e1e)' : 'var(--shell-ink, #141414)',
         animation: isCritical ? 'pulse 1s ease-in-out infinite' : undefined,
       }}
     >

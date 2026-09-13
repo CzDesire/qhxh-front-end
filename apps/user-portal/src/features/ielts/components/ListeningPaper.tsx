@@ -77,7 +77,7 @@ export function ListeningPaper({
         }
         .ielts-listening-paper td,
         .ielts-listening-paper th {
-          border: 1px solid var(--color-border);
+          border: 1px solid var(--shell-hairline-strong, #00000014);
           padding: 8px 10px;
           vertical-align: top;
         }
@@ -89,16 +89,22 @@ export function ListeningPaper({
         }
         .ielts-blank-no {
           font-size: 12px;
-          color: var(--color-text-secondary);
+          color: var(--shell-muted, #656565);
           font-variant-numeric: tabular-nums;
         }
         .ielts-blank {
           width: 148px;
           height: 32px;
-          border: 1px solid var(--color-border);
-          border-radius: 6px;
+          border: 1px solid var(--shell-hairline-strong, #00000014);
+          border-radius: var(--shell-radius, 4px);
           padding: 0 8px;
           font-size: 14px;
+          color: var(--shell-ink, #141414);
+          background: var(--shell-surface, #fff);
+        }
+        .ielts-blank:focus-visible {
+          outline: none;
+          box-shadow: var(--shell-focus, 0 0 0 2px #f9f8f6, 0 0 0 4px #141414);
         }
       `}</style>
     </Card>

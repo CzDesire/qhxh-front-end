@@ -1,4 +1,4 @@
-import { Button, Heading, Text } from '@qhxh/ui';
+import { Heading, Text } from '@qhxh/ui';
 import { ArrowLeft, Check, Clock, Send } from 'lucide-react';
 import { Timer } from './Timer';
 import '../exam.css';
@@ -44,14 +44,14 @@ export function PracticeTopBar({
   return (
     <div className="exam-topbar">
       <div className="exam-topbar__left">
-        <Button
-          variant="ghost"
-          size="sm"
-          isIconOnly
-          label="返回"
-          icon={<ArrowLeft size={16} />}
+        <button
+          type="button"
+          className="shell-cta shell-cta-sm shell-cta-ghost"
+          aria-label="返回"
           onClick={onBack}
-        />
+        >
+          <ArrowLeft size={16} />
+        </button>
         <Heading level={4}>{title}</Heading>
         {mockExamLabel && (
           <Text type="supporting" style={{ marginLeft: 8, whiteSpace: 'nowrap' }}>
@@ -83,16 +83,21 @@ export function PracticeTopBar({
         )}
         {rightExtra}
         {onSubmit && (
-          <Button
-            variant="primary"
-            size="sm"
-            label={submitLoading ? '提交中...' : submitLabel}
-            icon={<Send size={14} />}
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
             onClick={onSubmit}
-            isDisabled={submitDisabled || submitLoading}
-          />
+            disabled={submitDisabled || submitLoading}
+          >
+            <Send size={14} />
+            {submitLoading ? '提交中...' : submitLabel}
+          </button>
         )}
-        {onExit && <Button variant="ghost" size="sm" label="退出" onClick={onExit} />}
+        {onExit && (
+          <button type="button" className="shell-cta shell-cta-sm shell-cta-ghost" onClick={onExit}>
+            退出
+          </button>
+        )}
       </div>
     </div>
   );
