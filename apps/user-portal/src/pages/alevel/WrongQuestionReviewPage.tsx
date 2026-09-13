@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, Stack, Text, Thinking } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
-import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
+import { Card, Stack, Text, Thinking } from '@qhxh/ui';
+import { AlevelEmpty, AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
 import {
   useAlevelWrongQuestionDetail,
   useMasterAlevelWrongQuestion,
@@ -52,8 +51,20 @@ export default function AlevelWrongQuestionReviewPage() {
   if (!data) {
     return (
       <AlevelPageShell>
-        <Text>错题不存在</Text>
-        <Button label="返回错题集" onClick={() => navigate('/alevel/wrong-questions')} />
+        <AlevelEmpty
+          kicker="错题集"
+          title="错题不存在"
+          description="记录可能已失效。"
+          action={
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm"
+              onClick={() => navigate('/alevel/wrong-questions')}
+            >
+              返回错题集
+            </button>
+          }
+        />
       </AlevelPageShell>
     );
   }
@@ -69,13 +80,13 @@ export default function AlevelWrongQuestionReviewPage() {
   return (
     <AlevelPageShell maxWidth={800}>
       <Text type="supporting">
-        <Link to="/alevel/wrong-questions" style={{ color: 'var(--geist-blue-700, #006bff)' }}>
+        <Link to="/alevel/wrong-questions" className="shell-link">
           错题集
         </Link>
         {' / '}
         {retryable ? '重做' : '复盘'}
       </Text>
-      <Heading level={1}>{data.questionNo ? `Q${data.questionNo}` : '错题'} 复盘</Heading>
+      <h1 className="shell-display">{data.questionNo ? `Q${data.questionNo}` : '错题'} 复盘</h1>
       <Text type="supporting">
         {data.subject ? subjectLabel(data.subject) : 'A-Level'}
         {data.paperTitle ? ` · ${data.paperTitle}` : ''}
@@ -84,7 +95,7 @@ export default function AlevelWrongQuestionReviewPage() {
           : ''}
       </Text>
 
-      <Card padding={4}>
+      <Card padding={4} className="alevel-panel">
         <Stack gap={3}>
           {(data.stemImageUrls ?? []).length > 0 ? (
             <Stack gap={2}>
@@ -97,9 +108,9 @@ export default function AlevelWrongQuestionReviewPage() {
                     width: '100%',
                     maxHeight: 640,
                     objectFit: 'contain',
-                    background: '#fff',
-                    borderRadius: 8,
-                    border: '1px solid var(--color-border, #e5e5e5)',
+                    background: 'var(--shell-surface, #ffffff)',
+                    borderRadius: 'var(--shell-radius, 4px)',
+                    border: '1px solid var(--shell-hairline-strong, #00000014)',
                   }}
                 />
               ))}
@@ -113,7 +124,7 @@ export default function AlevelWrongQuestionReviewPage() {
       </Card>
 
       {data.userAnswer ? (
-        <Card padding={4}>
+        <Card padding={4} className="alevel-panel">
           <Text type="label" color="secondary">
             你上次的作答
           </Text>
@@ -124,7 +135,7 @@ export default function AlevelWrongQuestionReviewPage() {
       ) : null}
 
       {data.lastComment ? (
-        <Card padding={4}>
+        <Card padding={4} className="alevel-panel">
           <Text type="label" color="secondary">
             上次评语
           </Text>
@@ -135,7 +146,7 @@ export default function AlevelWrongQuestionReviewPage() {
       ) : null}
 
       {!data.msLocked && (data.msImageUrls ?? []).length > 0 ? (
-        <Card padding={4}>
+        <Card padding={4} className="alevel-panel">
           <Text type="label" color="secondary">
             Mark Scheme 切图
           </Text>
@@ -149,9 +160,9 @@ export default function AlevelWrongQuestionReviewPage() {
                   width: '100%',
                   maxHeight: 480,
                   objectFit: 'contain',
-                  background: '#fff',
-                  borderRadius: 8,
-                  border: '1px solid var(--color-border, #e5e5e5)',
+                  background: 'var(--shell-surface, #ffffff)',
+                  borderRadius: 'var(--shell-radius, 4px)',
+                  border: '1px solid var(--shell-hairline-strong, #00000014)',
                 }}
               />
             ))}
@@ -164,7 +175,7 @@ export default function AlevelWrongQuestionReviewPage() {
       ) : null}
 
       {data.referenceAnswer ? (
-        <Card padding={4}>
+        <Card padding={4} className="alevel-panel">
           <Text type="label" color="secondary">
             参考答案
           </Text>
@@ -175,7 +186,7 @@ export default function AlevelWrongQuestionReviewPage() {
       ) : null}
 
       {retryable ? (
-        <Card padding={4}>
+        <Card padding={4} className="alevel-panel">
           <Stack gap={3}>
             <Text type="label" weight="medium">
               再做一次
@@ -202,25 +213,19 @@ export default function AlevelWrongQuestionReviewPage() {
                 onChange={(e) => setAnswer(e.target.value)}
                 rows={4}
                 placeholder="输入答案"
-                style={{
-                  width: '100%',
-                  borderRadius: 8,
-                  border: '1px solid var(--color-border)',
-                  padding: 10,
-                  font: 'inherit',
-                }}
+                className="alevel-textarea"
               />
             )}
-            <Button label="提交" onClick={() => void handleRetry()} isDisabled={!answer} />
+            <button
+              type="button"
+              className="shell-cta"
+              onClick={() => void handleRetry()}
+              disabled={!answer}
+            >
+              提交
+            </button>
             {result && (
-              <Text
-                type="body"
-                style={{
-                  color: result.correct
-                    ? 'var(--geist-green-700, #28a948)'
-                    : 'var(--geist-red-700, #fc0035)',
-                }}
-              >
+              <Text type="body" className={result.correct ? 'alevel-ok' : 'alevel-danger'}>
                 {result.message || (result.correct ? '回答正确' : '回答错误')}
                 {result.explanation ? ` · ${result.explanation}` : ''}
               </Text>
@@ -234,16 +239,20 @@ export default function AlevelWrongQuestionReviewPage() {
       )}
 
       <Stack direction="horizontal" gap={2}>
-        <Button
-          label={data.status === 'mastered' ? '取消掌握' : '标记掌握'}
-          variant={data.status === 'mastered' ? 'secondary' : 'primary'}
+        <button
+          type="button"
+          className={data.status === 'mastered' ? 'shell-cta shell-cta-ghost' : 'shell-cta'}
           onClick={() => master.mutate({ wqId, mastered: data.status !== 'mastered' })}
-        />
-        <Button
-          variant="secondary"
-          label="返回列表"
+        >
+          {data.status === 'mastered' ? '取消掌握' : '标记掌握'}
+        </button>
+        <button
+          type="button"
+          className="shell-cta shell-cta-ghost"
           onClick={() => navigate('/alevel/wrong-questions')}
-        />
+        >
+          返回列表
+        </button>
       </Stack>
     </AlevelPageShell>
   );

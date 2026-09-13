@@ -1,5 +1,4 @@
 import { Card, Section, Stack, Text, Token } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
 import type { AlevelReportDto } from '@qhxh/types';
 import { subjectLabel } from '../utils/labels';
 
@@ -39,7 +38,7 @@ export function AIReportCard({ report }: AIReportCardProps) {
       </div>
 
       {isPaperTask && (
-        <Card padding={4}>
+        <Card padding={4} className="alevel-panel">
           <div className="alevel-section-title">任务画像 v0</div>
           <Stack gap={2} style={{ marginTop: 8 }}>
             <Text type="body" color="secondary">
@@ -61,7 +60,7 @@ export function AIReportCard({ report }: AIReportCardProps) {
         </Card>
       )}
 
-      <Card padding={4}>
+      <Card padding={4} className="alevel-panel">
         <Stack gap={2}>
           <div className="alevel-section-title">{isPaperTask ? '完成说明' : 'AI 总评'}</div>
           <Text type="body" color="secondary" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
@@ -74,7 +73,7 @@ export function AIReportCard({ report }: AIReportCardProps) {
       </Card>
 
       {report.knowledgeStats && report.knowledgeStats.length > 0 && (
-        <Card padding={4}>
+        <Card padding={4} className="alevel-panel">
           <div className="alevel-section-title">知识点掌握度</div>
           <Stack gap={3} style={{ marginTop: 8 }}>
             {report.knowledgeStats.map((item) => (
@@ -87,28 +86,8 @@ export function AIReportCard({ report }: AIReportCardProps) {
                     {item.mastery}%
                   </Text>
                 </Stack>
-                <div
-                  style={{
-                    marginTop: 6,
-                    height: 6,
-                    borderRadius: 999,
-                    background: '#f2f2f2',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: `${Math.min(100, Math.max(0, item.mastery))}%`,
-                      height: '100%',
-                      borderRadius: 999,
-                      background:
-                        item.mastery >= 80
-                          ? 'var(--geist-green-700, #28a948)'
-                          : item.mastery >= 60
-                            ? 'var(--geist-amber-700, #ffae00)'
-                            : 'var(--geist-red-700, #fc0035)',
-                    }}
-                  />
+                <div className="alevel-mastery" style={{ marginTop: 6 }}>
+                  <span style={{ width: `${Math.min(100, Math.max(0, item.mastery))}%` }} />
                 </div>
               </div>
             ))}
@@ -116,11 +95,11 @@ export function AIReportCard({ report }: AIReportCardProps) {
         </Card>
       )}
 
-      <Card padding={0}>
+      <Card padding={0} className="alevel-panel">
         <Section padding={4} dividers={['bottom']}>
-          <Heading level={4} style={{ margin: 0 }}>
+          <Text type="label" weight="medium">
             分题批改
-          </Heading>
+          </Text>
         </Section>
         <Stack>
           {report.corrections.map((item, idx) => {
@@ -133,10 +112,10 @@ export function AIReportCard({ report }: AIReportCardProps) {
                   <Text type="label" weight="medium">
                     第 {idx + 1} 题{kpText ? ` · ${kpText}` : ''}
                   </Text>
-                  <Heading level={4} style={{ margin: 0 }}>
+                  <Text type="label" weight="medium">
                     {item.score}
                     {item.maxScore != null ? ` / ${item.maxScore}` : ''} 分
-                  </Heading>
+                  </Text>
                 </Stack>
                 <Text type="body" color="secondary" style={{ marginTop: 6, lineHeight: 1.55 }}>
                   {item.comment || '—'}

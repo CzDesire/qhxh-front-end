@@ -201,11 +201,14 @@ export default function PracticePage() {
             <Text type="supporting" style={{ display: 'block', marginTop: 12, fontSize: 12 }}>
               标记 {progress.flagged} · 已答 {progress.answered} · 已研判 {judgedCount}
             </Text>
-            <Button
-              label="交卷"
+            <button
+              type="button"
+              className="shell-cta"
               style={{ width: '100%', marginTop: 12 }}
               onClick={() => setShowSubmit(true)}
-            />
+            >
+              交卷
+            </button>
           </aside>
 
           <Stack gap={4} style={{ position: 'relative' }}>
@@ -215,11 +218,11 @@ export default function PracticePage() {
                   position: 'absolute',
                   inset: 0,
                   zIndex: 5,
-                  background: 'rgba(255,255,255,0.72)',
+                  background: 'color-mix(in srgb, var(--shell-bg, #f9f8f6) 82%, transparent)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  borderRadius: 12,
+                  borderRadius: 'var(--shell-radius, 4px)',
                 }}
               >
                 <Thinking variant="inline" label={thinkingLabel} />
@@ -275,7 +278,7 @@ export default function PracticePage() {
             )}
 
             {qid != null && errorMap[qid] && (
-              <Text type="body" style={{ color: 'var(--geist-red-700, #fc0035)' }}>
+              <Text type="body" className="alevel-danger">
                 {errorMap[qid]}
               </Text>
             )}
@@ -322,9 +325,13 @@ export default function PracticePage() {
                   isDisabled={isJudging || !current}
                 />
                 {currentIndex < paper.questions.length - 1 ? (
-                  <Button label="下一题" onClick={goNext} />
+                  <button type="button" className="shell-cta" onClick={goNext}>
+                    下一题
+                  </button>
                 ) : (
-                  <Button label="交卷" onClick={() => setShowSubmit(true)} />
+                  <button type="button" className="shell-cta" onClick={() => setShowSubmit(true)}>
+                    交卷
+                  </button>
                 )}
               </Stack>
             </Stack>
@@ -341,11 +348,14 @@ export default function PracticePage() {
         <div style={{ padding: 'var(--spacing-4)' }}>
           <Stack direction="horizontal" gap={2} hAlign="end">
             <Button variant="secondary" label="继续答题" onClick={() => setShowSubmit(false)} />
-            <Button
-              label={grade.isPending ? '交卷中…' : '确认交卷'}
+            <button
+              type="button"
+              className="shell-cta"
               onClick={() => void handleSubmitPaper()}
-              isDisabled={grade.isPending}
-            />
+              disabled={grade.isPending}
+            >
+              {grade.isPending ? '交卷中…' : '确认交卷'}
+            </button>
           </Stack>
         </div>
       </Dialog>

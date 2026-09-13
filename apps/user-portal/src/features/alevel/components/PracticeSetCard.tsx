@@ -1,8 +1,7 @@
-import { Button } from '@qhxh/ui';
 import { Lock } from 'lucide-react';
 import type { AlevelPaperListItem } from '@qhxh/types';
 import { DifficultyStars } from '../../ielts/components/DifficultyStars';
-import { formatDuration, seasonLabel, subjectAccent, subjectLabel } from '../utils/labels';
+import { formatDuration, seasonLabel, subjectLabel } from '../utils/labels';
 
 interface PracticeSetCardProps {
   paper: AlevelPaperListItem;
@@ -11,59 +10,54 @@ interface PracticeSetCardProps {
   onUnlock?: () => void;
 }
 
+const BOOK_TONES = ['c18', 'olive', 'stone', 'navy'] as const;
+
+function bookTone(paper: AlevelPaperListItem) {
+  const n = Number(String(paper.id).replace(/\D/g, '')) || paper.year || 1;
+  return BOOK_TONES[(n - 1) % BOOK_TONES.length];
+}
+
 export function PracticeSetCard({ paper, locked, onStart, onUnlock }: PracticeSetCardProps) {
+  const progress =
+    paper.practiced && paper.lastScore != null
+      ? `${paper.lastScore} 分`
+      : paper.practiced
+        ? '已练习'
+        : null;
+
   return (
-    <article className="alevel-paper-card">
-      <div className="cover" style={{ background: subjectAccent(paper.subject) }}>
-        <span>{paper.year}</span>
-        <span style={{ opacity: 0.9 }}>{paper.paperNumber}</span>
+    <article className="alevel-set-row">
+      <div className={`alevel-book ${bookTone(paper)}`} aria-hidden>
+        <span className="yr">{paper.year}</span>
+        <span className="no">{paper.paperNumber || 'Paper'}</span>
+        <span className="lab">A-Level</span>
       </div>
-      <div>
+      <div className="alevel-set-main">
         <div className="title">{paper.title}</div>
         <div className="meta">
+          {paper.isFree ? <span className="alevel-tag free">免费</span> : null}
           <span>{subjectLabel(paper.subject)}</span>
-          {paper.season ? (
-            <>
-              <span>·</span>
-              <span>{seasonLabel(paper.season)}</span>
-            </>
-          ) : null}
-          <span>·</span>
-          <span>{paper.questionCount} 题</span>
-          <span>·</span>
-          <span>{formatDuration(paper.durationSeconds)}</span>
-          <span>·</span>
+          {paper.season ? <span>{seasonLabel(paper.season)}</span> : null}
+          {paper.questionCount ? <span>{paper.questionCount} 题</span> : null}
+          {paper.durationSeconds ? <span>{formatDuration(paper.durationSeconds)}</span> : null}
           <DifficultyStars value={paper.difficulty} />
         </div>
-        <div className="tags">
-          {paper.isFree ? <span className="alevel-tag success">免费体验</span> : null}
-          {paper.hasQuestionPaper ? <span className="alevel-tag">有试题包</span> : null}
-          {paper.hasMarkScheme ? <span className="alevel-tag">有评分细则</span> : null}
-          {paper.practiced ? (
-            <span className="alevel-tag muted">
-              已练习{paper.lastScore != null ? ` · ${paper.lastScore} 分` : ''}
-            </span>
-          ) : (
-            <span className="alevel-tag muted">未练习</span>
-          )}
-          {paper.knowledgePoints.slice(0, 3).map((kp) => (
-            <span key={kp} className="alevel-tag">
-              {kp}
-            </span>
-          ))}
-        </div>
       </div>
-      <div className="alevel-paper-actions">
+      {progress ? <div className="alevel-set-status">{progress}</div> : null}
+      <div className="alevel-set-actions">
         {locked ? (
-          <Button
-            label="解锁完整题库"
-            variant="secondary"
-            size="sm"
-            icon={<Lock size={14} />}
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
             onClick={onUnlock}
-          />
+          >
+            <Lock size={14} aria-hidden />
+            开通完整练习
+          </button>
         ) : (
-          <Button label="开始真题任务" size="sm" onClick={() => onStart(paper)} />
+          <button type="button" className="shell-cta shell-cta-sm" onClick={() => onStart(paper)}>
+            开始
+          </button>
         )}
       </div>
     </article>

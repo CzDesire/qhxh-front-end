@@ -70,20 +70,9 @@ export function ImageUploader({
           <img src={value} alt="已上传图片" />
           <button
             type="button"
+            className="alevel-remove"
             onClick={() => onChange(undefined)}
             aria-label="移除图片"
-            style={{
-              position: 'absolute',
-              top: 10,
-              right: 10,
-              padding: 6,
-              borderRadius: '50%',
-              border: 'none',
-              backgroundColor: 'var(--geist-red-700, #fc0035)',
-              color: '#fff',
-              cursor: 'pointer',
-              lineHeight: 0,
-            }}
           >
             <X size={14} />
           </button>
@@ -148,7 +137,7 @@ export function ImageUploader({
           />
         </div>
         {error && (
-          <Text type="supporting" style={{ color: 'var(--geist-red-700, #fc0035)' }}>
+          <Text type="supporting" className="alevel-danger">
             {error}
           </Text>
         )}
@@ -168,7 +157,7 @@ export function ImageUploader({
         icon={<Upload size={16} />}
       />
       {error && (
-        <Text type="supporting" style={{ color: 'var(--geist-red-700, #fc0035)' }}>
+        <Text type="supporting" className="alevel-danger">
           {error}
         </Text>
       )}

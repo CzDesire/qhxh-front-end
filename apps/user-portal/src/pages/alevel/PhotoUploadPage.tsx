@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Stack, Text, Thinking } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
+import { Stack, Text, Thinking } from '@qhxh/ui';
 import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
 import { ImageUploader } from '../../features/alevel/components/ImageUploader';
 import {
@@ -34,27 +33,33 @@ export default function PhotoUploadPage() {
   };
 
   if (submit.isPending) {
-    return <Thinking variant="page" label="Thinking · 深度思考中" />;
+    return <Thinking variant="page" label="加载中…" />;
   }
 
   return (
     <AlevelPageShell maxWidth={760}>
       <div className="alevel-hero">
         <div>
-          <div className="alevel-kicker">Photo Correction</div>
-          <Heading level={1}>拍照上传批改</Heading>
-          <p className="alevel-hero-desc">
-            拍照上传你的 A-Level 题目或手写答案，AI 将自动识别并批改。
-          </p>
+          <div className="shell-kicker">
+            <i /> 拍照批改
+          </div>
+          <h1 className="shell-display">拍照上传批改</h1>
+          <p className="alevel-hero-desc">拍下手写答案或题目，立刻看到分数与解析。</p>
         </div>
-        <Button variant="ghost" size="sm" label="返回" onClick={() => navigate('/alevel')} />
+        <button
+          type="button"
+          className="shell-cta shell-cta-sm shell-cta-ghost"
+          onClick={() => navigate('/alevel')}
+        >
+          返回
+        </button>
       </div>
 
       <ImageUploader value={imageUrl} onChange={setImageUrl} variant="zone" />
 
       <Stack gap={2}>
         <Text type="label" weight="medium">
-          科目（可选，帮助 AI 更精准识别）
+          科目（可选，帮助识别更准）
         </Text>
         <div className="alevel-chip-row">
           {subjectOptions.map((opt) => (
@@ -71,12 +76,21 @@ export default function PhotoUploadPage() {
       </Stack>
 
       <Stack direction="horizontal" gap={2} hAlign="end">
-        <Button variant="secondary" label="取消" onClick={() => navigate('/alevel')} />
-        <Button
-          label="提交批改"
-          isDisabled={!imageUrl || submit.isPending}
+        <button
+          type="button"
+          className="shell-cta shell-cta-sm shell-cta-ghost"
+          onClick={() => navigate('/alevel')}
+        >
+          取消
+        </button>
+        <button
+          type="button"
+          className="shell-cta"
+          disabled={!imageUrl || submit.isPending}
           onClick={() => void handleSubmit()}
-        />
+        >
+          提交批改
+        </button>
       </Stack>
 
       {history.length > 0 && (
@@ -96,9 +110,9 @@ export default function PhotoUploadPage() {
                   style={{
                     width: 40,
                     height: 40,
-                    borderRadius: 8,
+                    borderRadius: 'var(--shell-radius, 4px)',
                     objectFit: 'cover',
-                    border: '1px solid var(--color-border)',
+                    border: '1px solid var(--shell-hairline-strong, #00000014)',
                   }}
                 />
                 <span className="body">

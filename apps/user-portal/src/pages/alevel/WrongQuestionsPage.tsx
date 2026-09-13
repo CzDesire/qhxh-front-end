@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Card, EmptyState, Grid, Stack, StatCard, Text, Thinking } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
+import { Card, Stack, Text, Thinking } from '@qhxh/ui';
 import { ALEVEL_SUBJECT_LABELS, type AlevelSubject } from '@qhxh/types';
-import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
+import { AlevelEmpty, AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
 import { UnlockDialog } from '../../features/ielts/components/UnlockDialog';
 import { useMembership } from '../../features/ielts/hooks/useMembership';
 import {
@@ -56,10 +55,15 @@ export default function AlevelWrongQuestionsPage() {
   if (!canPractice) {
     return (
       <AlevelPageShell>
-        <EmptyState
-          title="该功能需要付费解锁"
-          description="开通会员后可查看 A-Level 错题集并复盘巩固"
-          actions={<Button label="了解会员" onClick={() => setUnlockOpen(true)} />}
+        <AlevelEmpty
+          kicker="错题集"
+          title="开通完整练习后可查看错题"
+          description="开通会员后可查看 A-Level 错题集并复盘巩固。"
+          action={
+            <button type="button" className="shell-cta" onClick={() => setUnlockOpen(true)}>
+              开通完整练习
+            </button>
+          }
         />
         <UnlockDialog open={unlockOpen} onOpenChange={setUnlockOpen} />
       </AlevelPageShell>
@@ -79,8 +83,10 @@ export default function AlevelWrongQuestionsPage() {
     <AlevelPageShell>
       <div className="alevel-hero">
         <div>
-          <div className="alevel-kicker">Wrong Book</div>
-          <Heading level={1}>A-Level 错题集</Heading>
+          <div className="shell-kicker">
+            <i /> 错题集
+          </div>
+          <h1 className="shell-display">A-Level 错题集</h1>
           <p className="alevel-hero-desc">
             研判丢分后自动收录。选择题可重做，解答题对照细则复盘后标记掌握。
           </p>
@@ -88,21 +94,33 @@ export default function AlevelWrongQuestionsPage() {
       </div>
 
       {statsLoading ? (
-        <Thinking />
+        <Thinking variant="inline" label="加载中…" />
       ) : (
-        <Grid columns={{ minWidth: 140, max: 4 }} gap={3}>
-          <StatCard title="错题总数" value={stats?.total ?? 0} />
-          <StatCard title="未掌握" value={stats?.unmastered ?? 0} />
-          <StatCard title="复习中" value={stats?.reviewing ?? 0} />
-          <StatCard title="已掌握" value={stats?.mastered ?? 0} />
-        </Grid>
+        <div className="alevel-stats">
+          <div className="alevel-stat">
+            <span className="l">错题总数</span>
+            <span className="v">{stats?.total ?? 0}</span>
+          </div>
+          <div className="alevel-stat">
+            <span className="l">未掌握</span>
+            <span className="v">{stats?.unmastered ?? 0}</span>
+          </div>
+          <div className="alevel-stat">
+            <span className="l">复习中</span>
+            <span className="v">{stats?.reviewing ?? 0}</span>
+          </div>
+          <div className="alevel-stat">
+            <span className="l">已掌握</span>
+            <span className="v">{stats?.mastered ?? 0}</span>
+          </div>
+        </div>
       )}
 
       <Stack direction="horizontal" gap={3} wrap="wrap">
         <select
           value={subject}
           onChange={(e) => setParam('subject', e.target.value)}
-          style={selectStyle}
+          className="alevel-select"
         >
           <option value="all">全部科目</option>
           {subjects.map((s) => (
@@ -114,7 +132,7 @@ export default function AlevelWrongQuestionsPage() {
         <select
           value={status}
           onChange={(e) => setParam('status', e.target.value)}
-          style={selectStyle}
+          className="alevel-select"
         >
           {STATUS_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -125,18 +143,19 @@ export default function AlevelWrongQuestionsPage() {
       </Stack>
 
       {isLoading ? (
-        <Thinking />
+        <Thinking variant="inline" label="加载中…" />
       ) : !data?.rows?.length ? (
-        <EmptyState
+        <AlevelEmpty
+          kicker="错题集"
           title="暂无错题"
-          description="在线练习答错或试卷任务 AI 研判未满分后，会自动收入错题本"
+          description="在线练习答错或试卷任务研判未满分后，会自动收入错题本。"
         />
       ) : (
         <Stack gap={3}>
           {data.rows.map((item) => {
             const id = String(item.wqId ?? item.id);
             return (
-              <Card key={id} padding={4}>
+              <Card key={id} padding={4} className="alevel-panel">
                 <Stack gap={2}>
                   <Text type="label" color="secondary">
                     {item.subject ? subjectLabel(item.subject) : 'A-Level'}
@@ -152,28 +171,31 @@ export default function AlevelWrongQuestionsPage() {
                     {item.score != null && item.maxScore != null
                       ? `得分 ${item.score}/${item.maxScore} · `
                       : ''}
-                    错 {item.wrongCount} 次 ·{' '}
-                    {item.lastWrongAt ? formatRelativeTime(String(item.lastWrongAt)) : ''} ·{' '}
+                    错 {item.wrongCount} 次
+                    {item.lastWrongAt ? ` · ${formatRelativeTime(String(item.lastWrongAt))}` : ''}
                     {item.status === 'mastered'
-                      ? '已掌握'
+                      ? ' · 已掌握'
                       : item.status === 'reviewing'
-                        ? '复习中'
-                        : '未掌握'}
+                        ? ' · 复习中'
+                        : ' · 未掌握'}
                   </Text>
                   <Stack direction="horizontal" gap={2}>
-                    <Button
-                      size="sm"
-                      label={item.retryable ? '重做' : '复盘'}
+                    <button
+                      type="button"
+                      className="shell-cta shell-cta-sm"
                       onClick={() => navigate(`/alevel/wrong-questions/${id}`)}
-                    />
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      label={item.status === 'mastered' ? '取消掌握' : '标记掌握'}
+                    >
+                      {item.retryable ? '重做' : '复盘'}
+                    </button>
+                    <button
+                      type="button"
+                      className="shell-cta shell-cta-sm shell-cta-ghost"
                       onClick={() =>
                         master.mutate({ wqId: id, mastered: item.status !== 'mastered' })
                       }
-                    />
+                    >
+                      {item.status === 'mastered' ? '取消掌握' : '标记掌握'}
+                    </button>
                   </Stack>
                 </Stack>
               </Card>
@@ -184,10 +206,3 @@ export default function AlevelWrongQuestionsPage() {
     </AlevelPageShell>
   );
 }
-
-const selectStyle: React.CSSProperties = {
-  height: 36,
-  borderRadius: 6,
-  border: '1px solid var(--color-border)',
-  paddingInline: 12,
-};

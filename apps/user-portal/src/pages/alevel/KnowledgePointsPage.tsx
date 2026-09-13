@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, Text, Thinking } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
-import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
+import { Text, Thinking } from '@qhxh/ui';
+import { AlevelEmpty, AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
 import { useAlevelKnowledgePoints } from '../../features/alevel/hooks/useAlevelKnowledgePoints';
 import { useAlevelSubjects } from '../../features/alevel/hooks/useAlevelSubjects';
 import { subjectLabel } from '../../features/alevel/utils/labels';
@@ -75,11 +74,19 @@ export default function KnowledgePointsPage() {
     <AlevelPageShell>
       <div className="alevel-hero">
         <div>
-          <div className="alevel-kicker">Knowledge Map</div>
-          <Heading level={1}>A-Level 知识点体系</Heading>
-          <p className="alevel-hero-desc">树形浏览考纲知识点，查看掌握度与关联题目</p>
+          <div className="shell-kicker">
+            <i /> 知识点
+          </div>
+          <h1 className="shell-display">A-Level 知识点体系</h1>
+          <p className="alevel-hero-desc">按考纲树浏览，从薄弱点直接跳进对应真题。</p>
         </div>
-        <Button variant="ghost" size="sm" label="返回" onClick={() => navigate('/alevel')} />
+        <button
+          type="button"
+          className="shell-cta shell-cta-sm shell-cta-ghost"
+          onClick={() => navigate('/alevel')}
+        >
+          返回
+        </button>
       </div>
 
       {subjects.length > 0 ? (
@@ -103,11 +110,15 @@ export default function KnowledgePointsPage() {
       ) : null}
 
       {subjectsLoading || isLoading ? (
-        <Thinking variant="inline" label="加载知识点…" />
+        <Thinking variant="inline" label="加载中…" />
       ) : subjects.length === 0 ? (
-        <EmptyState title="暂无已上架科目" description="管理端上传试卷后，对应科目会出现在这里" />
+        <AlevelEmpty
+          kicker="知识点"
+          title="暂无已上架科目"
+          description="题库发布后，对应科目会出现在这里。"
+        />
       ) : tree.length === 0 ? (
-        <EmptyState title="暂无知识点" description="该科目知识点尚未配置" />
+        <AlevelEmpty kicker="知识点" title="暂无知识点" description="该科目知识点尚未配置。" />
       ) : (
         <div className="alevel-kp-layout">
           <aside className="alevel-kp-tree">
@@ -121,9 +132,9 @@ export default function KnowledgePointsPage() {
           <section className="alevel-kp-detail">
             {activeNode ? (
               <>
-                <Heading level={3} style={{ marginTop: 0 }}>
+                <h2 className="shell-display" style={{ fontSize: 28, margin: 0 }}>
                   {activeNode.name}
-                </Heading>
+                </h2>
                 <Text type="body" color="secondary" style={{ lineHeight: 1.6, marginTop: 8 }}>
                   {activeNode.description || '暂无详细描述。可从关联题目开始练习。'}
                 </Text>
@@ -136,39 +147,27 @@ export default function KnowledgePointsPage() {
                 {typeof activeNode.mastery === 'number' && (
                   <div style={{ marginTop: 16 }}>
                     <div className="alevel-section-title">掌握度</div>
-                    <div
-                      style={{
-                        height: 8,
-                        borderRadius: 999,
-                        background: '#f2f2f2',
-                        overflow: 'hidden',
-                        marginTop: 8,
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: `${activeNode.mastery}%`,
-                          height: '100%',
-                          background:
-                            activeNode.mastery >= 80
-                              ? 'var(--geist-green-700, #28a948)'
-                              : activeNode.mastery >= 60
-                                ? 'var(--geist-amber-700, #ffae00)'
-                                : 'var(--geist-red-700, #fc0035)',
-                        }}
-                      />
+                    <div className="alevel-mastery" style={{ marginTop: 8, height: 6 }}>
+                      <span style={{ width: `${activeNode.mastery}%` }} />
                     </div>
                   </div>
                 )}
                 <div style={{ marginTop: 20 }}>
-                  <Button
-                    label="练习相关真题"
+                  <button
+                    type="button"
+                    className="shell-cta"
                     onClick={() => navigate(`/alevel/practice?subject=${subject}`)}
-                  />
+                  >
+                    练习相关真题
+                  </button>
                 </div>
               </>
             ) : (
-              <EmptyState title="请选择知识点" description="从左侧树中选择节点查看详情" />
+              <AlevelEmpty
+                kicker="知识点"
+                title="请选择知识点"
+                description="从左侧树中选择节点查看详情。"
+              />
             )}
           </section>
         </div>
