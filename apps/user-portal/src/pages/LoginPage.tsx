@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth, authService, usePermissionStore } from '@qhxh/auth';
-import { Button, Card, Heading, Stack, Text, TextInput } from '@qhxh/ui';
+import { Stack, Text, TextInput } from '@qhxh/ui';
 
 export default function LoginPage() {
   const [searchParams] = useSearchParams();
@@ -83,21 +83,40 @@ export default function LoginPage() {
     }
   };
 
+  const registerHref = (() => {
+    const returnUrl = searchParams.get('return_url');
+    return returnUrl ? `/register?return_url=${encodeURIComponent(returnUrl)}` : '/register';
+  })();
+
   return (
-    <Card padding={6} maxWidth={384} style={{ width: '100%', boxShadow: 'var(--shadow-high)' }}>
-      <Heading level={1} justify="center">
-        启汇曦和
-      </Heading>
-      <Text
-        type="supporting"
-        color="secondary"
-        style={{ display: 'block', textAlign: 'center', marginTop: 8 }}
+    <div
+      style={{
+        width: '100%',
+        padding: 32,
+        background: 'var(--shell-surface, #ffffff)',
+        border: '1px solid var(--shell-hairline-strong, #00000014)',
+        borderRadius: 'var(--shell-radius, 4px)',
+      }}
+    >
+      <div className="shell-kicker">
+        <i /> 账号
+      </div>
+      <h1 className="shell-display" style={{ fontSize: 36, marginTop: 8 }}>
+        登录
+      </h1>
+      <p
+        style={{
+          marginTop: 8,
+          fontSize: 14,
+          lineHeight: 1.65,
+          color: 'var(--shell-muted, #656565)',
+        }}
       >
-        演示账号：demo / demo（也可 admin / admin123）
-      </Text>
+        使用学校或课程顾问开通的学员账号进入练习。
+      </p>
 
       <form onSubmit={handleSubmit}>
-        <Stack gap={4} style={{ marginTop: 'var(--spacing-6)' }}>
+        <Stack gap={4} style={{ marginTop: 24 }}>
           <TextInput
             label="用户名"
             isLabelHidden
@@ -136,8 +155,8 @@ export default function LoginPage() {
                     height: 40,
                     padding: 0,
                     overflow: 'hidden',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: 'var(--radius-inner)',
+                    border: '1px solid var(--shell-hairline-strong, #00000014)',
+                    borderRadius: 'var(--shell-radius, 4px)',
                     background: 'transparent',
                     cursor: 'pointer',
                   }}
@@ -152,16 +171,17 @@ export default function LoginPage() {
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 'var(--spacing-2)',
-              color: 'var(--color-text-secondary)',
+              gap: 8,
+              color: 'var(--shell-muted, #656565)',
               cursor: 'pointer',
+              fontSize: 14,
             }}
           >
             <input
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              style={{ width: 16, height: 16, accentColor: 'var(--color-text-primary)' }}
+              style={{ width: 16, height: 16, accentColor: 'var(--shell-ink, #141414)' }}
             />
             记住我
           </label>
@@ -170,23 +190,37 @@ export default function LoginPage() {
               type="body"
               style={{
                 fontSize: 14,
-                color: 'var(--geist-red-700, #b91c1c)',
-                background: 'var(--geist-red-100, #fee2e2)',
-                padding: '8px 12px',
-                borderRadius: 8,
+                color: 'var(--shell-danger, #8b1e1e)',
               }}
             >
               {error}
             </Text>
           ) : null}
-          <Button
-            type="submit"
-            label={loading ? '登录中...' : '登录'}
-            isDisabled={loading}
-            style={{ width: '100%' }}
-          />
+          <button type="submit" className="shell-cta" disabled={loading} style={{ width: '100%' }}>
+            {loading ? '登录中...' : '登录'}
+          </button>
+          <p
+            style={{
+              margin: 0,
+              textAlign: 'center',
+              fontSize: 13,
+              color: 'var(--shell-muted, #656565)',
+            }}
+          >
+            没有账号？
+            <Link
+              to={registerHref}
+              style={{
+                marginLeft: 4,
+                color: 'var(--shell-link, #141414)',
+                textDecoration: 'underline',
+              }}
+            >
+              了解如何开通
+            </Link>
+          </p>
         </Stack>
       </form>
-    </Card>
+    </div>
   );
 }

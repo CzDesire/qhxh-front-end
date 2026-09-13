@@ -7,6 +7,8 @@ import { LandingLayout } from '../layouts/LandingLayout';
 import { MainLayout } from '../layouts/MainLayout';
 
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'));
+const RegisterPage = lazyWithRetry(() => import('../pages/RegisterPage'));
+const MembershipPage = lazyWithRetry(() => import('../pages/membership/MembershipPage'));
 const HomePage = lazyWithRetry(() => import('../pages/home/HomePage'));
 const TechHero1Page = lazyWithRetry(() => import('../pages/hero/TechHero1Page'));
 
@@ -99,6 +101,16 @@ export function AppRouter() {
                 <AuthLayout>
                   <Lazy>
                     <LoginPage />
+                  </Lazy>
+                </AuthLayout>
+              ),
+            },
+            {
+              path: '/register',
+              element: (
+                <AuthLayout>
+                  <Lazy>
+                    <RegisterPage />
                   </Lazy>
                 </AuthLayout>
               ),
@@ -272,6 +284,14 @@ export function AppRouter() {
                   element: (
                     <Lazy>
                       <MaterialPreviewPage />
+                    </Lazy>
+                  ),
+                },
+                {
+                  path: '/membership',
+                  element: (
+                    <Lazy>
+                      <MembershipPage />
                     </Lazy>
                   ),
                 },

@@ -12,7 +12,7 @@ export function UnlockDialog({
   open,
   onOpenChange,
   title = '开通完整练习',
-  description = '开通学籍后可练习全部真题，并使用 AI 评分与错题复盘。登录后即可继续。',
+  description = '开通完整练习后可使用全部真题，以及 AI 评分与错题复盘。',
 }: UnlockDialogProps) {
   const navigate = useNavigate();
 
@@ -20,7 +20,7 @@ export function UnlockDialog({
     <Dialog isOpen={open} onOpenChange={onOpenChange}>
       <div className="shell-invite">
         <div className="shell-kicker">
-          <i /> Membership
+          <i /> 完整练习
         </div>
         <h2 className="shell-invite-title">{title}</h2>
         <p className="shell-invite-copy">{description}</p>
@@ -42,7 +42,7 @@ export function UnlockDialog({
             className="shell-cta shell-cta-sm"
             onClick={() => {
               onOpenChange(false);
-              navigate('/profile');
+              navigate('/membership');
             }}
           >
             立即开通
