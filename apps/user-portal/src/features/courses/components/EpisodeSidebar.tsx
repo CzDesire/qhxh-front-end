@@ -1,5 +1,4 @@
 import { Check, Lock } from 'lucide-react';
-import { Text } from '@qhxh/ui';
 import type { CourseCollectionDetail, CourseCollectionEpisode } from '../types';
 import { formatDuration } from '../hooks/useCourseCatalog';
 
@@ -19,33 +18,13 @@ export function EpisodeSidebar({
   onSelectEpisode,
 }: EpisodeSidebarProps) {
   return (
-    <aside
-      className="course-episode-panel"
-      style={{
-        border: '1px solid var(--color-border)',
-        borderRadius: 14,
-        background: 'var(--color-background-surface)',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        maxHeight: '70vh',
-      }}
-    >
-      <div style={{ padding: '14px 16px 10px', borderBottom: '1px solid var(--color-border)' }}>
+    <aside className="course-episode-panel">
+      <div className="course-episode-head">
         {collections && collections.length > 1 && onSelectCollection ? (
           <select
             aria-label="当前合集"
             value={collection.id}
             onChange={(e) => onSelectCollection(Number(e.target.value))}
-            style={{
-              width: '100%',
-              height: 36,
-              marginBottom: 8,
-              borderRadius: 8,
-              border: '1px solid var(--color-border)',
-              background: 'transparent',
-              fontSize: 13,
-            }}
           >
             {collections.map((c) => (
               <option key={c.id} value={c.id}>
@@ -54,19 +33,12 @@ export function EpisodeSidebar({
             ))}
           </select>
         ) : null}
-        <Text type="label" weight="semibold">
-          {collection.title}
-        </Text>
-        <Text
-          type="supporting"
-          size="sm"
-          color="secondary"
-          style={{ display: 'block', marginTop: 4 }}
-        >
+        <div className="course-episode-title">{collection.title}</div>
+        <span className="course-episode-count">
           {collection.episodeCount ?? collection.items.length} 集
-        </Text>
+        </span>
       </div>
-      <div style={{ overflowY: 'auto', padding: 8 }}>
+      <div className="course-episode-list">
         {collection.items.map((ep) => {
           const active = ep.courseId === currentCourseId;
           return (
@@ -74,65 +46,39 @@ export function EpisodeSidebar({
               key={ep.courseId}
               type="button"
               onClick={() => onSelectEpisode(ep)}
-              className="course-episode-item"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '40px 64px 1fr',
-                gap: 10,
-                width: '100%',
-                textAlign: 'left',
-                padding: 8,
-                border: 'none',
-                borderRadius: 10,
-                cursor: 'pointer',
-                background: active ? 'var(--geist-gray-100)' : 'transparent',
-                color: 'inherit',
-              }}
+              className={`course-episode-item${active ? ' is-on' : ''}`}
             >
-              <span
-                style={{
-                  fontSize: 12,
-                  color: 'var(--color-text-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
+              <span className="course-episode-index">
                 {ep.completed ? <Check size={14} /> : ep.episode}
               </span>
               {ep.coverUrl ? (
-                <img
-                  src={ep.coverUrl}
-                  alt=""
-                  style={{ width: 64, height: 36, objectFit: 'cover', borderRadius: 6 }}
-                />
+                <img src={ep.coverUrl} alt="" className="course-episode-thumb" />
               ) : (
-                <div
-                  style={{
-                    width: 64,
-                    height: 36,
-                    borderRadius: 6,
-                    background: 'var(--color-background-muted)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
+                <span className="course-episode-thumb is-empty">
                   {!ep.hasVideo ? <Lock size={12} /> : null}
-                </div>
+                </span>
               )}
               <span>
-                <Text
-                  type="label"
-                  size="sm"
-                  maxLines={2}
-                  style={{ fontWeight: active ? 650 : 500 }}
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: 13,
+                    fontWeight: active ? 600 : 500,
+                    lineHeight: 1.35,
+                  }}
                 >
                   {ep.title}
-                </Text>
-                <Text type="supporting" size="sm" color="secondary">
+                </span>
+                <span
+                  style={{
+                    display: 'block',
+                    marginTop: 2,
+                    fontSize: 12,
+                    color: 'var(--shell-muted, #656565)',
+                  }}
+                >
                   {formatDuration(ep.videoDuration) || (ep.hasVideo ? '录播' : '待上传')}
-                </Text>
+                </span>
               </span>
             </button>
           );

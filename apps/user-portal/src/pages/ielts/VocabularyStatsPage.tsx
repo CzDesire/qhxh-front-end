@@ -1,57 +1,75 @@
-import { Card, Grid, Heading, Stack, StatCard, Text } from '@qhxh/ui';
-import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
+import { useNavigate } from 'react-router-dom';
+import '../../features/ielts/tools.css';
+
+const PLAN = [
+  { day: '今天', count: 12 },
+  { day: '明天', count: 15 },
+  { day: '周三', count: 18 },
+  { day: '周四', count: 21 },
+  { day: '周五', count: 24 },
+  { day: '周六', count: 27 },
+  { day: '周日', count: 30 },
+];
 
 export default function VocabularyStatsPage() {
+  const navigate = useNavigate();
+
   return (
-    <IeltsPageShell>
-      <Stack gap={2}>
-        <Heading level={1}>词汇统计</Heading>
-        <Text type="supporting">掌握度分布、学习曲线与复习计划概览</Text>
-      </Stack>
+    <div className="cover-page">
+      <header className="cover-head">
+        <div className="shell-kicker">
+          <i /> 词汇
+        </div>
+        <h1 className="shell-display">词汇统计</h1>
+        <p className="cover-lede">掌握度、打卡和接下来七天要复习的词，一眼看清进度。</p>
+        <button
+          type="button"
+          className="cover-text-link"
+          onClick={() => navigate('/ielts/vocabulary')}
+        >
+          返回单词书 →
+        </button>
+      </header>
 
-      <Grid columns={{ minWidth: 160, max: 4 }} gap={3}>
-        <StatCard title="已学单词" value={320} />
-        <StatCard title="待复习" value={28} />
-        <StatCard title="已掌握" value={146} />
-        <StatCard title="连续打卡" value={5} change="天" />
-      </Grid>
+      <section className="stats-grid" aria-label="掌握概览">
+        <div className="stats-cell">
+          <p className="stats-value">320</p>
+          <span className="stats-label">已学单词</span>
+        </div>
+        <div className="stats-cell">
+          <p className="stats-value">28</p>
+          <span className="stats-label">待复习</span>
+        </div>
+        <div className="stats-cell">
+          <p className="stats-value">146</p>
+          <span className="stats-label">已掌握</span>
+        </div>
+        <div className="stats-cell">
+          <p className="stats-value">5</p>
+          <span className="stats-label">连续打卡（天）</span>
+        </div>
+      </section>
 
-      <Card padding={4}>
-        <Stack gap={2}>
-          <Heading level={4}>掌握度分布</Heading>
-          <Text type="supporting">新词 18% · 学习中 36% · 熟悉 30% · 掌握 16%</Text>
-          <div
-            style={{
-              display: 'flex',
-              height: 12,
-              borderRadius: 9999,
-              overflow: 'hidden',
-            }}
-          >
-            <div style={{ width: '18%', background: 'var(--color-gray-400)' }} />
-            <div style={{ width: '36%', background: 'var(--geist-amber-500, #f5a623)' }} />
-            <div style={{ width: '30%', background: 'var(--geist-blue-500, #94ccff)' }} />
-            <div style={{ width: '16%', background: 'var(--geist-green-700, #28a948)' }} />
+      <section className="stats-panel">
+        <h2>掌握度分布</h2>
+        <p>新词 18% · 学习中 36% · 熟悉 30% · 掌握 16%</p>
+        <div className="mastery-bar" aria-hidden>
+          <span className="seg-new" style={{ width: '18%' }} />
+          <span className="seg-learn" style={{ width: '36%' }} />
+          <span className="seg-familiar" style={{ width: '30%' }} />
+          <span className="seg-mastered" style={{ width: '16%' }} />
+        </div>
+      </section>
+
+      <section className="stats-panel">
+        <h2>未来 7 天复习计划</h2>
+        {PLAN.map((row) => (
+          <div key={row.day} className="stats-row">
+            <span>{row.day}</span>
+            <span>{row.count} 词</span>
           </div>
-        </Stack>
-      </Card>
-
-      <Card padding={4}>
-        <Stack gap={2}>
-          <Heading level={4}>未来 7 天复习计划</Heading>
-          {['今天', '明天', '周三', '周四', '周五', '周六', '周日'].map((day, i) => (
-            <Stack
-              key={day}
-              direction="horizontal"
-              hAlign="between"
-              style={{ paddingBlock: 8, borderBottom: '1px solid var(--color-border)' }}
-            >
-              <Text type="body">{day}</Text>
-              <Text type="supporting">{12 + i * 3} 词</Text>
-            </Stack>
-          ))}
-        </Stack>
-      </Card>
-    </IeltsPageShell>
+        ))}
+      </section>
+    </div>
   );
 }
