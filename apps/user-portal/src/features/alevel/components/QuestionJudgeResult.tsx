@@ -24,7 +24,7 @@ export function QuestionJudgeResult({ result, onExplain, explaining, showExplain
           ? { label: '回答正确', color: 'green' as const }
           : { label: '回答错误', color: 'red' as const }
         : result.judgeMode === 'hybrid'
-          ? { label: '规则分 + AI 解析', color: 'blue' as const }
+          ? { label: '规则分 + AI 解析', color: 'gray' as const }
           : { label: 'AI 研判完成', color: 'green' as const };
 
   const sendFeedback = async (accurate: boolean) => {
@@ -43,7 +43,7 @@ export function QuestionJudgeResult({ result, onExplain, explaining, showExplain
   };
 
   return (
-    <Card padding={4} style={{ marginTop: 12, border: '1px solid var(--color-border)' }}>
+    <Card padding={4} className="alevel-panel" style={{ marginTop: 12 }}>
       <Stack gap={3}>
         <Stack direction="horizontal" hAlign="between" vAlign="center">
           <Stack direction="horizontal" gap={2} vAlign="center">
@@ -52,11 +52,11 @@ export function QuestionJudgeResult({ result, onExplain, explaining, showExplain
             </Text>
             <Token label={statusLabel.label} color={statusLabel.color} />
             {result.judgeMode === 'rule' && <Token label="规则判分" color="gray" />}
-            {result.judgeMode === 'ai' && <Token label="AI 研判" color="blue" />}
+            {result.judgeMode === 'ai' && <Token label="AI 研判" color="gray" />}
           </Stack>
           <Text type="label" weight="medium" style={{ fontSize: 18 }}>
             {result.score}
-            <span style={{ color: 'var(--color-text-secondary)', fontSize: 14 }}>
+            <span style={{ color: 'var(--shell-muted, #656565)', fontSize: 14 }}>
               {' '}
               / {result.maxScore}
             </span>
@@ -113,14 +113,7 @@ export function QuestionJudgeResult({ result, onExplain, explaining, showExplain
               得分点拆解
             </Text>
             {result.breakdown.map((item, idx) => (
-              <div
-                key={item.criterionId ?? idx}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: 8,
-                  background: 'var(--color-background-muted, #f7f7f7)',
-                }}
-              >
+              <div key={item.criterionId ?? idx} className="alevel-judge-block">
                 <Stack direction="horizontal" hAlign="between">
                   <Text type="label" weight="medium">
                     {item.criterion}

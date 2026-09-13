@@ -3,7 +3,7 @@ import { Lock } from 'lucide-react';
 interface FeatureEntryCardProps {
   title: string;
   description: string;
-  icon: React.ReactNode;
+  index: string;
   locked?: boolean;
   onClick: () => void;
 }
@@ -11,7 +11,7 @@ interface FeatureEntryCardProps {
 export function FeatureEntryCard({
   title,
   description,
-  icon,
+  index,
   locked,
   onClick,
 }: FeatureEntryCardProps) {
@@ -20,12 +20,12 @@ export function FeatureEntryCard({
       type="button"
       className={`alevel-feature-card${locked ? ' locked' : ''}`}
       onClick={onClick}
-      aria-label={locked ? `${title}（需解锁）` : title}
+      aria-label={locked ? `${title}（需开通）` : title}
     >
-      <div className="icon-wrap">{icon}</div>
+      <span className="feature-no">{index}</span>
       <div className="title">
         {title}
-        {locked && <Lock size={14} aria-hidden />}
+        {locked ? <Lock size={14} className="lock" aria-hidden /> : null}
       </div>
       <div className="desc">{description}</div>
     </button>

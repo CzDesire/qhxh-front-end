@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, EmptyState, Stack, Text, Thinking, Token } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
+import { Button, Card, Stack, Text, Thinking, Token } from '@qhxh/ui';
 import type { AgentsAdviceContent, PaperQuestionReview } from '@qhxh/types';
 import { ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
-import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
+import { AlevelEmpty, AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
 import {
   usePaperReview,
   useRunAgentsAdvice,
@@ -102,7 +101,7 @@ function ReviewItem({ item }: { item: PaperQuestionReview }) {
           : { label: item.aiStatus || '—', color: 'gray' as const };
 
   return (
-    <Card padding={4} className="alevel-review-card">
+    <Card padding={4} className="alevel-review-card alevel-panel">
       <button type="button" className="alevel-review-head" onClick={() => setOpen((v) => !v)}>
         <span className="alevel-review-head-left">
           {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -113,7 +112,7 @@ function ReviewItem({ item }: { item: PaperQuestionReview }) {
         </span>
         <Text type="label" weight="medium">
           {item.score != null ? item.score : '—'}
-          <span style={{ color: 'var(--color-text-secondary)', fontWeight: 400 }}>
+          <span style={{ color: 'var(--shell-muted, #656565)', fontWeight: 400 }}>
             {' '}
             / {item.maxScore ?? '—'}
           </span>
@@ -136,9 +135,9 @@ function ReviewItem({ item }: { item: PaperQuestionReview }) {
                       width: '100%',
                       maxHeight: 640,
                       objectFit: 'contain',
-                      background: '#fff',
-                      borderRadius: 8,
-                      border: '1px solid var(--color-border, #e5e5e5)',
+                      background: 'var(--shell-surface, #ffffff)',
+                      borderRadius: 'var(--shell-radius, 4px)',
+                      border: '1px solid var(--shell-hairline-strong, #00000014)',
                     }}
                   />
                 ))}
@@ -164,9 +163,9 @@ function ReviewItem({ item }: { item: PaperQuestionReview }) {
                       width: '100%',
                       maxHeight: 480,
                       objectFit: 'contain',
-                      background: '#fff',
-                      borderRadius: 8,
-                      border: '1px solid var(--color-border, #e5e5e5)',
+                      background: 'var(--shell-surface, #ffffff)',
+                      borderRadius: 'var(--shell-radius, 4px)',
+                      border: '1px solid var(--shell-hairline-strong, #00000014)',
                     }}
                   />
                 ))}
@@ -297,7 +296,7 @@ export default function PaperTaskReviewPage() {
   if (!Number.isFinite(practiceId)) {
     return (
       <AlevelPageShell>
-        <EmptyState title="无效任务" description="请从试卷任务页进入" />
+        <AlevelEmpty kicker="复盘" title="无效任务" description="请从试卷任务页进入。" />
       </AlevelPageShell>
     );
   }
@@ -309,11 +308,16 @@ export default function PaperTaskReviewPage() {
   if (practiceQ.isError || reviewQ.isError) {
     return (
       <AlevelPageShell>
-        <EmptyState
+        <AlevelEmpty
+          kicker="复盘"
           title="无法加载复盘"
-          description="请确认已交卷，且该卷已结构化入库题目。未拆题时只能下载整卷 Mark Scheme。"
+          description="请确认已交卷，且该卷已结构化入库题目。未拆题时只能下载整卷评分细则。"
+          action={
+            <button type="button" className="shell-cta shell-cta-sm" onClick={() => navigate(-1)}>
+              返回
+            </button>
+          }
         />
-        <Button label="返回" onClick={() => navigate(-1)} />
       </AlevelPageShell>
     );
   }
@@ -325,8 +329,10 @@ export default function PaperTaskReviewPage() {
     <AlevelPageShell maxWidth={840}>
       <div className="alevel-hero">
         <div>
-          <div className="alevel-kicker">Review & Advice</div>
-          <Heading level={1}>分题复盘与综合建议</Heading>
+          <div className="shell-kicker">
+            <i /> 分题复盘
+          </div>
+          <h1 className="shell-display">分题复盘与综合建议</h1>
           <p className="alevel-hero-desc">
             {practiceQ.data?.title || `任务 #${practiceId}`}
             {totalScore != null || maxScore != null
@@ -354,13 +360,15 @@ export default function PaperTaskReviewPage() {
         </Text>
 
         <div className="alevel-task-actions">
-          <Button
-            label={judgeMut.isPending ? '研判中…' : '重新 AI 分题研判'}
-            icon={<Sparkles size={16} />}
+          <button
+            type="button"
+            className="shell-cta"
             onClick={() => void runJudge()}
-            isDisabled={busy}
-            isLoading={judgeMut.isPending}
-          />
+            disabled={busy}
+          >
+            <Sparkles size={16} aria-hidden />
+            {judgeMut.isPending ? '研判中…' : '重新 AI 分题研判'}
+          </button>
           <Button
             label={adviceMut.isPending ? '生成中…' : '生成综合建议'}
             variant="secondary"
@@ -382,7 +390,7 @@ export default function PaperTaskReviewPage() {
         )}
 
         {error && (
-          <Text type="supporting" style={{ color: '#b42318' }}>
+          <Text type="supporting" className="alevel-danger">
             {error}
           </Text>
         )}
@@ -407,9 +415,10 @@ export default function PaperTaskReviewPage() {
         {tab === 'review' && (
           <Stack gap={3}>
             {items.length === 0 ? (
-              <EmptyState
+              <AlevelEmpty
+                kicker="复盘"
                 title="暂无结构化题目"
-                description="请管理员在后台对本卷执行 Agents 拆题并保存入库后，再查看分题复盘。你仍可下载整卷 Mark Scheme。"
+                description="请管理员在后台对本卷拆题入库后，再查看分题复盘。你仍可下载整卷评分细则。"
               />
             ) : (
               items.map((item) => <ReviewItem key={item.questionId} item={item} />)
@@ -418,7 +427,7 @@ export default function PaperTaskReviewPage() {
         )}
 
         {tab === 'advice' && (
-          <Card padding={5}>
+          <Card padding={5} className="alevel-panel">
             {advice ? (
               <AdviceBlock advice={advice} />
             ) : (
@@ -426,12 +435,14 @@ export default function PaperTaskReviewPage() {
                 <Text type="body" color="secondary">
                   尚未生成综合建议。请先完成分题研判，再点击「生成综合建议」。
                 </Text>
-                <Button
-                  label="生成综合建议"
-                  size="sm"
+                <button
+                  type="button"
+                  className="shell-cta shell-cta-sm"
                   onClick={() => void runAdvice()}
-                  isDisabled={busy}
-                />
+                  disabled={busy}
+                >
+                  生成综合建议
+                </button>
               </Stack>
             )}
           </Card>

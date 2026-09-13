@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, Stack, Text, Thinking } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
-import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
+import { Thinking } from '@qhxh/ui';
+import { AlevelEmpty, AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
 import { PracticeSetCard } from '../../features/alevel/components/PracticeSetCard';
 import { useAlevelPapers } from '../../features/alevel/hooks/useAlevelPapers';
 import { useAlevelSubjects } from '../../features/alevel/hooks/useAlevelSubjects';
@@ -13,6 +12,10 @@ import type { AlevelPaperListItem, AlevelSeason } from '@qhxh/types';
 import '../../features/alevel/alevel.css';
 
 const FREE_PREVIEW_LIMIT = 5;
+
+function padIndex(i: number) {
+  return String(i + 1).padStart(2, '0');
+}
 
 export default function PracticeListPage() {
   const navigate = useNavigate();
@@ -52,7 +55,7 @@ export default function PracticeListPage() {
     return [...seasons];
   }, [subjects, subject]);
 
-  const { data, isLoading } = useAlevelPapers({
+  const { data, isLoading, isError } = useAlevelPapers({
     subject: subject || undefined,
     year: year || undefined,
     season: season || undefined,
@@ -64,7 +67,6 @@ export default function PracticeListPage() {
   const rows = useMemo(() => {
     const list = data?.rows ?? [];
     if (canPractice) return list;
-    // 普通用户：仅展示免费套 + 最新若干套作为预览
     const free = list.filter((p) => p.isFree);
     const rest = list
       .filter((p) => !p.isFree)
@@ -86,67 +88,103 @@ export default function PracticeListPage() {
       setUnlockOpen(true);
       return;
     }
-    // 真题主路径：试卷任务（下载 + 整卷回传）
     navigate(`/alevel/practice/${paper.id}/task`);
   };
 
+  const heading = subject ? `${subjectLabel(subject)}真题` : 'A-Level 真题库';
+  const supporting = subject
+    ? `按年份打开 ${subjectLabel(subject)} 套卷，下载后回传对照评分细则。`
+    : '从一套真题开始：下载试卷、线下作答、回传后对照评分细则。';
+
+  const statusBits: string[] = [];
+  if (data?.total) statusBits.push(`题库 ${data.total} 套`);
+
   return (
     <AlevelPageShell>
-      <div className="alevel-hero">
+      <div className="alevel-page-head">
         <div>
-          <div className="alevel-kicker">Practice Sets</div>
-          <Heading level={1}>A-Level 真题库</Heading>
-          <p className="alevel-hero-desc">
-            下载真题 · 整卷回传 · 解锁评分细则 · 共 {data?.total ?? 0} 套
-            {!canPractice ? '（免费用户可体验有限套数）' : ''}
-          </p>
+          <div className="shell-kicker">
+            <i /> 真题库
+          </div>
+          <h1 className="shell-display">{heading}</h1>
+          <p className="alevel-lede">{supporting}</p>
         </div>
-        <Button variant="ghost" size="sm" label="返回主页" onClick={() => navigate('/alevel')} />
+        {statusBits.length > 0 ? (
+          <p className="alevel-status-line">{statusBits.join(' · ')}</p>
+        ) : null}
       </div>
 
-      <div className="alevel-toolbar">
-        <div className="alevel-chip-row" role="tablist" aria-label="科目">
-          {subjectTabs.map((t) => (
+      <div className="alevel-library-tabs" role="tablist" aria-label="科目">
+        {subjectTabs.map((t) => (
+          <button
+            key={t.key || 'all'}
+            type="button"
+            role="tab"
+            aria-selected={subject === t.key}
+            className={`alevel-library-tab${subject === t.key ? ' active' : ''}`}
+            onClick={() => patchParams({ subject: t.key, year: '', season: '' })}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {!subject && subjects.length > 0 ? (
+        <div className="alevel-skill-index" aria-label="科目目录">
+          {subjects.map((s, i) => (
             <button
-              key={t.key || 'all'}
+              key={s.id}
               type="button"
-              role="tab"
-              aria-selected={subject === t.key}
-              className={`alevel-chip${subject === t.key ? ' active' : ''}`}
-              onClick={() => patchParams({ subject: t.key })}
+              className="alevel-skill-cell"
+              onClick={() => patchParams({ subject: s.id, year: '', season: '' })}
             >
-              {t.label}
+              <span className="skill-no">{padIndex(i)}</span>
+              <span className="title">{s.name || subjectLabel(s.id)}</span>
+              <span className="skill-meta">{s.setCount ? `${s.setCount} 套` : '进入题库'}</span>
             </button>
           ))}
         </div>
+      ) : null}
+
+      <div className="alevel-toolbar">
         {yearTabs.length > 0 ? (
           <div className="alevel-chip-row" role="tablist" aria-label="年份">
-            {['', ...yearTabs].map((y) => (
+            <button
+              type="button"
+              className={`alevel-chip${year === '' ? ' active' : ''}`}
+              onClick={() => patchParams({ year: '' })}
+            >
+              全部年份
+            </button>
+            {yearTabs.map((y) => (
               <button
-                key={y || 'all-year'}
+                key={y}
                 type="button"
-                role="tab"
-                aria-selected={year === y}
                 className={`alevel-chip${year === y ? ' active' : ''}`}
                 onClick={() => patchParams({ year: y })}
               >
-                {y || '全部年份'}
+                {y}
               </button>
             ))}
           </div>
         ) : null}
         {seasonTabs.length > 0 ? (
           <div className="alevel-chip-row" role="tablist" aria-label="考季">
-            {['', ...seasonTabs].map((s) => (
+            <button
+              type="button"
+              className={`alevel-chip${season === '' ? ' active' : ''}`}
+              onClick={() => patchParams({ season: '' })}
+            >
+              全部考季
+            </button>
+            {seasonTabs.map((s) => (
               <button
-                key={s || 'all-season'}
+                key={s}
                 type="button"
-                role="tab"
-                aria-selected={season === s}
                 className={`alevel-chip${season === s ? ' active' : ''}`}
                 onClick={() => patchParams({ season: s })}
               >
-                {s ? seasonLabel(s as AlevelSeason) : '全部考季'}
+                {seasonLabel(s as AlevelSeason)}
               </button>
             ))}
           </div>
@@ -154,7 +192,7 @@ export default function PracticeListPage() {
         <div className="alevel-search">
           <input
             type="search"
-            placeholder="搜索套题 / 知识点"
+            placeholder="搜索套题"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => {
@@ -166,11 +204,17 @@ export default function PracticeListPage() {
       </div>
 
       {isLoading ? (
-        <Thinking variant="inline" label="加载真题…" />
+        <Thinking variant="inline" label="加载中…" />
+      ) : isError ? (
+        <AlevelEmpty
+          kicker="题库"
+          title="题库暂时打不开"
+          description="请稍后重试，或换个筛选条件。"
+        />
       ) : rows.length === 0 ? (
-        <EmptyState title="未找到符合条件的套题" description="试试调整筛选条件" />
+        <AlevelEmpty kicker="题库" title="暂无套题" description="换个科目、年份或关键词再试。" />
       ) : (
-        <div className="alevel-paper-list">
+        <div className="alevel-set-list">
           {rows.map((paper) => {
             const locked = !paper.isFree && !canPractice;
             return (
@@ -186,26 +230,27 @@ export default function PracticeListPage() {
         </div>
       )}
 
-      {!canPractice && (data?.total ?? 0) > rows.length && (
-        <div className="alevel-unlock-card">
+      {!canPractice && (data?.total ?? 0) > rows.length ? (
+        <div className="alevel-invite">
           <div>
-            <div className="title">还有更多真题未展示</div>
+            <div className="shell-kicker">
+              <i /> 会员
+            </div>
+            <div className="title">开通完整练习</div>
             <div className="desc">
-              当前仅展示免费与预览套卷。解锁后可访问全部 {data?.total} 套真题与 AI 批改。
+              当前仅展示免费与预览套卷。开通后可访问全部 {data?.total} 套真题。
             </div>
           </div>
-          <Button label="解锁全部真题" onClick={() => setUnlockOpen(true)} />
+          <button type="button" className="shell-cta" onClick={() => setUnlockOpen(true)}>
+            开通完整练习
+          </button>
         </div>
-      )}
-
-      <Stack direction="horizontal" hAlign="end">
-        <Text type="supporting">提示：按 Enter 应用关键词搜索</Text>
-      </Stack>
+      ) : null}
 
       <UnlockDialog
         open={unlockOpen}
         onOpenChange={setUnlockOpen}
-        title="解锁完整真题库"
+        title="开通完整练习"
         description="开通会员即可练习全部 A-Level 真题，并获得 AI 批改与知识点报告。"
       />
     </AlevelPageShell>

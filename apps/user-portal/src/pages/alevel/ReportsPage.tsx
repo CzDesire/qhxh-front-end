@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { Button, EmptyState, Thinking } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
-import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
+import { Thinking } from '@qhxh/ui';
+import { AlevelEmpty, AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
 import { useAlevelReports } from '../../features/alevel/hooks/useAlevelReport';
 import { formatRelativeTime, subjectLabel } from '../../features/alevel/utils/labels';
 import '../../features/alevel/alevel.css';
@@ -15,19 +14,37 @@ export default function ReportsPage() {
     <AlevelPageShell>
       <div className="alevel-hero">
         <div>
-          <div className="alevel-kicker">Practice Reports</div>
-          <Heading level={1}>练习报告</Heading>
-          <p className="alevel-hero-desc">按套卷查看 AI 批改与知识点掌握度分析</p>
+          <div className="shell-kicker">
+            <i /> 练习报告
+          </div>
+          <h1 className="shell-display">练习报告</h1>
+          <p className="alevel-hero-desc">按套卷查看批改结果与知识点掌握度</p>
         </div>
-        <Button variant="ghost" size="sm" label="返回" onClick={() => navigate('/alevel')} />
+        <button
+          type="button"
+          className="shell-cta shell-cta-sm shell-cta-ghost"
+          onClick={() => navigate('/alevel')}
+        >
+          返回
+        </button>
       </div>
 
       {isLoading ? (
-        <Thinking variant="inline" label="加载报告…" />
+        <Thinking variant="inline" label="加载中…" />
       ) : rows.length === 0 ? (
-        <EmptyState
+        <AlevelEmpty
+          kicker="报告"
           title="还没有练习报告"
-          description="完成一套真题练习后，报告会出现在这里"
+          description="完成一套真题练习后，报告会出现在这里。"
+          action={
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm"
+              onClick={() => navigate('/alevel/practice')}
+            >
+              去真题库
+            </button>
+          }
         />
       ) : (
         <div className="alevel-activity-list">

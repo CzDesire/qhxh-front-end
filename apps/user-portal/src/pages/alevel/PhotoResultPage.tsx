@@ -1,13 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, EmptyState, Stack, Text, Thinking, Token } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
+import { Card, Stack, Text, Thinking, Token } from '@qhxh/ui';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
-import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
-import {
-  usePhotoFeedback,
-  usePhotoResult,
-} from '../../features/alevel/hooks/usePhotoCorrection';
+import { AlevelEmpty, AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
+import { usePhotoFeedback, usePhotoResult } from '../../features/alevel/hooks/usePhotoCorrection';
 import { subjectLabel } from '../../features/alevel/utils/labels';
 import '../../features/alevel/alevel.css';
 
@@ -24,8 +20,20 @@ export default function PhotoResultPage() {
   if (!result) {
     return (
       <AlevelPageShell>
-        <EmptyState title="批改结果不存在" description="记录可能已失效" />
-        <Button label="返回拍照上传" onClick={() => navigate('/alevel/photo-upload')} />
+        <AlevelEmpty
+          kicker="批改结果"
+          title="批改结果不存在"
+          description="记录可能已失效。"
+          action={
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm"
+              onClick={() => navigate('/alevel/photo-upload')}
+            >
+              返回拍照上传
+            </button>
+          }
+        />
       </AlevelPageShell>
     );
   }
@@ -34,7 +42,7 @@ export default function PhotoResultPage() {
     result.status === 'manual_review' ? (
       <Token label="人工处理中" color="yellow" />
     ) : result.status === 'processing' ? (
-      <Token label="处理中" color="blue" />
+      <Token label="处理中" color="gray" />
     ) : (
       <Token label="已完成" color="green" />
     );
@@ -49,10 +57,13 @@ export default function PhotoResultPage() {
     <AlevelPageShell maxWidth={800}>
       <div className="alevel-hero">
         <div>
-          <div className="alevel-kicker">AI Correction Result</div>
-          <Heading level={1}>AI 批改结果</Heading>
+          <div className="shell-kicker">
+            <i /> 批改结果
+          </div>
+          <h1 className="shell-display">AI 批改结果</h1>
           <p className="alevel-hero-desc">
-            {result.subject ? subjectLabel(result.subject) : '自动识别'} · Request {result.requestId}
+            {result.subject ? subjectLabel(result.subject) : '自动识别'} · Request{' '}
+            {result.requestId}
           </p>
         </div>
         {statusToken}
@@ -71,7 +82,7 @@ export default function PhotoResultPage() {
         <Token label={`难度 ${result.difficulty}/5`} color="gray" />
       </div>
 
-      <Card padding={4}>
+      <Card padding={4} className="alevel-panel">
         <div className="alevel-section-title">原始图片</div>
         <div className="alevel-preview" style={{ marginTop: 8 }}>
           <img src={result.imageUrl} alt="上传原图" />
@@ -88,7 +99,7 @@ export default function PhotoResultPage() {
         )}
       </Card>
 
-      <Card padding={4}>
+      <Card padding={4} className="alevel-panel">
         <div className="alevel-section-title">评分细项</div>
         <Stack gap={3} style={{ marginTop: 8 }}>
           {result.breakdown.map((item) => (
@@ -108,7 +119,7 @@ export default function PhotoResultPage() {
                     }`}
                     style={
                       item.status === 'wrong'
-                        ? { background: '#ffeeef', color: '#d8001b' }
+                        ? { color: 'var(--shell-danger, #8b1e1e)' }
                         : undefined
                     }
                   >
@@ -128,12 +139,15 @@ export default function PhotoResultPage() {
         </Stack>
       </Card>
 
-      <Card padding={4}>
+      <Card padding={4} className="alevel-panel">
         <div className="alevel-section-title">AI 评语</div>
         <Text type="body" color="secondary" style={{ lineHeight: 1.65, marginTop: 8 }}>
           {result.feedback}
         </Text>
-        <div className="alevel-paper-card tags" style={{ display: 'flex', marginTop: 12, padding: 0, border: 'none', boxShadow: 'none' }}>
+        <div
+          className="alevel-paper-card tags"
+          style={{ display: 'flex', marginTop: 12, padding: 0, border: 'none', boxShadow: 'none' }}
+        >
           {result.knowledgePoints.map((kp) => (
             <span key={kp} className="alevel-tag">
               {kp}
@@ -142,12 +156,12 @@ export default function PhotoResultPage() {
         </div>
       </Card>
 
-      <Card padding={4}>
+      <Card padding={4} className="alevel-panel">
         <div className="alevel-section-title">参考答案与步骤</div>
         <Text type="body" style={{ lineHeight: 1.65, marginTop: 8 }}>
           {result.referenceAnswer}
         </Text>
-        <ol style={{ margin: '12px 0 0', paddingLeft: 20, color: 'var(--color-text-secondary)' }}>
+        <ol style={{ margin: '12px 0 0', paddingLeft: 20, color: 'var(--shell-muted, #656565)' }}>
           {result.steps.map((step) => (
             <li key={step} style={{ marginBottom: 6, lineHeight: 1.5 }}>
               {step}
@@ -156,23 +170,23 @@ export default function PhotoResultPage() {
         </ol>
       </Card>
 
-      <Card padding={4}>
+      <Card padding={4} className="alevel-panel">
         <div className="alevel-section-title">批改结果是否准确？</div>
         <Stack direction="horizontal" gap={2} style={{ marginTop: 8 }}>
-          <Button
-            variant={helpful === true ? 'primary' : 'secondary'}
-            size="sm"
-            label="有帮助"
-            icon={<ThumbsUp size={14} />}
+          <button
+            type="button"
+            className={`alevel-chip${helpful === true ? ' active' : ''}`}
             onClick={() => setHelpful(true)}
-          />
-          <Button
-            variant={helpful === false ? 'primary' : 'secondary'}
-            size="sm"
-            label="有问题"
-            icon={<ThumbsDown size={14} />}
+          >
+            <ThumbsUp size={14} aria-hidden /> 有帮助
+          </button>
+          <button
+            type="button"
+            className={`alevel-chip${helpful === false ? ' active' : ''}`}
             onClick={() => setHelpful(false)}
-          />
+          >
+            <ThumbsDown size={14} aria-hidden /> 有问题
+          </button>
         </Stack>
         {helpful != null && !sent && (
           <Stack gap={2} style={{ marginTop: 12 }}>
@@ -181,21 +195,16 @@ export default function PhotoResultPage() {
               onChange={(e) => setComment(e.target.value)}
               placeholder="可选：描述具体问题，帮助我们改进 AI 批改"
               rows={3}
-              style={{
-                width: '100%',
-                borderRadius: 8,
-                border: '1px solid var(--color-border)',
-                padding: 10,
-                font: 'inherit',
-                resize: 'vertical',
-              }}
+              className="alevel-textarea"
             />
-            <Button
-              label={feedback.isPending ? '提交中…' : '提交反馈'}
-              size="sm"
-              isDisabled={feedback.isPending}
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm"
+              disabled={feedback.isPending}
               onClick={() => void submitFeedback()}
-            />
+            >
+              {feedback.isPending ? '提交中…' : '提交反馈'}
+            </button>
           </Stack>
         )}
         {sent && (
@@ -206,17 +215,29 @@ export default function PhotoResultPage() {
       </Card>
 
       <Stack direction="horizontal" gap={2} wrap="wrap">
-        <Button label="再次拍照" onClick={() => navigate('/alevel/photo-upload')} />
-        <Button
-          variant="secondary"
-          label="查看相似题目"
+        <button
+          type="button"
+          className="shell-cta"
+          onClick={() => navigate('/alevel/photo-upload')}
+        >
+          再次拍照
+        </button>
+        <button
+          type="button"
+          className="shell-cta shell-cta-ghost"
           onClick={() =>
-            navigate(
-              `/alevel/practice${result.subject ? `?subject=${result.subject}` : ''}`,
-            )
+            navigate(`/alevel/practice${result.subject ? `?subject=${result.subject}` : ''}`)
           }
-        />
-        <Button variant="ghost" label="返回 A-Level" onClick={() => navigate('/alevel')} />
+        >
+          查看相似题目
+        </button>
+        <button
+          type="button"
+          className="shell-cta shell-cta-ghost"
+          onClick={() => navigate('/alevel')}
+        >
+          返回 A-Level
+        </button>
       </Stack>
     </AlevelPageShell>
   );

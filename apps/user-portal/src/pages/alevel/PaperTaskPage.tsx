@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Clock, Download, FileText, Lock, Sparkles, Trash2, Upload } from 'lucide-react';
-import { Button, EmptyState, NumberInput, Text, Thinking } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
+import { Button, NumberInput, Text, Thinking } from '@qhxh/ui';
 import type { AlevelSubmissionAsset } from '@qhxh/types';
-import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
+import { AlevelEmpty, AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
 import {
   downloadPaperFile,
   openDownloadLink,
@@ -264,7 +263,7 @@ export default function PaperTaskPage() {
   if (!Number.isFinite(paperId)) {
     return (
       <AlevelPageShell>
-        <EmptyState title="试卷无效" description="请从真题列表重新进入" />
+        <AlevelEmpty kicker="试卷任务" title="试卷无效" description="请从真题列表重新进入。" />
       </AlevelPageShell>
     );
   }
@@ -276,11 +275,20 @@ export default function PaperTaskPage() {
   if (metaQ.isError) {
     return (
       <AlevelPageShell>
-        <EmptyState
+        <AlevelEmpty
+          kicker="试卷任务"
           title="加载试卷失败"
-          description="请检查网络后重试。若仍异常，请返回列表强制刷新后再进入。"
+          description="请检查网络后重试。若仍异常，请返回列表再进入。"
+          action={
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm"
+              onClick={() => navigate('/alevel/practice')}
+            >
+              返回列表
+            </button>
+          }
         />
-        <Button label="返回列表" onClick={() => navigate('/alevel/practice')} />
       </AlevelPageShell>
     );
   }
@@ -288,11 +296,20 @@ export default function PaperTaskPage() {
   if (!meta) {
     return (
       <AlevelPageShell>
-        <EmptyState
+        <AlevelEmpty
+          kicker="试卷任务"
           title="试卷不存在"
-          description="该卷不在题库中或已下架。请从真题列表重新选择（勿使用缓存的假数据卷）。"
+          description="该卷不在题库中或已下架。请从真题列表重新选择。"
+          action={
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm"
+              onClick={() => navigate('/alevel/practice')}
+            >
+              返回列表
+            </button>
+          }
         />
-        <Button label="返回列表" onClick={() => navigate('/alevel/practice')} />
       </AlevelPageShell>
     );
   }
@@ -303,8 +320,10 @@ export default function PaperTaskPage() {
     <AlevelPageShell maxWidth={800}>
       <div className="alevel-hero">
         <div>
-          <div className="alevel-kicker">Paper Task</div>
-          <Heading level={1}>{meta.title || '试卷任务'}</Heading>
+          <div className="shell-kicker">
+            <i /> 试卷任务
+          </div>
+          <h1 className="shell-display">{meta.title || '试卷任务'}</h1>
           <p className="alevel-hero-desc">
             {[
               subjectLabel(meta.subject as never),
@@ -331,12 +350,14 @@ export default function PaperTaskPage() {
 
         <div className="alevel-task-actions">
           {phase === 'idle' && (
-            <Button
-              label={startMut.isPending ? '开始中…' : '开始任务'}
+            <button
+              type="button"
+              className="shell-cta"
               onClick={() => void handleStart()}
-              isDisabled={startMut.isPending}
-              isLoading={startMut.isPending}
-            />
+              disabled={startMut.isPending}
+            >
+              {startMut.isPending ? '开始中…' : '开始任务'}
+            </button>
           )}
           <Button
             label="下载试题 PDF"
@@ -409,12 +430,14 @@ export default function PaperTaskPage() {
               </ul>
             )}
             <div className="alevel-task-actions">
-              <Button
-                label={submitMut.isPending ? '提交中…' : '提交答卷'}
+              <button
+                type="button"
+                className="shell-cta"
                 onClick={() => void handleSubmit()}
-                isDisabled={submitMut.isPending || localAssets.length === 0}
-                isLoading={submitMut.isPending}
-              />
+                disabled={submitMut.isPending || localAssets.length === 0}
+              >
+                {submitMut.isPending ? '提交中…' : '提交答卷'}
+              </button>
             </div>
           </section>
         )}
@@ -454,19 +477,28 @@ export default function PaperTaskPage() {
             )}
 
             <div className="alevel-task-actions">
-              <Button
-                label={meta.hasMarkScheme ? '下载评分细则 Mark Scheme' : '评分细则未配置'}
-                icon={meta.hasMarkScheme ? <FileText size={16} /> : <Lock size={16} />}
+              <button
+                type="button"
+                className="shell-cta"
                 onClick={() => void handleDownloadMs()}
-                isDisabled={!meta.hasMarkScheme}
-              />
-              <Button
-                label={judgeMut.isPending ? '研判中…' : judgeDone ? '重新 AI 研判' : '开始 AI 研判'}
-                icon={<Sparkles size={16} />}
+                disabled={!meta.hasMarkScheme}
+              >
+                {meta.hasMarkScheme ? (
+                  <FileText size={16} aria-hidden />
+                ) : (
+                  <Lock size={16} aria-hidden />
+                )}
+                {meta.hasMarkScheme ? '下载评分细则' : '评分细则未配置'}
+              </button>
+              <button
+                type="button"
+                className="shell-cta shell-cta-ghost"
                 onClick={() => void handleAgentsJudge()}
-                isDisabled={judgeMut.isPending}
-                isLoading={judgeMut.isPending}
-              />
+                disabled={judgeMut.isPending}
+              >
+                <Sparkles size={16} aria-hidden />
+                {judgeMut.isPending ? '研判中…' : judgeDone ? '重新 AI 研判' : '开始 AI 研判'}
+              </button>
               <Button
                 variant="secondary"
                 label="分题复盘 / 综合建议"
@@ -508,7 +540,7 @@ export default function PaperTaskPage() {
         )}
 
         {error && (
-          <Text type="supporting" style={{ color: '#b42318' }}>
+          <Text type="supporting" className="alevel-danger">
             {error}
           </Text>
         )}

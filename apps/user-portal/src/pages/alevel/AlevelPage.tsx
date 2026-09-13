@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, BookmarkX, Camera, FileText, GraduationCap, Lock, Map } from 'lucide-react';
-import { Button, EmptyState, Stack, Thinking } from '@qhxh/ui';
-import { Heading } from '@astryxdesign/core/Heading';
-import { AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
+import { Stack, Thinking } from '@qhxh/ui';
+import { AlevelEmpty, AlevelPageShell } from '../../features/alevel/components/AlevelPageShell';
 import { SubjectCard } from '../../features/alevel/components/SubjectCard';
 import { FeatureEntryCard } from '../../features/alevel/components/FeatureEntryCard';
 import { useAlevelSubjects } from '../../features/alevel/hooks/useAlevelSubjects';
@@ -15,6 +13,14 @@ import { useMembership } from '../../features/ielts/hooks/useMembership';
 import type { AlevelSubjectMeta } from '@qhxh/types';
 import '../../features/alevel/alevel.css';
 
+function padIndex(i: number) {
+  return String(i + 1).padStart(2, '0');
+}
+
+function loginPath(returnTo: string) {
+  return `/login?return_url=${encodeURIComponent(returnTo)}`;
+}
+
 export default function AlevelPage() {
   const navigate = useNavigate();
   const { isAuthenticated, canPractice, isPaid } = useMembership();
@@ -23,12 +29,16 @@ export default function AlevelPage() {
   const { data: recent = [] } = useAlevelRecentActivity();
   const [unlockOpen, setUnlockOpen] = useState(false);
 
-  const requirePaid = (action: () => void) => {
-    if (!isAuthenticated || !canPractice) {
+  const requirePaid = (path: string) => {
+    if (!isAuthenticated) {
+      navigate(loginPath(path));
+      return;
+    }
+    if (!canPractice) {
       setUnlockOpen(true);
       return;
     }
-    action();
+    navigate(path);
   };
 
   const handleSubject = (subject: AlevelSubjectMeta) => {
@@ -36,36 +46,40 @@ export default function AlevelPage() {
     navigate(`/alevel/practice?subject=${subject.id}`);
   };
 
+  const statusLine =
+    isAuthenticated && isPaid ? '会员已开通' : isAuthenticated ? '免费可预览部分套卷' : null;
+
   return (
     <AlevelPageShell>
-      <div className="alevel-hero">
+      <div className="alevel-page-head">
         <div>
-          <div className="alevel-kicker">A-Level Exam Library</div>
-          <Heading level={1}>A-Level 真题练习</Heading>
-          <p className="alevel-hero-desc">
-            下载真题套卷、回传答卷、解锁评分细则；拍照批改与知识点报告同步支持。
+          <div className="shell-kicker">
+            <i /> 真题练习
+          </div>
+          <h1 className="shell-display">A-Level 真题练习</h1>
+          <p className="alevel-lede">
+            把剑桥套卷练成能交卷的答卷：下载、回传、对照评分细则，薄弱点一目了然。
           </p>
         </div>
-        <span className={`alevel-badge ${isPaid && isAuthenticated ? 'paid' : 'free'}`}>
-          {isPaid && isAuthenticated ? '付费权益已解锁' : '免费体验模式'}
-        </span>
+        {statusLine ? <p className="alevel-status-line">{statusLine}</p> : null}
       </div>
 
       <section>
         <div className="alevel-section-title">科目入口</div>
         {isLoading ? (
-          <Thinking variant="inline" label="加载科目…" />
+          <Thinking variant="inline" label="加载中…" />
         ) : isError ? (
-          <EmptyState title="科目加载失败" description="无法读取已上架试卷，请稍后重试" />
+          <AlevelEmpty kicker="科目" title="科目暂时打不开" description="请稍后重试。" />
         ) : subjects.length === 0 ? (
-          <EmptyState
+          <AlevelEmpty
+            kicker="科目"
             title="暂无已上架科目"
-            description="科目入口来自管理端实际上传的试卷。当前题库尚未发布任何科目。"
+            description="科目来自实际上传的试卷。题库发布后会出现在这里。"
           />
         ) : (
-          <div className="alevel-subject-grid">
-            {subjects.map((s) => (
-              <SubjectCard key={s.id} subject={s} onClick={handleSubject} />
+          <div className="alevel-skill-index">
+            {subjects.map((s, i) => (
+              <SubjectCard key={s.id} subject={s} index={padIndex(i)} onClick={handleSubject} />
             ))}
           </div>
         )}
@@ -75,36 +89,36 @@ export default function AlevelPage() {
         <div className="alevel-section-title">核心功能</div>
         <div className="alevel-feature-grid">
           <FeatureEntryCard
+            index="01"
             title="真题任务"
-            description="下载试题 · 整卷回传 · 解锁 Mark Scheme 与任务记录"
-            icon={<BookOpen size={18} />}
+            description="下载试题、整卷回传，对照 Mark Scheme 把每一分拿到。"
             onClick={() => navigate('/alevel/practice')}
           />
           <FeatureEntryCard
+            index="02"
             title="拍照批改"
-            description="上传手写答案，AI 自动识别评分并给出解析"
-            icon={<Camera size={18} />}
+            description="拍下手写答案，立刻看到分数与解析。"
             locked={!canPractice}
-            onClick={() => requirePaid(() => navigate('/alevel/photo-upload'))}
+            onClick={() => requirePaid('/alevel/photo-upload')}
           />
           <FeatureEntryCard
+            index="03"
             title="练习报告"
-            description="按知识点统计得分与掌握度，定位薄弱项"
-            icon={<FileText size={18} />}
+            description="按知识点看掌握度，下一步往哪提一清二楚。"
             locked={!canPractice}
-            onClick={() => requirePaid(() => navigate('/alevel/reports'))}
+            onClick={() => requirePaid('/alevel/reports')}
           />
           <FeatureEntryCard
+            index="04"
             title="错题集"
-            description="研判丢分后自动收录，客观题可重做，解答题对照细则复盘"
-            icon={<BookmarkX size={18} />}
+            description="丢分题自动收录，客观题可重做，解答题对照细则复盘。"
             locked={!canPractice}
-            onClick={() => requirePaid(() => navigate('/alevel/wrong-questions'))}
+            onClick={() => requirePaid('/alevel/wrong-questions')}
           />
           <FeatureEntryCard
+            index="05"
             title="知识点导航"
-            description="树形浏览考纲知识点，关联题目快速跳转练习"
-            icon={<Map size={18} />}
+            description="按考纲树浏览，从薄弱点直接跳进对应真题。"
             onClick={() => navigate('/alevel/knowledge-points')}
           />
         </div>
@@ -116,12 +130,13 @@ export default function AlevelPage() {
             <div className="alevel-section-title" style={{ marginBottom: 0 }}>
               最近动态
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              label="查看全部报告"
-              onClick={() => requirePaid(() => navigate('/alevel/reports'))}
-            />
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm shell-cta-ghost"
+              onClick={() => requirePaid('/alevel/reports')}
+            >
+              查看全部报告
+            </button>
           </Stack>
           <div className="alevel-activity-list" style={{ marginTop: 10 }}>
             {recent.map((item) => (
@@ -144,28 +159,26 @@ export default function AlevelPage() {
       ) : null}
 
       {(!isAuthenticated || !isPaid) && (
-        <div className="alevel-unlock-card">
+        <div className="alevel-invite">
           <div>
-            <div className="title">
-              <Lock size={16} />
-              解锁完整 A-Level 功能
+            <div className="shell-kicker">
+              <i /> 会员
             </div>
+            <div className="title">开通完整练习</div>
             <div className="desc">
-              开通后可练习全部真题、使用拍照 AI 批改、查看知识点报告与历史记录。
+              开通后可练习全部真题、使用拍照批改、查看知识点报告与错题复盘。
             </div>
           </div>
-          <Button
-            label="立即解锁"
-            icon={<GraduationCap size={16} />}
-            onClick={() => setUnlockOpen(true)}
-          />
+          <button type="button" className="shell-cta" onClick={() => setUnlockOpen(true)}>
+            开通完整练习
+          </button>
         </div>
       )}
 
       <UnlockDialog
         open={unlockOpen}
         onOpenChange={setUnlockOpen}
-        title="解锁 A-Level 完整功能"
+        title="开通完整练习"
         description="开通会员后可使用全部真题、拍照批改、AI 评分与练习报告。"
       />
     </AlevelPageShell>

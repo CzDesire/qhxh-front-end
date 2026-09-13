@@ -1,28 +1,26 @@
 import type { AlevelSubjectMeta } from '@qhxh/types';
-import { subjectAccent } from '../utils/labels';
 
 interface SubjectCardProps {
   subject: AlevelSubjectMeta;
+  index: string;
   onClick: (subject: AlevelSubjectMeta) => void;
 }
 
-export function SubjectCard({ subject, onClick }: SubjectCardProps) {
+export function SubjectCard({ subject, index, onClick }: SubjectCardProps) {
+  const metaBits = [`${subject.setCount} 套`];
+  if (subject.questionCount) metaBits.push(`${subject.questionCount} 题`);
+  if (subject.latestSeason) metaBits.push(subject.latestSeason);
+
   return (
     <button
       type="button"
-      className="alevel-subject-card"
+      className="alevel-skill-cell"
       onClick={() => onClick(subject)}
       aria-label={`进入 ${subject.name} 真题`}
     >
-      <div className="cover" style={{ background: subjectAccent(subject.id) }}>
-        {subject.name.slice(0, 1)}
-      </div>
-      <div className="name">{subject.name}</div>
-      <div className="meta">
-        {subject.questionCount} 题 · {subject.setCount} 套
-        <br />
-        最近：{subject.latestSeason ?? '—'}
-      </div>
+      <span className="skill-no">{index}</span>
+      <span className="title">{subject.name}</span>
+      <span className="skill-meta">{metaBits.join(' · ')}</span>
     </button>
   );
 }
