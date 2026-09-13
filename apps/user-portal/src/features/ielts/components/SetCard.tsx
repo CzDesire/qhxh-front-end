@@ -1,5 +1,5 @@
-import { Button } from '@qhxh/ui';
-import type { IeltsSetListItem, IeltsSubject } from '@qhxh/types';
+import type { MouseEvent } from 'react';
+import type { IeltsSetListItem, IeltsSubject, PracticeStatus, SubjectMeta } from '@qhxh/types';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { DifficultyStars } from './DifficultyStars';
 import { PracticeStatusBadge } from './PracticeStatusBadge';
@@ -10,7 +10,6 @@ interface SetCardProps {
   onStart: (set: IeltsSetListItem) => void;
   onContinue: (set: IeltsSetListItem) => void;
   onReport: (set: IeltsSetListItem) => void;
-  /** row = 考满分式列表行；card = 封面卡片 */
   variant?: 'row' | 'card';
   /** 单科题库：只展示该技能并走单科开始 */
   focusSkill?: IeltsSubject;
@@ -45,6 +44,58 @@ function actionLabel(set: IeltsSetListItem, focusSkill?: IeltsSubject) {
   return focusSkill ? '开始练习' : '开始模考';
 }
 
+function skillValue(s: SubjectMeta): string | null {
+  if (s.score != null) return formatScore(s.score);
+  if (s.status === 'in_progress') return '进行中';
+  if (s.status === 'completed') return '已完成';
+  return null;
+}
+
+function SkillScores({ set, focusSkill }: { set: IeltsSetListItem; focusSkill?: IeltsSubject }) {
+  const subjectMap = Object.fromEntries(set.subjects.map((s) => [s.subject, s])) as Record<
+    IeltsSubject,
+    SubjectMeta | undefined
+  >;
+  const pairs = (focusSkill ? [focusSkill] : SUBJECT_ORDER).flatMap((key) => {
+    const s = subjectMap[key];
+    if (!s) return [];
+    const val = skillValue(s);
+    if (!val) return [];
+    const cls = s.status === 'completed' ? 'done' : s.status === 'in_progress' ? 'doing' : 'muted';
+    return [
+      <span key={key} className={`pair ${cls}`}>
+        {IELTS_SUBJECT_LABELS[key]} <b>{val}</b>
+        {focusSkill && s.questionCount != null ? ` · ${s.questionCount} 题` : ''}
+      </span>,
+    ];
+  });
+  if (!pairs.length) return null;
+  return <div className="ielts-set-scores">{pairs}</div>;
+}
+
+function ActionButton({
+  set,
+  focusSkill,
+  status,
+  onClick,
+}: {
+  set: IeltsSetListItem;
+  focusSkill?: IeltsSubject;
+  status?: PracticeStatus;
+  onClick: (e?: MouseEvent) => void;
+}) {
+  const primary = status !== 'completed';
+  return (
+    <button
+      type="button"
+      className={primary ? 'shell-cta shell-cta-sm' : 'shell-cta shell-cta-sm shell-cta-ghost'}
+      onClick={onClick}
+    >
+      {actionLabel(set, focusSkill)}
+    </button>
+  );
+}
+
 export function SetCard({
   set,
   onStart,
@@ -54,18 +105,13 @@ export function SetCard({
   focusSkill,
 }: SetCardProps) {
   const skillStatus = focusSkill ? skillMetaOf(set, focusSkill)?.status : set.overallStatus;
-  const handleAction = (e?: React.MouseEvent) => {
+  const handleAction = (e?: MouseEvent) => {
     e?.stopPropagation();
     if (skillStatus === 'completed') onReport(set);
     else if (skillStatus === 'in_progress') onContinue(set);
     else onStart(set);
   };
   const heading = setDisplayTitle(set);
-
-  const subjectMap = Object.fromEntries(set.subjects.map((s) => [s.subject, s])) as Record<
-    IeltsSubject,
-    (typeof set.subjects)[0] | undefined
-  >;
 
   if (variant === 'card') {
     return (
@@ -89,25 +135,7 @@ export function SetCard({
             {bookNo(set)}
           </span>
           {set.userScore != null && (
-            <span
-              style={{
-                position: 'absolute',
-                top: 10,
-                right: 10,
-                zIndex: 1,
-                minWidth: 40,
-                height: 28,
-                borderRadius: 6,
-                display: 'grid',
-                placeItems: 'center',
-                background: 'rgba(255,255,255,0.18)',
-                border: '1px solid rgba(255,255,255,0.25)',
-                fontSize: 13,
-                fontWeight: 700,
-              }}
-            >
-              {formatScore(set.userScore)}
-            </span>
+            <span className="ielts-cover-score">{formatScore(set.userScore)}</span>
           )}
         </div>
         <div className="body">
@@ -122,58 +150,18 @@ export function SetCard({
               </span>
             </div>
           </div>
-          <div className="ielts-set-scores">
-            {(focusSkill ? [focusSkill] : SUBJECT_ORDER).map((key) => {
-              const s = subjectMap[key];
-              if (!s) return null;
-              const cls =
-                s.status === 'completed' ? 'done' : s.status === 'in_progress' ? 'doing' : 'muted';
-              const val =
-                s.score != null
-                  ? formatScore(s.score)
-                  : s.status === 'in_progress'
-                    ? '…'
-                    : s.status === 'completed'
-                      ? '✓'
-                      : '—';
-              return (
-                <span key={key} className={`pair ${cls}`}>
-                  {IELTS_SUBJECT_LABELS[key]} <b>{val}</b>
-                  {focusSkill && s.questionCount != null ? ` · ${s.questionCount} 题` : ''}
-                </span>
-              );
-            })}
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginTop: 'auto',
-            }}
-          >
+          <SkillScores set={set} focusSkill={focusSkill} />
+          <div className="ielts-set-card-foot">
             <DifficultyStars value={set.difficulty} />
             <PracticeStatusBadge status={skillStatus ?? 'not_started'} />
           </div>
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- isolate button from card click */}
           <div onClick={(e) => e.stopPropagation()}>
-            <Button
-              label={actionLabel(set, focusSkill)}
-              size="sm"
-              variant={
-                skillStatus === 'completed'
-                  ? 'ghost'
-                  : skillStatus === 'in_progress'
-                    ? 'secondary'
-                    : 'primary'
-              }
-              className={
-                skillStatus === 'completed' || skillStatus === 'in_progress'
-                  ? undefined
-                  : 'shell-cta shell-cta-sm'
-              }
+            <ActionButton
+              set={set}
+              focusSkill={focusSkill}
+              status={skillStatus}
               onClick={handleAction}
-              style={{ width: '100%' }}
             />
           </div>
         </div>
@@ -213,62 +201,20 @@ export function SetCard({
         </div>
       </div>
 
-      <div className="ielts-set-scores">
-        {(focusSkill ? [focusSkill] : SUBJECT_ORDER).map((key) => {
-          const s = subjectMap[key];
-          if (!s) return null;
-          const cls =
-            s.status === 'completed' ? 'done' : s.status === 'in_progress' ? 'doing' : 'muted';
-          const val =
-            s.score != null
-              ? formatScore(s.score)
-              : s.status === 'in_progress'
-                ? '进行中'
-                : s.status === 'completed'
-                  ? '已完成'
-                  : '—';
-          return (
-            <span key={key} className={`pair ${cls}`}>
-              {IELTS_SUBJECT_LABELS[key]} <b>{val}</b>
-              {focusSkill && s.questionCount != null ? ` · ${s.questionCount} 题` : ''}
-            </span>
-          );
-        })}
-      </div>
+      <SkillScores set={set} focusSkill={focusSkill} />
 
       <div className="ielts-set-status">
         <PracticeStatusBadge status={skillStatus ?? 'not_started'} />
         {set.userScore != null && (
-          <span
-            style={{
-              marginLeft: 8,
-              fontSize: 15,
-              fontWeight: 650,
-              color: 'var(--geist-blue-700, #006bff)',
-              fontVariantNumeric: 'tabular-nums',
-            }}
-          >
-            {formatScore(set.userScore)}
-          </span>
+          <span className="ielts-user-score">{formatScore(set.userScore)}</span>
         )}
       </div>
 
       <div className="ielts-set-actions">
-        <Button
-          size="sm"
-          label={actionLabel(set, focusSkill)}
-          variant={
-            skillStatus === 'completed'
-              ? 'ghost'
-              : skillStatus === 'in_progress'
-                ? 'secondary'
-                : 'primary'
-          }
-          className={
-            skillStatus === 'completed' || skillStatus === 'in_progress'
-              ? undefined
-              : 'shell-cta shell-cta-sm'
-          }
+        <ActionButton
+          set={set}
+          focusSkill={focusSkill}
+          status={skillStatus}
           onClick={handleAction}
         />
       </div>

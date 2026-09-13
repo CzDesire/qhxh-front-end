@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, Grid, Stack, Text, Thinking } from '@qhxh/ui';
+import { Grid, Stack, Thinking } from '@qhxh/ui';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import { SetCard } from '../../features/ielts/components/SetCard';
 import { UnlockDialog } from '../../features/ielts/components/UnlockDialog';
-import { PracticeStatusBadge } from '../../features/ielts/components/PracticeStatusBadge';
-import { DifficultyStars } from '../../features/ielts/components/DifficultyStars';
 import {
   useIeltsFilters,
   useIeltsSets,
@@ -14,7 +12,7 @@ import {
 import { useMembership } from '../../features/ielts/hooks/useMembership';
 import type { IeltsSetListItem, IeltsSubject } from '@qhxh/types';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
-import { formatScore, setDisplayTitle, skillMetaOf } from '../../features/ielts/utils/score';
+import { setDisplayTitle, skillMetaOf } from '../../features/ielts/utils/score';
 import '../../features/ielts/ielts.css';
 
 const SKILLS: IeltsSubject[] = ['listening', 'reading', 'writing', 'speaking'];
@@ -26,26 +24,33 @@ const SKILL_INDEX: { subject: IeltsSubject; no: string }[] = [
   { subject: 'speaking', no: '04' },
 ];
 
-const BANK_TABS: { label: string; value: 'set' | IeltsSubject; hint: string }[] = [
-  { label: '套题', value: 'set', hint: '完整模考，四科一套' },
-  { label: '听力', value: 'listening', hint: '独立听力题库' },
-  { label: '阅读', value: 'reading', hint: '独立阅读题库' },
-  { label: '写作', value: 'writing', hint: '独立写作题库' },
-  { label: '口语', value: 'speaking', hint: '独立口语题库' },
+const BANK_TABS: { label: string; value: 'set' | IeltsSubject }[] = [
+  { label: '套题', value: 'set' },
+  { label: '听力', value: 'listening' },
+  { label: '阅读', value: 'reading' },
+  { label: '写作', value: 'writing' },
+  { label: '口语', value: 'speaking' },
 ];
 
 const SKILL_COPY: Record<IeltsSubject, { title: string; desc: string }> = {
-  listening: { title: '听力练习', desc: '按套选取听力题，填空与选择题独立作答，不进入完整模考。' },
-  reading: {
-    title: '阅读练习',
-    desc: '按文章练习判断、选择与匹配，与听力/写作/口语题库互不混用。',
-  },
-  writing: { title: '写作练习', desc: 'Task 1 / Task 2 分开练习，提交后进入报告。' },
-  speaking: { title: '口语练习', desc: 'Part 1–3 独立作答，支持文本或录音。' },
+  listening: { title: '听力练习', desc: '把听到的信息稳稳落到答案上，填空和选择分开练。' },
+  reading: { title: '阅读练习', desc: '从长文里拎出判断、选择与匹配，一篇一篇练准。' },
+  writing: { title: '写作练习', desc: '小作文和大作文分开写，交卷后能看到分数与评语。' },
+  speaking: { title: '口语练习', desc: '按 Part 1–3 开口练，把回答练到能说完整。' },
 };
 
 const VIEW_KEY = 'ielts_practice_list_view';
-type ViewMode = 'list' | 'card' | 'table';
+type ListLayout = 'list' | 'card';
+
+function readListLayout(): ListLayout {
+  try {
+    const saved = localStorage.getItem(VIEW_KEY);
+    if (saved === 'card') return 'card';
+  } catch {
+    /* ignore */
+  }
+  return 'list';
+}
 
 function groupSets(rows: IeltsSetListItem[]) {
   const map = new Map<string, IeltsSetListItem[]>();
@@ -67,20 +72,19 @@ function isSkill(value: string): value is IeltsSubject {
   return SKILLS.includes(value as IeltsSubject);
 }
 
+function loginPath(returnTo: string) {
+  return `/login?return_url=${encodeURIComponent(returnTo)}`;
+}
+
 export default function PracticeListPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { canPractice, isAuthenticated } = useMembership();
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [keyword, setKeyword] = useState(searchParams.get('keyword') || '');
-  const [view, setView] = useState<ViewMode>(() => {
-    const saved = localStorage.getItem(VIEW_KEY);
-    if (saved === 'table' || saved === 'card' || saved === 'list') return saved;
-    return 'list';
-  });
+  const [layout, setLayout] = useState<ListLayout>(readListLayout);
 
   const year = searchParams.get('year') || '';
-  const month = searchParams.get('month') || '';
   const tab = searchParams.get('subject') || 'set';
   const skill = isSkill(tab) ? tab : undefined;
   const page = Number(searchParams.get('page') || 1);
@@ -88,16 +92,15 @@ export default function PracticeListPage() {
   const query = useMemo(
     () => ({
       year: year || undefined,
-      month: month || undefined,
       subject: tab,
       keyword: searchParams.get('keyword') || undefined,
       page,
       pageSize: 20,
     }),
-    [year, month, tab, searchParams, page],
+    [year, tab, searchParams, page],
   );
 
-  const { data, isLoading } = useIeltsSets(query);
+  const { data, isLoading, isError } = useIeltsSets(query);
   const { data: filters } = useIeltsFilters();
   const { data: stats } = usePracticeStats({ enabled: isAuthenticated });
 
@@ -107,35 +110,30 @@ export default function PracticeListPage() {
     return all.filter((set) => (skillMetaOf(set, skill)?.questionCount ?? 0) > 0);
   }, [data, skill]);
 
-  const skillCounts = useMemo(() => {
-    const counts: Record<IeltsSubject, number> = {
-      listening: 0,
-      reading: 0,
-      writing: 0,
-      speaking: 0,
-    };
-    for (const set of data?.rows ?? []) {
-      for (const s of SKILLS) {
-        if ((skillMetaOf(set, s)?.questionCount ?? 0) > 0) counts[s] += 1;
-      }
-    }
-    return counts;
-  }, [data]);
+  const continueSet = useMemo(
+    () =>
+      rows.find((s) =>
+        skill ? skillMetaOf(s, skill)?.status === 'in_progress' : s.overallStatus === 'in_progress',
+      ),
+    [rows, skill],
+  );
 
-  const continueSet = useMemo(() => rows.find((s) => s.overallStatus === 'in_progress'), [rows]);
-
-  const freeCount = useMemo(() => rows.filter((s) => s.isFree).length, [rows]);
   const yearGroups = useMemo(() => groupSets(rows), [rows]);
 
   useEffect(() => {
-    localStorage.setItem(VIEW_KEY, view);
-  }, [view]);
+    try {
+      localStorage.setItem(VIEW_KEY, layout);
+    } catch {
+      /* ignore */
+    }
+  }, [layout]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const next = new URLSearchParams(searchParams);
       if (keyword) next.set('keyword', keyword);
       else next.delete('keyword');
+      next.delete('month');
       next.set('page', '1');
       setSearchParams(next, { replace: true });
     }, 300);
@@ -147,56 +145,60 @@ export default function PracticeListPage() {
     const next = new URLSearchParams(searchParams);
     if (!value || value === 'all' || value === 'set') next.delete(key);
     else next.set(key, value);
+    next.delete('month');
     next.set('page', '1');
     setSearchParams(next);
   };
 
-  const guardSet = (set: IeltsSetListItem) => {
-    if (!set.isFree && !canPractice) {
-      setUnlockOpen(true);
-      return;
-    }
-    navigate(`/ielts/practice/${set.setId}`);
-  };
+  const destinationOf = (set: IeltsSetListItem) =>
+    skill ? `/ielts/practice/${set.setId}/${skill}` : `/ielts/practice/${set.setId}`;
 
-  const guardSkill = (set: IeltsSetListItem, nextSkill: IeltsSubject) => {
-    if (!set.isFree && !canPractice) {
-      setUnlockOpen(true);
+  const guardSet = (set: IeltsSetListItem) => {
+    const dest = destinationOf(set);
+    if (set.isFree) {
+      if (!isAuthenticated) {
+        navigate(loginPath(dest));
+        return;
+      }
+      navigate(dest);
       return;
     }
     if (!canPractice) {
       setUnlockOpen(true);
       return;
     }
-    navigate(`/ielts/practice/${set.setId}/${nextSkill}`);
+    navigate(dest);
   };
 
   const handleStart = (set: IeltsSetListItem) => {
-    if (skill) guardSkill(set, skill);
-    else guardSet(set);
+    guardSet(set);
   };
 
   const handleReport = (set: IeltsSetListItem) => {
-    if (!canPractice) {
+    const dest = set.recordId ? `/ielts/practice/report/${set.recordId}` : destinationOf(set);
+    if (!isAuthenticated) {
+      navigate(loginPath(dest));
+      return;
+    }
+    if (!set.isFree && !canPractice) {
       setUnlockOpen(true);
       return;
     }
-    if (set.recordId) navigate(`/ielts/practice/report/${set.recordId}`);
-    else if (skill) guardSkill(set, skill);
-    else navigate(`/ielts/practice/${set.setId}`);
+    if (set.recordId) navigate(dest);
+    else guardSet(set);
   };
 
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / 20));
   const heading = skill ? SKILL_COPY[skill].title : '雅思真题练习';
   const supporting = skill
     ? SKILL_COPY[skill].desc
-    : '套题模考与听力、阅读、写作、口语独立题库分开；点套题进入四科，点单科直接练习该科。';
+    : '从一套完整模考开始，或按听力、阅读、写作、口语单独开练。';
 
   const renderSet = (set: IeltsSetListItem) => (
     <SetCard
       key={set.setId}
       set={set}
-      variant={view === 'card' ? 'card' : 'row'}
+      variant={layout === 'card' ? 'card' : 'row'}
       focusSkill={skill}
       onStart={handleStart}
       onContinue={handleStart}
@@ -204,17 +206,16 @@ export default function PracticeListPage() {
     />
   );
 
-  const setCount = skill ? rows.length : (stats?.totalSets ?? data?.total ?? 0);
+  const setCount = data?.total ?? stats?.totalSets ?? 0;
   const statusBits: string[] = [];
   if (setCount) statusBits.push(`题库 ${setCount} 套`);
-  if (freeCount > 0) statusBits.push(`其中 ${freeCount} 套可免费体验`);
 
   return (
     <IeltsPageShell>
       <div className="ielts-page-head">
         <div>
           <div className="shell-kicker">
-            <i /> Exam library
+            <i /> 真题库
           </div>
           <h1 className="shell-display">{heading}</h1>
           <p className="ielts-lede">{supporting}</p>
@@ -250,9 +251,7 @@ export default function PracticeListPage() {
             >
               <span className="skill-no">{no}</span>
               <span className="title">{IELTS_SUBJECT_LABELS[subject]}</span>
-              <span className="skill-meta">
-                {skillCounts[subject] > 0 ? `${skillCounts[subject]} 套可练` : '进入题库'}
-              </span>
+              <span className="skill-meta">进入题库</span>
             </button>
           ))}
         </div>
@@ -309,124 +308,43 @@ export default function PracticeListPage() {
           />
 
           <div className="ielts-view-toggle">
-            {(
-              [
-                { key: 'list' as const, label: '列表' },
-                { key: 'card' as const, label: '封面' },
-                { key: 'table' as const, label: '表格' },
-              ] as const
-            ).map((v) => (
-              <button
-                key={v.key}
-                type="button"
-                className={view === v.key ? 'is-on' : undefined}
-                onClick={() => setView(v.key)}
-              >
-                {v.label}
-              </button>
-            ))}
+            <button
+              type="button"
+              className={layout === 'list' ? 'is-on' : undefined}
+              onClick={() => setLayout('list')}
+            >
+              列表
+            </button>
+            <button
+              type="button"
+              className={layout === 'card' ? 'is-on' : undefined}
+              onClick={() => setLayout('card')}
+            >
+              封面
+            </button>
           </div>
-        </div>
-
-        <div className="ielts-toolbar-row">
-          <select
-            aria-label="月份"
-            value={month}
-            onChange={(e) => updateParam('month', e.target.value)}
-            className="ielts-chip"
-            style={{ height: 32 }}
-          >
-            <option value="">全部月份</option>
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-              <option key={m} value={String(m)}>
-                {m} 月
-              </option>
-            ))}
-          </select>
         </div>
       </div>
 
       {isLoading ? (
-        <Thinking label={skill ? '加载单科题库…' : '加载套题…'} />
-      ) : !rows.length ? (
-        <EmptyState
-          title={skill ? `暂无${IELTS_SUBJECT_LABELS[skill]}练习` : '暂无套题'}
-          description="换个筛选条件试试，或稍后再来"
-        />
-      ) : view === 'table' ? (
-        <div
-          style={{
-            overflowX: 'auto',
-            border: '1px solid var(--color-border)',
-            borderRadius: 10,
-          }}
-        >
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ background: 'var(--color-gray-100)', textAlign: 'left' }}>
-                {(skill
-                  ? ['练习', '场次', IELTS_SUBJECT_LABELS[skill], '难度', '状态', '操作']
-                  : ['套题', '场次', '分科', '难度', '状态', '得分', '操作']
-                ).map((h) => (
-                  <th key={h} style={{ padding: 12, fontSize: 13, fontWeight: 550 }}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((set) => {
-                const meta = skill ? skillMetaOf(set, skill) : undefined;
-                return (
-                  <tr key={set.setId} style={{ borderTop: '1px solid var(--color-border)' }}>
-                    <td style={{ padding: 12, fontWeight: 550 }}>{setDisplayTitle(set)}</td>
-                    <td style={{ padding: 12, fontSize: 13, color: 'var(--color-text-secondary)' }}>
-                      {set.examType} · {set.region}
-                      {!set.isFree ? ' · 会员' : ' · 免费'}
-                    </td>
-                    <td style={{ padding: 12, fontSize: 12 }}>
-                      {skill
-                        ? `${meta?.questionCount ?? 0} 题 · ${meta?.durationMinutes ?? '—'} 分钟`
-                        : set.subjects
-                            .map((s) => `${IELTS_SUBJECT_LABELS[s.subject]} ${s.questionCount}题`)
-                            .join(' · ')}
-                    </td>
-                    <td style={{ padding: 12 }}>
-                      <DifficultyStars value={set.difficulty} />
-                    </td>
-                    <td style={{ padding: 12 }}>
-                      <PracticeStatusBadge status={meta?.status ?? set.overallStatus} />
-                    </td>
-                    {!skill && (
-                      <td style={{ padding: 12, fontVariantNumeric: 'tabular-nums' }}>
-                        {formatScore(set.userScore)}
-                      </td>
-                    )}
-                    <td style={{ padding: 12 }}>
-                      <Button
-                        size="sm"
-                        className="shell-cta shell-cta-sm"
-                        label={
-                          (meta?.status ?? set.overallStatus) === 'completed'
-                            ? '查看报告'
-                            : skill
-                              ? '开始练习'
-                              : '开始模考'
-                        }
-                        onClick={() =>
-                          (meta?.status ?? set.overallStatus) === 'completed'
-                            ? handleReport(set)
-                            : handleStart(set)
-                        }
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <Thinking label="加载中…" />
+      ) : isError ? (
+        <div className="shell-empty">
+          <div className="shell-kicker">
+            <i /> 题库
+          </div>
+          <h2>题库暂时打不开</h2>
+          <p>请稍后重试，或换个筛选条件。</p>
         </div>
-      ) : view === 'card' ? (
+      ) : !rows.length ? (
+        <div className="shell-empty">
+          <div className="shell-kicker">
+            <i /> 题库
+          </div>
+          <h2>{skill ? `暂无${IELTS_SUBJECT_LABELS[skill]}练习` : '暂无套题'}</h2>
+          <p>换个年份或关键词再试。</p>
+        </div>
+      ) : layout === 'card' ? (
         <Grid columns={{ minWidth: 280, max: 3 }} gap={4}>
           {rows.map(renderSet)}
         </Grid>
@@ -451,33 +369,35 @@ export default function PracticeListPage() {
       )}
 
       {totalPages > 1 && (
-        <Stack direction="horizontal" gap={2} hAlign="center">
-          <Button
-            size="sm"
-            variant="secondary"
-            label="上一页"
-            isDisabled={page <= 1}
+        <div className="ielts-pager">
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
+            disabled={page <= 1}
             onClick={() => {
               const next = new URLSearchParams(searchParams);
               next.set('page', String(page - 1));
               setSearchParams(next);
             }}
-          />
-          <Text type="supporting">
+          >
+            上一页
+          </button>
+          <span className="ielts-pager-status">
             {page} / {totalPages}
-          </Text>
-          <Button
-            size="sm"
-            variant="secondary"
-            label="下一页"
-            isDisabled={page >= totalPages}
+          </span>
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm shell-cta-ghost"
+            disabled={page >= totalPages}
             onClick={() => {
               const next = new URLSearchParams(searchParams);
               next.set('page', String(page + 1));
               setSearchParams(next);
             }}
-          />
-        </Stack>
+          >
+            下一页
+          </button>
+        </div>
       )}
 
       <UnlockDialog open={unlockOpen} onOpenChange={setUnlockOpen} />
