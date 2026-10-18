@@ -508,11 +508,8 @@ export default function ExamRoomPage() {
   };
 
   const showVolume =
-    ui.clock?.section === 'listening' &&
-    ui.clock.playbackPhase === 'playing' &&
-    !ui.takenOver &&
-    !handedIn;
-  const showStart = autoplayBlocked && showVolume && Boolean(paperAudioUrl) && !playing;
+    Boolean(paperAudioUrl) && ui.clock?.playbackPhase === 'playing' && !ui.takenOver && !handedIn;
+  const showStart = autoplayBlocked && showVolume && !playing;
   const showPaper =
     !ui.takenOver && !handedIn && !cancelled && ui.view !== 'transition' && !loadError;
   const showTransition =
