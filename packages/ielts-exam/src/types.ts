@@ -137,15 +137,16 @@ export interface ExamAudio {
 export interface ExamClock {
   serverNow: number;
   status: ExamStatus;
-  section: ExamSection;
+  /** Null on a pending_playback row. GET /clock still returns ExamClock. */
+  section: ExamSection | null;
   sectionDeadline: number | null;
   transitionDeadline: number | null;
   nextSection: ExamNextSection | null;
   startedAt: number | null;
   playbackAckAt: number | null;
   uploadDeadline: number | null;
-  audioDurationMs: number;
-  audioPositionMs: number;
+  audioDurationMs: number | null;
+  audioPositionMs: number | null;
   playbackPhase: ExamPlaybackPhase;
   sealed: boolean;
   sessionEpoch: number;

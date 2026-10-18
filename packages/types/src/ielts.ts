@@ -20,6 +20,53 @@ export interface SubjectMeta {
   parts?: number[];
 }
 
+export type IeltsExamKind = 'lrw' | 'speaking' | 'preview';
+
+export type IeltsExamPublishStatus = 'draft' | 'ready' | 'reviewable' | 'archived';
+
+export type IeltsExamCardStatus =
+  'not_started' | 'in_progress' | 'scoring' | 'scored' | 'score_failed' | 'voided';
+
+export type IeltsWritingState = 'deferred' | 'scoring' | 'scored' | 'failed';
+
+/** 列表增量 portraitScore。没有计入水平的场次时整个字段为 null。 */
+export interface IeltsExamPortraitScore {
+  listening: number | null;
+  reading: number | null;
+  writing: number | null;
+  writingState?: IeltsWritingState | null;
+  speaking: number | null;
+  overall: number | null;
+  overallText?: string | null;
+}
+
+export interface IeltsExamActiveAttempt {
+  attemptId: string;
+  kind: IeltsExamKind;
+  status: string;
+  section: string | null;
+  sectionDeadline: number | null;
+  serverNow: number;
+}
+
+export interface IeltsExamRecordScores {
+  listening: number | null;
+  reading: number | null;
+  writing: number | null;
+  speaking: number | null;
+  overall: number | null;
+}
+
+/** GET /sets/{id} records[]。submittedAt 是 epoch 毫秒。 */
+export interface IeltsExamSetRecord {
+  attemptId: string;
+  kind: IeltsExamKind;
+  status: string;
+  submittedAt: number | null;
+  countsForPortrait: boolean;
+  scores: IeltsExamRecordScores;
+}
+
 export interface IeltsSetListItem {
   setId: string;
   title?: string;
@@ -36,6 +83,14 @@ export interface IeltsSetListItem {
   userScore?: number;
   recordId?: number;
   isFree: boolean;
+  examPublishStatus?: IeltsExamPublishStatus;
+  cardStatus?: IeltsExamCardStatus;
+  portraitScore?: IeltsExamPortraitScore | null;
+  attemptCount?: number | null;
+  speakingAvailable?: boolean;
+  /** epoch 毫秒，不是日期字符串。 */
+  homeworkDueAt?: number | null;
+  activeAttempt?: IeltsExamActiveAttempt | null;
 }
 
 export interface IeltsSetDetail {
@@ -54,6 +109,7 @@ export interface IeltsSetDetail {
   history: PracticeHistoryItem[];
   isFree?: boolean;
   locked?: boolean;
+  records?: IeltsExamSetRecord[];
 }
 
 export interface PracticeHistoryItem {
