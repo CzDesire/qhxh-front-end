@@ -9,6 +9,7 @@
       "@qhxh/api": ["../../packages/api/src/index.ts"],
       "@qhxh/auth": ["../../packages/auth/src/index.ts"],
       "@qhxh/config": ["../../packages/config/src/index.ts"],
+      "@qhxh/ielts-exam": ["../../packages/ielts-exam/src/index.ts"],
       "@qhxh/types": ["../../packages/types/src/index.ts"],
       "@qhxh/ui": ["../../packages/ui/src/index.ts"],
       "@qhxh/utils": ["../../packages/utils/src/index.ts"]

@@ -1,22 +1,595 @@
-import { useParams } from 'react-router-dom';
-import { Heading, Stack, Text } from '@qhxh/ui';
-import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useBlocker, useBeforeUnload, useParams } from 'react-router-dom';
+import { BusinessError } from '@qhxh/api';
+import {
+  ExamTopBar,
+  TransitionScreen,
+  examCopyClass,
+  isSealedConflict,
+  isTakenOverError,
+  useAnswerOutbox,
+  useExamSession,
+  type ExamClock,
+  type ExamSection,
+  type ExamUi,
+} from '@qhxh/ielts-exam';
+import { Button, Dialog, DialogHeader, Heading, Stack, Text } from '@qhxh/ui';
+import {
+  ackExamPlayback,
+  advanceExam,
+  fetchExamClock,
+  fetchExamPaper,
+  heartbeatExam,
+  openExamSessionOnce,
+  readExamClientId,
+  reportExamAudioPosition,
+  saveExamAnswers,
+} from '../../features/ielts/exam/api';
 
-/**
- * FE-1 只登记场次路由。倒计时、播放器、题目、心跳不在本页。
- */
+const LEAVE_MESSAGE = '时钟仍在走，时限内可以回来。';
+
+const playbackAckInflight = new Map<string, Promise<ExamClock>>();
+
+function ackPlaybackOnce(
+  attemptId: string,
+  body: { sessionEpoch: number; observedDurationMs?: number },
+): Promise<ExamClock> {
+  const existing = playbackAckInflight.get(attemptId);
+  if (existing) return existing;
+  const pending = ackExamPlayback(attemptId, body).catch((error: unknown) => {
+    playbackAckInflight.delete(attemptId);
+    throw error;
+  });
+  playbackAckInflight.set(attemptId, pending);
+  return pending;
+}
+
+function releaseAudio(audio: HTMLAudioElement | null) {
+  if (!audio) return;
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+}
+
+function sectionTitle(section: ExamSection | null): string {
+  switch (section) {
+    case 'listening':
+      return '听力';
+    case 'listening_review':
+      return '听力检查';
+    case 'reading':
+      return '阅读';
+    case 'writing':
+      return '写作';
+    case 'transition':
+      return '过场';
+    default:
+      return section ?? '等待播放';
+  }
+}
+
 export default function ExamRoomPage() {
   const { attemptId = '' } = useParams();
+  const [ui, setUi] = useState<ExamUi>({
+    attemptId,
+    clock: null,
+    offsetMs: 0,
+    view: 'paper',
+    font: 'md',
+    saveState: 'saved',
+    takenOver: false,
+  });
+  const [paperAudioUrl, setPaperAudioUrl] = useState<string | null>(null);
+  const [fetchedAt, setFetchedAt] = useState<number | null>(null);
+  const [sessionEpoch, setSessionEpoch] = useState<number | null>(null);
+  const [readOnly, setReadOnly] = useState(false);
+  const [booting, setBooting] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [terminalMessage, setTerminalMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [volume, setVolume] = useState(1);
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 1024);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
+  const positionRef = useRef<number | null>(null);
+  const paperUrlRef = useRef<string | null>(null);
+  const audioRefreshRef = useRef(false);
+  const allowLeaveRef = useRef(false);
+  const advancingRef = useRef(false);
+
+  const handedIn = readOnly || ui.saveState === 'sealed' || ui.clock?.sealed === true;
+  const cancelled = ui.clock?.status === 'cancelled';
+  const live = Boolean(attemptId) && !ui.takenOver && !handedIn && !cancelled && !loadError;
+  const guardRef = useRef(live);
+  guardRef.current = live;
+
+  const takeOver = useCallback(() => {
+    releaseAudio(audioRef.current);
+    audioRef.current = null;
+    setPlaying(false);
+    setAutoplayBlocked(false);
+    setUi((prev) => ({ ...prev, takenOver: true }));
+  }, []);
+
+  const applyClock = useCallback(
+    (clock: ExamClock, at: number) => {
+      setFetchedAt(at);
+      positionRef.current =
+        typeof clock.audioPositionMs === 'number' ? clock.audioPositionMs : null;
+      setUi((prev) => ({
+        ...prev,
+        attemptId,
+        clock,
+        offsetMs: typeof clock.serverNow === 'number' ? clock.serverNow - at : prev.offsetMs,
+        view: clock.sealed
+          ? 'paper'
+          : clock.section === 'transition'
+            ? 'transition'
+            : prev.view === 'transition'
+              ? 'paper'
+              : prev.view,
+        saveState: clock.sealed ? 'sealed' : prev.saveState,
+      }));
+      if (clock.status === 'cancelled') {
+        setTerminalMessage('播放回执窗口已过，场次已取消');
+      }
+      if (clock.playbackPhase === 'playing' && !paperUrlRef.current && !audioRefreshRef.current) {
+        audioRefreshRef.current = true;
+        void fetchExamPaper(attemptId).then(
+          (next) => {
+            const at = Date.now();
+            const url = next.audio?.url ?? null;
+            paperUrlRef.current = url;
+            setPaperAudioUrl(url);
+            positionRef.current =
+              typeof next.clock.audioPositionMs === 'number' ? next.clock.audioPositionMs : null;
+            setFetchedAt(at);
+            setUi((prev) => ({
+              ...prev,
+              clock: next.clock,
+              offsetMs:
+                typeof next.clock.serverNow === 'number'
+                  ? next.clock.serverNow - at
+                  : prev.offsetMs,
+              saveState: next.clock.sealed ? 'sealed' : prev.saveState,
+            }));
+          },
+          (error: unknown) => {
+            if (isTakenOverError(error)) takeOver();
+          },
+        );
+      }
+    },
+    [attemptId, takeOver],
+  );
+
+  const onSealed = useCallback(() => {
+    setUi((prev) => ({ ...prev, saveState: 'sealed', view: 'paper' }));
+  }, []);
+
+  useEffect(() => {
+    let cancelledLoad = false;
+    setBooting(true);
+    setLoadError(null);
+    setTerminalMessage(null);
+    setNotice(null);
+    setPaperAudioUrl(null);
+    paperUrlRef.current = null;
+    setSessionEpoch(null);
+    setReadOnly(false);
+    setAutoplayBlocked(false);
+    setPlaying(false);
+    setFetchedAt(null);
+    audioRefreshRef.current = false;
+    allowLeaveRef.current = false;
+    setUi({
+      attemptId,
+      clock: null,
+      offsetMs: 0,
+      view: 'paper',
+      font: 'md',
+      saveState: 'saved',
+      takenOver: false,
+    });
+    if (!attemptId) {
+      setBooting(false);
+      setLoadError('缺少场次');
+      return;
+    }
+    const clientId = readExamClientId();
+    void openExamSessionOnce(attemptId, clientId)
+      .then(async (session) => {
+        if (cancelledLoad) return;
+        setSessionEpoch(session.sessionEpoch);
+        setReadOnly(session.readOnly);
+        if (session.readOnly) {
+          setUi((prev) => ({ ...prev, saveState: 'sealed' }));
+        }
+        const next = await fetchExamPaper(attemptId);
+        if (cancelledLoad) return;
+        const url = next.audio?.url ?? null;
+        paperUrlRef.current = url;
+        setPaperAudioUrl(url);
+        applyClock(next.clock, Date.now());
+      })
+      .catch((error: unknown) => {
+        if (cancelledLoad) return;
+        if (isTakenOverError(error)) {
+          takeOver();
+          return;
+        }
+        if (error instanceof BusinessError) {
+          if (error.code === 41001) setTerminalMessage(error.message);
+          else setLoadError(error.message);
+          return;
+        }
+        setLoadError('无法进入考场');
+      })
+      .finally(() => {
+        if (!cancelledLoad) setBooting(false);
+      });
+    return () => {
+      cancelledLoad = true;
+    };
+  }, [attemptId, applyClock, takeOver]);
+
+  const answerTransport = useMemo(() => ({ postAnswers: saveExamAnswers }), []);
+  const sessionTransport = useMemo(
+    () => ({
+      fetchClock: fetchExamClock,
+      heartbeat: heartbeatExam,
+      reportAudioPosition: reportExamAudioPosition,
+    }),
+    [],
+  );
+
+  const answers = useAnswerOutbox({
+    attemptId,
+    sessionEpoch,
+    sealed: ui.clock?.sealed === true || readOnly || ui.saveState === 'sealed',
+    transport: answerTransport,
+    onTakenOver: takeOver,
+    onSealed,
+  });
+
+  useEffect(() => {
+    setUi((prev) => {
+      if (prev.saveState === 'sealed' && answers.saveState !== 'sealed') return prev;
+      if (prev.saveState === answers.saveState) return prev;
+      return { ...prev, saveState: answers.saveState };
+    });
+  }, [answers.saveState]);
+
+  const getAudioPositionMs = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || audio.paused) return null;
+    const ms = Math.round(audio.currentTime * 1000);
+    return Number.isFinite(ms) ? ms : null;
+  }, []);
+
+  const onAudioPosition = useCallback((accepted: number) => {
+    const audio = audioRef.current;
+    if (!audio || !Number.isFinite(accepted)) return;
+    const local = Math.round(audio.currentTime * 1000);
+    if (Math.abs(local - accepted) > 1500) {
+      audio.currentTime = Math.max(0, accepted / 1000);
+    }
+  }, []);
+
+  useExamSession({
+    attemptId,
+    sessionEpoch: ui.takenOver || handedIn ? null : sessionEpoch,
+    section: ui.clock?.section ?? null,
+    playbackPhase: ui.clock?.playbackPhase ?? null,
+    autoplayBlocked,
+    queuePending: answers.queuePending,
+    playing: playing && !ui.takenOver,
+    getAudioPositionMs,
+    transport: sessionTransport,
+    onClock: applyClock,
+    onTakenOver: takeOver,
+    onAudioPosition,
+  });
+
+  const playbackBlocked =
+    ui.takenOver ||
+    readOnly ||
+    ui.saveState === 'sealed' ||
+    ui.clock?.sealed === true ||
+    ui.clock?.status === 'cancelled';
+
+  useEffect(() => {
+    const phase = ui.clock?.playbackPhase;
+    if (playbackBlocked || phase !== 'playing' || !paperAudioUrl || sessionEpoch == null) {
+      releaseAudio(audioRef.current);
+      audioRef.current = null;
+      setPlaying(false);
+      return;
+    }
+    const url = paperAudioUrl;
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.volume = volumeRef.current;
+    audioRef.current = audio;
+    let stopped = false;
+    let retryId = 0;
+    let ackFlight = false;
+    const sendAck = () => {
+      if (stopped || ackFlight) return;
+      ackFlight = true;
+      const duration = audio.duration;
+      const observed =
+        Number.isFinite(duration) && duration > 0 ? Math.round(duration * 1000) : undefined;
+      void ackPlaybackOnce(attemptId, {
+        sessionEpoch,
+        ...(observed != null ? { observedDurationMs: observed } : {}),
+      }).then(
+        (clock) => {
+          ackFlight = false;
+          if (stopped) return;
+          applyClock(clock, Date.now());
+        },
+        (error: unknown) => {
+          ackFlight = false;
+          if (stopped) return;
+          if (isTakenOverError(error)) {
+            takeOver();
+            return;
+          }
+          if (isSealedConflict(error)) {
+            releaseAudio(audio);
+            if (audioRef.current === audio) audioRef.current = null;
+            setPlaying(false);
+            onSealed();
+            return;
+          }
+          if (error instanceof BusinessError && error.code === 41001) {
+            setTerminalMessage(error.message);
+            return;
+          }
+          retryId = window.setTimeout(() => {
+            if (!stopped && audioRef.current === audio && !audio.paused) sendAck();
+          }, 1000);
+        },
+      );
+    };
+    const onLoaded = () => {
+      const position = positionRef.current;
+      if (typeof position === 'number' && position > 0) {
+        try {
+          audio.currentTime = position / 1000;
+        } catch {
+          /* metadata can reject a seek; the next loaded event retries */
+        }
+      }
+    };
+    const onPlaying = () => {
+      if (stopped) return;
+      setAutoplayBlocked(false);
+      setPlaying(true);
+      sendAck();
+    };
+    const onPause = () => {
+      if (!stopped) setPlaying(false);
+    };
+    const onError = () => {
+      if (stopped) return;
+      void fetchExamPaper(attemptId).then(
+        (next) => {
+          const nextUrl = next.audio?.url ?? null;
+          if (!nextUrl || nextUrl === url) return;
+          paperUrlRef.current = nextUrl;
+          setPaperAudioUrl(nextUrl);
+        },
+        () => {
+          /* keep the current element until the clock says playback ended */
+        },
+      );
+    };
+    audio.addEventListener('loadedmetadata', onLoaded);
+    audio.addEventListener('playing', onPlaying);
+    audio.addEventListener('pause', onPause);
+    audio.addEventListener('ended', onPause);
+    audio.addEventListener('error', onError);
+    audio.src = url;
+    const started = audio.play();
+    if (started) {
+      started.catch(() => {
+        if (stopped) return;
+        setAutoplayBlocked(true);
+        setPlaying(false);
+      });
+    }
+    return () => {
+      stopped = true;
+      window.clearTimeout(retryId);
+      audio.removeEventListener('loadedmetadata', onLoaded);
+      audio.removeEventListener('playing', onPlaying);
+      audio.removeEventListener('pause', onPause);
+      audio.removeEventListener('ended', onPause);
+      audio.removeEventListener('error', onError);
+      releaseAudio(audio);
+      if (audioRef.current === audio) audioRef.current = null;
+    };
+  }, [
+    attemptId,
+    applyClock,
+    onSealed,
+    paperAudioUrl,
+    playbackBlocked,
+    sessionEpoch,
+    takeOver,
+    ui.clock?.playbackPhase,
+  ]);
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume;
+  }, [volume]);
+
+  useEffect(() => {
+    const onResize = () => setNarrow(window.innerWidth < 1024);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    const onHide = () => {
+      releaseAudio(audioRef.current);
+      audioRef.current = null;
+    };
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, []);
+
+  useBeforeUnload(
+    useCallback((event: BeforeUnloadEvent) => {
+      if (!guardRef.current) return;
+      event.preventDefault();
+      event.returnValue = LEAVE_MESSAGE;
+    }, []),
+  );
+
+  const blocker = useBlocker(() => guardRef.current && !allowLeaveRef.current);
+
+  useEffect(() => {
+    if (blocker.state === 'blocked') setLeaveOpen(true);
+  }, [blocker.state]);
+
+  useEffect(() => {
+    if (live || blocker.state !== 'blocked') return;
+    setLeaveOpen(false);
+    blocker.reset();
+  }, [blocker, live]);
+
+  const stay = () => {
+    setLeaveOpen(false);
+    if (blocker.state === 'blocked') blocker.reset();
+  };
+
+  const confirmLeave = () => {
+    allowLeaveRef.current = true;
+    releaseAudio(audioRef.current);
+    audioRef.current = null;
+    setPlaying(false);
+    setLeaveOpen(false);
+    if (blocker.state === 'blocked') blocker.proceed();
+  };
+
+  const continueTransition = () => {
+    if (advancingRef.current || sessionEpoch == null || ui.takenOver || handedIn) return;
+    advancingRef.current = true;
+    void advanceExam(attemptId, {
+      sessionEpoch,
+      fromSection: 'transition',
+      confirm: true,
+    })
+      .then((clock) => {
+        applyClock(clock, Date.now());
+      })
+      .catch((error: unknown) => {
+        if (isTakenOverError(error)) {
+          takeOver();
+          return;
+        }
+        if (isSealedConflict(error)) {
+          onSealed();
+          return;
+        }
+        if (error instanceof BusinessError) setNotice(error.message);
+      })
+      .finally(() => {
+        advancingRef.current = false;
+      });
+  };
+
+  const showVolume =
+    ui.clock?.section === 'listening' &&
+    ui.clock.playbackPhase === 'playing' &&
+    !ui.takenOver &&
+    !handedIn;
+  const showStart = autoplayBlocked && showVolume && Boolean(paperAudioUrl) && !playing;
+  const showPaper =
+    !ui.takenOver && !handedIn && !cancelled && ui.view !== 'transition' && !loadError;
+  const showTransition =
+    !ui.takenOver &&
+    !handedIn &&
+    !cancelled &&
+    ui.view === 'transition' &&
+    ui.clock != null &&
+    fetchedAt != null;
 
   return (
-    <IeltsPageShell>
-      <Stack gap={2}>
-        <Heading level={1} className="shell-display">
-          笔试考场
-        </Heading>
-        <Text type="body">场次 {attemptId}</Text>
-        <Text type="supporting">作答界面不在本页。</Text>
+    <Stack
+      gap={0}
+      minHeight="100vh"
+      style={{ background: 'var(--color-background-body)', color: 'var(--color-text-primary)' }}
+    >
+      <ExamTopBar
+        attemptId={attemptId}
+        clock={ui.clock}
+        fetchedAt={fetchedAt}
+        saveState={ui.saveState}
+        font={ui.font}
+        onFontChange={(font) => setUi((prev) => ({ ...prev, font }))}
+        volume={volume}
+        onVolumeChange={setVolume}
+        showVolume={showVolume}
+        narrowViewport={narrow && live}
+      />
+      <Stack gap={4} padding={4}>
+        {booting && !ui.clock ? <Text type="body">正在进入考场</Text> : null}
+        {loadError ? <Text type="body">{loadError}</Text> : null}
+        {ui.takenOver ? <Heading level={1}>考试已在另一窗口继续</Heading> : null}
+        {!ui.takenOver && cancelled ? (
+          <Heading level={1}>{terminalMessage ?? '播放回执窗口已过，场次已取消'}</Heading>
+        ) : null}
+        {!ui.takenOver && !cancelled && handedIn ? <Heading level={1}>已交卷</Heading> : null}
+        {showTransition && ui.clock && fetchedAt != null ? (
+          <TransitionScreen
+            clock={ui.clock}
+            fetchedAt={fetchedAt}
+            onContinue={continueTransition}
+            onElapsed={continueTransition}
+          />
+        ) : null}
+        {showPaper ? (
+          <Text
+            type="body"
+            className={examCopyClass(ui.font)}
+            style={{
+              fontSize: ui.font === 'lg' ? 'var(--text-large-size)' : 'var(--text-body-size)',
+              lineHeight:
+                ui.font === 'lg' ? 'var(--text-large-leading)' : 'var(--text-body-leading)',
+            }}
+          >
+            {sectionTitle(ui.clock?.section ?? null)}
+          </Text>
+        ) : null}
+        {showStart ? (
+          <Button
+            label="开始播放"
+            variant="primary"
+            onClick={() => {
+              const audio = audioRef.current;
+              if (!audio) return;
+              void audio.play().catch(() => setAutoplayBlocked(true));
+            }}
+          />
+        ) : null}
+        {notice ? <Text type="supporting">{notice}</Text> : null}
       </Stack>
-    </IeltsPageShell>
+      <Dialog isOpen={leaveOpen} onOpenChange={(open) => (open ? setLeaveOpen(true) : stay())}>
+        <DialogHeader title="离开考场" subtitle={LEAVE_MESSAGE} onOpenChange={() => stay()} />
+        <Stack direction="horizontal" gap={2} hAlign="end" padding={4}>
+          <Button label="留下" variant="secondary" onClick={stay} />
+          <Button label="离开" variant="primary" onClick={confirmLeave} />
+        </Stack>
+      </Dialog>
+    </Stack>
   );
 }

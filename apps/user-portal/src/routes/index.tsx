@@ -150,6 +150,19 @@ export function AppRouter() {
               ],
             },
             {
+              element: <ProtectedRoute />,
+              children: [
+                {
+                  path: '/ielts/exam/:attemptId',
+                  element: (
+                    <Lazy>
+                      <ExamRoomPage />
+                    </Lazy>
+                  ),
+                },
+              ],
+            },
+            {
               element: <MainLayout />,
               children: [
                 // —— 雅思：公开浏览 ——
@@ -332,14 +345,6 @@ export function AppRouter() {
                 {
                   element: <ProtectedRoute />,
                   children: [
-                    {
-                      path: '/ielts/exam/:attemptId',
-                      element: (
-                        <Lazy>
-                          <ExamRoomPage />
-                        </Lazy>
-                      ),
-                    },
                     {
                       path: '/ielts/practice/report/:recordId',
                       element: (

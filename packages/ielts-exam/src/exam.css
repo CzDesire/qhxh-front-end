@@ -1,0 +1,11 @@
+.exam-copy-md {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  font-weight: var(--text-body-weight);
+}
+
+.exam-copy-lg {
+  font-size: var(--text-large-size);
+  line-height: var(--text-large-leading);
+  font-weight: var(--text-large-weight);
+}

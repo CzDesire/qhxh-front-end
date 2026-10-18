@@ -11,7 +11,18 @@
     "lint:fix": "eslint . --fix",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@astryxdesign/core": "^0.1.4"
+  },
+  "peerDependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
   "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
     "typescript": "^5.4.5",
     "vitest": "^1.5.0"
   }

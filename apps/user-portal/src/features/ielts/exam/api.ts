@@ -1,3 +1,12 @@
+import type {
+  AnswerPatch,
+  AnswerSaveResult,
+  AudioPositionResult,
+  ExamClock,
+  ExamPaper,
+  ExamSection,
+  HeartbeatRequest,
+} from '@qhxh/ielts-exam';
 import { ieltsPath } from '@qhxh/config';
 import { apiClient } from '../../../lib/api';
 import { unwrapApiData } from '../utils/apiResult';
@@ -32,6 +41,24 @@ export interface ExamSubmitResult {
   reportReady: boolean;
 }
 
+const CLIENT_STORAGE_KEY = 'qhxh-ielts-exam-client-id';
+
+/** Stable per tab. The same clientId does not increase sessionEpoch. */
+export function readExamClientId(): string {
+  try {
+    const existing = sessionStorage.getItem(CLIENT_STORAGE_KEY);
+    if (existing) return existing;
+    const created =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `client-${Math.random().toString(16).slice(2)}`;
+    sessionStorage.setItem(CLIENT_STORAGE_KEY, created);
+    return created;
+  } catch {
+    return `client-${Math.random().toString(16).slice(2)}`;
+  }
+}
+
 export async function fetchExamSoundcheck(): Promise<ExamSoundcheck> {
   const res = await apiClient.get(ieltsPath('exams', 'soundcheck'));
   return unwrapApiData<ExamSoundcheck>(res);
@@ -55,13 +82,106 @@ export async function openExamSession(
   return unwrapApiData<ExamSessionResult>(res);
 }
 
+const sessionInflight = new Map<string, Promise<ExamSessionResult>>();
+
+/** Collapse StrictMode's double POST so one tab does not bump epoch twice. */
+export function openExamSessionOnce(
+  attemptId: string,
+  clientId: string,
+): Promise<ExamSessionResult> {
+  const key = `${attemptId}:${clientId}`;
+  const existing = sessionInflight.get(key);
+  if (existing) return existing;
+  const pending = openExamSession(attemptId, clientId).finally(() => {
+    if (sessionInflight.get(key) === pending) sessionInflight.delete(key);
+  });
+  sessionInflight.set(key, pending);
+  return pending;
+}
+
+export async function fetchExamPaper(attemptId: string): Promise<ExamPaper> {
+  const res = await apiClient.get(ieltsPath('exams', attemptId));
+  return unwrapApiData<ExamPaper>(res);
+}
+
+export async function fetchExamClock(attemptId: string): Promise<ExamClock> {
+  const res = await apiClient.get(ieltsPath('exams', attemptId, 'clock'));
+  return unwrapApiData<ExamClock>(res);
+}
+
+export async function ackExamPlayback(
+  attemptId: string,
+  body: { sessionEpoch: number; observedDurationMs?: number },
+): Promise<ExamClock> {
+  const res = await apiClient.post(ieltsPath('exams', attemptId, 'playback-ack'), body);
+  return unwrapApiData<ExamClock>(res);
+}
+
+export async function heartbeatExam(attemptId: string, body: HeartbeatRequest): Promise<ExamClock> {
+  const res = await apiClient.post(ieltsPath('exams', attemptId, 'heartbeat'), {
+    sessionEpoch: body.sessionEpoch,
+    section: body.section,
+    online: body.online,
+    autoplayBlocked: body.autoplayBlocked,
+    queuePending: body.queuePending,
+  });
+  return unwrapApiData<ExamClock>(res);
+}
+
+export async function reportExamAudioPosition(
+  attemptId: string,
+  body: { sessionEpoch: number; audioPositionMs: number },
+): Promise<AudioPositionResult> {
+  const res = await apiClient.post(ieltsPath('exams', attemptId, 'audio-position'), {
+    sessionEpoch: body.sessionEpoch,
+    audioPositionMs: body.audioPositionMs,
+  });
+  return unwrapApiData<AudioPositionResult>(res);
+}
+
+export async function saveExamAnswers(
+  attemptId: string,
+  body: AnswerPatch,
+): Promise<AnswerSaveResult> {
+  const res = await apiClient.post(ieltsPath('exams', attemptId, 'answers'), {
+    sessionEpoch: body.sessionEpoch,
+    clientSeq: body.clientSeq,
+    answers: body.answers,
+    highlights: body.highlights,
+    notes: body.notes,
+    flags: body.flags,
+    part2Notes: body.part2Notes,
+  });
+  return unwrapApiData<AnswerSaveResult>(res);
+}
+
+export async function advanceExam(
+  attemptId: string,
+  body: { sessionEpoch: number; fromSection: ExamSection; confirm: true },
+): Promise<ExamClock> {
+  const res = await apiClient.post(ieltsPath('exams', attemptId, 'advance'), {
+    sessionEpoch: body.sessionEpoch,
+    fromSection: body.fromSection,
+    confirm: true,
+  });
+  return unwrapApiData<ExamClock>(res);
+}
+
+export async function submitExam(
+  attemptId: string,
+  sessionEpoch: number,
+  reason: 'confirm' | 'abandon',
+): Promise<ExamSubmitResult> {
+  const res = await apiClient.post(ieltsPath('exams', attemptId, 'submit'), {
+    sessionEpoch,
+    reason,
+  });
+  return unwrapApiData<ExamSubmitResult>(res);
+}
+
 export async function abandonExam(
   attemptId: string,
   sessionEpoch: number,
 ): Promise<ExamSubmitResult> {
-  const res = await apiClient.post(ieltsPath('exams', attemptId, 'submit'), {
-    sessionEpoch,
-    reason: 'abandon',
-  });
-  return unwrapApiData<ExamSubmitResult>(res);
+  return submitExam(attemptId, sessionEpoch, 'abandon');
 }

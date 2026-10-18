@@ -24,6 +24,7 @@
     "@qhxh/api": "workspace:*",
     "@qhxh/auth": "workspace:*",
     "@qhxh/config": "workspace:*",
+    "@qhxh/ielts-exam": "workspace:*",
     "@qhxh/types": "workspace:*",
     "@qhxh/ui": "workspace:*",
     "@qhxh/utils": "workspace:*",

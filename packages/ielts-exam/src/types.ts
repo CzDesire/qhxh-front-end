@@ -180,3 +180,34 @@ export interface AnswerPatch {
   flags: Record<string, boolean>;
   part2Notes: string | null;
 }
+
+/** `POST /exams/{id}/answers` data. `savedAt` is epoch milliseconds. */
+export interface AnswerSaveResult {
+  savedAt: number;
+  clientSeq: number;
+  ignored: boolean;
+  sealed: boolean;
+}
+
+/** `POST /exams/{id}/audio-position` data. */
+export interface AudioPositionResult {
+  audioPositionMs: number;
+}
+
+export type ExamView = 'paper' | 'check' | 'transition';
+
+export type ExamFont = 'md' | 'lg';
+
+/** Top bar only. `sealed` is 已交卷, not a third in-progress save label. */
+export type ExamSaveState = 'saved' | 'pending' | 'sealed';
+
+/** Room state. Not the practice store. */
+export interface ExamUi {
+  attemptId: string;
+  clock: ExamClock | null;
+  offsetMs: number;
+  view: ExamView;
+  font: ExamFont;
+  saveState: ExamSaveState;
+  takenOver: boolean;
+}
