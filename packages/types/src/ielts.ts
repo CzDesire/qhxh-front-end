@@ -27,7 +27,8 @@ export interface IeltsSetListItem {
   bankType?: IeltsBankType;
   date: string;
   weekday: string;
-  examType: string;
+  /** 未分类为 null，不要默认成 "A类" 或 "academic"。 */
+  examType: string | null;
   region: string;
   difficulty: DifficultyLevel;
   subjects: SubjectMeta[];
@@ -43,7 +44,8 @@ export interface IeltsSetDetail {
   setNo?: string;
   date: string;
   weekday: string;
-  examType: string;
+  /** 未分类为 null，不要默认成 "A类" 或 "academic"。 */
+  examType: string | null;
   region: string;
   difficulty: DifficultyLevel;
   difficultyLabel: string;

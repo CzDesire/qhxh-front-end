@@ -25,7 +25,8 @@
       "@qhxh/ui": ["./packages/ui/src/index.ts"],
       "@qhxh/api": ["./packages/api/src/index.ts"],
       "@qhxh/auth": ["./packages/auth/src/index.ts"],
-      "@qhxh/ai": ["./packages/ai/src/index.ts"]
+      "@qhxh/ai": ["./packages/ai/src/index.ts"],
+      "@qhxh/ielts-exam": ["./packages/ielts-exam/src/index.ts"]
     }
   }
 }

@@ -435,6 +435,15 @@ importers:
         specifier: ^5.2.0
         version: 5.4.21(@types/node@20.19.43)(terser@5.48.0)
 
+  packages/ielts-exam:
+    devDependencies:
+      typescript:
+        specifier: ^5.4.5
+        version: 5.9.3
+      vitest:
+        specifier: ^1.5.0
+        version: 1.6.1(@types/node@20.19.43)(@vitest/ui@1.6.1)(jsdom@24.1.3)(terser@5.48.0)
+
   packages/types:
     devDependencies:
       typescript:

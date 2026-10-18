@@ -1,0 +1,28 @@
+export type {
+  AnswerPatch,
+  ExamAnswerMap,
+  ExamAnswerValue,
+  ExamAudio,
+  ExamClock,
+  ExamHighlight,
+  ExamKind,
+  ExamListeningPart,
+  ExamNextSection,
+  ExamOption,
+  ExamPaper,
+  ExamPart,
+  ExamPassage,
+  ExamPlaybackPhase,
+  ExamQType,
+  ExamQuestion,
+  ExamQuestionGroup,
+  ExamReadingPart,
+  ExamSection,
+  ExamStatus,
+  ExamSubmitReason,
+  ExamTaskKind,
+  ExamWriting,
+  ExamWritingTask,
+} from './types';
+
+export { countWords } from './wordCount';

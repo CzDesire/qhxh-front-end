@@ -784,7 +784,7 @@ export function filterSets(params: {
       (s) =>
         s.date.includes(kw) ||
         s.region.toLowerCase().includes(kw) ||
-        s.examType.toLowerCase().includes(kw),
+        (s.examType != null && s.examType.toLowerCase().includes(kw)),
     );
   }
 

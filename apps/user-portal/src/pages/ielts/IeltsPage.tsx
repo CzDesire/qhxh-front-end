@@ -61,9 +61,13 @@ export default function IeltsPage() {
 
     // exam type：mock 目前以 A 类为主；G 类暂空，便于展示筛选态
     if (examTab === 'academic') {
-      rows = rows.filter((s) => s.examType.includes('A') || s.examType.includes('学术'));
+      rows = rows.filter(
+        (s) => s.examType != null && (s.examType.includes('A') || s.examType.includes('学术')),
+      );
     } else if (examTab === 'general') {
-      rows = rows.filter((s) => s.examType.includes('G') || s.examType.includes('培训'));
+      rows = rows.filter(
+        (s) => s.examType != null && (s.examType.includes('G') || s.examType.includes('培训')),
+      );
     }
 
     const built = buildYearCollections(rows);
