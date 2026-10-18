@@ -39,6 +39,12 @@ export type { ExamTopBarProps } from './ExamTopBar';
 export type { SoundcheckProps } from './Soundcheck';
 export type { TransitionScreenProps } from './TransitionScreen';
 export type { OutboxRecord } from './outbox';
+export type { CheckPageProps } from './CheckPage';
+export type { ListeningStageProps } from './ListeningStage';
+export type { QuestionNavProps } from './QuestionNav';
+export type { ReadingStageProps } from './ReadingStage';
+export type { WritingStageProps } from './WritingStage';
+export type { QuestionHandlers } from './widgets';
 
 export { countWords } from './wordCount';
 export { countdownVisible, formatRemain, remainMs } from './clock';
@@ -56,6 +62,24 @@ export {
   markWarn10,
   warn10Key,
 } from './outbox';
+export {
+  TFNG_OPTIONS,
+  YNNG_OPTIONS,
+  assignGroupedKey,
+  commitTextAnswer,
+  optionTakenByOther,
+  paperSnapshot,
+  partsForSkill,
+  resetExamWritingClip,
+  shortWritingItems,
+  toggleMultiSelect,
+  visibleHelp,
+} from './answerEdit';
+export { CheckPage } from './CheckPage';
+export { ListeningStage } from './ListeningStage';
+export { questionDomId, scrollToQuestion, QuestionNav } from './QuestionNav';
+export { ReadingStage } from './ReadingStage';
+export { WritingStage } from './WritingStage';
 export { ExamTopBar } from './ExamTopBar';
 export { Soundcheck } from './Soundcheck';
 export { TransitionScreen } from './TransitionScreen';

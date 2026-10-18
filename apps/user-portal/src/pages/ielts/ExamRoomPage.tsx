@@ -2,14 +2,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useBeforeUnload, useParams } from 'react-router-dom';
 import { BusinessError } from '@qhxh/api';
 import {
+  CheckPage,
   ExamTopBar,
+  ListeningStage,
+  ReadingStage,
   TransitionScreen,
-  examCopyClass,
+  WritingStage,
   isSealedConflict,
   isTakenOverError,
+  listPending,
+  paperSnapshot,
+  resetExamWritingClip,
+  scrollToQuestion,
   useAnswerOutbox,
   useExamSession,
+  type AnswerSnapshot,
+  type ExamAnswerValue,
   type ExamClock,
+  type ExamPaper,
   type ExamSection,
   type ExamUi,
 } from '@qhxh/ielts-exam';
@@ -24,6 +34,7 @@ import {
   readExamClientId,
   reportExamAudioPosition,
   saveExamAnswers,
+  submitExam,
 } from '../../features/ielts/exam/api';
 
 const LEAVE_MESSAGE = '时钟仍在走，时限内可以回来。';
@@ -51,22 +62,13 @@ function releaseAudio(audio: HTMLAudioElement | null) {
   audio.load();
 }
 
-function sectionTitle(section: ExamSection | null): string {
-  switch (section) {
-    case 'listening':
-      return '听力';
-    case 'listening_review':
-      return '听力检查';
-    case 'reading':
-      return '阅读';
-    case 'writing':
-      return '写作';
-    case 'transition':
-      return '过场';
-    default:
-      return section ?? '等待播放';
-  }
-}
+const BLANK_SNAPSHOT: AnswerSnapshot = {
+  answers: {},
+  highlights: [],
+  notes: '',
+  flags: {},
+  part2Notes: null,
+};
 
 export default function ExamRoomPage() {
   const { attemptId = '' } = useParams();
@@ -92,6 +94,10 @@ export default function ExamRoomPage() {
   const [volume, setVolume] = useState(1);
   const [narrow, setNarrow] = useState(() => window.innerWidth < 1024);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [paper, setPaper] = useState<ExamPaper | null>(null);
+  const [snapshot, setSnapshot] = useState<AnswerSnapshot | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [listenConfirmOpen, setListenConfirmOpen] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const volumeRef = useRef(volume);
@@ -101,6 +107,9 @@ export default function ExamRoomPage() {
   const audioRefreshRef = useRef(false);
   const allowLeaveRef = useRef(false);
   const advancingRef = useRef(false);
+  const snapshotRef = useRef<AnswerSnapshot>(BLANK_SNAPSHOT);
+  const noteChangeRef = useRef<(snapshot: AnswerSnapshot) => void>(() => {});
+  const exampleIdsRef = useRef<Set<string>>(new Set());
 
   const handedIn = readOnly || ui.saveState === 'sealed' || ui.clock?.sealed === true;
   const cancelled = ui.clock?.status === 'cancelled';
@@ -185,6 +194,12 @@ export default function ExamRoomPage() {
     setAutoplayBlocked(false);
     setPlaying(false);
     setFetchedAt(null);
+    setPaper(null);
+    setSnapshot(null);
+    setFocusId(null);
+    setListenConfirmOpen(false);
+    snapshotRef.current = BLANK_SNAPSHOT;
+    resetExamWritingClip();
     audioRefreshRef.current = false;
     allowLeaveRef.current = false;
     setUi({
@@ -216,6 +231,26 @@ export default function ExamRoomPage() {
         paperUrlRef.current = url;
         setPaperAudioUrl(url);
         applyClock(next.clock, Date.now());
+        let initial = paperSnapshot(next);
+        try {
+          const pending = await listPending(attemptId);
+          const latest = pending[pending.length - 1];
+          if (latest) {
+            initial = {
+              answers: latest.answers,
+              highlights: latest.highlights,
+              notes: latest.notes,
+              flags: latest.flags,
+              part2Notes: latest.part2Notes,
+            };
+          }
+        } catch {
+          /* The paper copy is enough until the next edit enqueues again. */
+        }
+        if (cancelledLoad) return;
+        snapshotRef.current = initial;
+        setPaper(next);
+        setSnapshot(initial);
       })
       .catch((error: unknown) => {
         if (cancelledLoad) return;
@@ -264,6 +299,63 @@ export default function ExamRoomPage() {
       return { ...prev, saveState: answers.saveState };
     });
   }, [answers.saveState]);
+
+  noteChangeRef.current = answers.noteChange;
+  exampleIdsRef.current = new Set();
+  if (paper) {
+    for (const part of paper.parts) {
+      for (const group of part.groups) {
+        for (const question of group.questions) {
+          if (question.example) exampleIdsRef.current.add(question.questionId);
+        }
+      }
+    }
+  }
+
+  const updateSnapshot = useCallback((recipe: (current: AnswerSnapshot) => AnswerSnapshot) => {
+    const next = recipe(snapshotRef.current);
+    snapshotRef.current = next;
+    setSnapshot(next);
+    noteChangeRef.current(next);
+  }, []);
+
+  const changeAnswer = useCallback(
+    (questionId: string, value: ExamAnswerValue) => {
+      if (exampleIdsRef.current.has(questionId)) return;
+      updateSnapshot((current) => ({
+        ...current,
+        answers: { ...current.answers, [questionId]: value },
+      }));
+    },
+    [updateSnapshot],
+  );
+
+  const changeFlag = useCallback(
+    (questionId: string) => {
+      if (exampleIdsRef.current.has(questionId)) return;
+      updateSnapshot((current) => {
+        const flags = { ...current.flags };
+        if (flags[questionId]) delete flags[questionId];
+        else flags[questionId] = true;
+        return { ...current, flags };
+      });
+    },
+    [updateSnapshot],
+  );
+
+  const changeNotes = useCallback(
+    (notes: string) => {
+      updateSnapshot((current) => ({ ...current, notes }));
+    },
+    [updateSnapshot],
+  );
+
+  const changeHighlights = useCallback(
+    (highlights: AnswerSnapshot['highlights']) => {
+      updateSnapshot((current) => ({ ...current, highlights }));
+    },
+    [updateSnapshot],
+  );
 
   const getAudioPositionMs = useCallback(() => {
     const audio = audioRef.current;
@@ -480,16 +572,20 @@ export default function ExamRoomPage() {
     if (blocker.state === 'blocked') blocker.proceed();
   };
 
-  const continueTransition = () => {
+  const runAdvance = (fromSection: ExamSection) => {
     if (advancingRef.current || sessionEpoch == null || ui.takenOver || handedIn) return;
     advancingRef.current = true;
     void advanceExam(attemptId, {
       sessionEpoch,
-      fromSection: 'transition',
+      fromSection,
       confirm: true,
     })
       .then((clock) => {
+        setListenConfirmOpen(false);
         applyClock(clock, Date.now());
+        if (!clock.sealed && clock.section !== 'transition') {
+          setUi((prev) => ({ ...prev, view: 'paper' }));
+        }
       })
       .catch((error: unknown) => {
         if (isTakenOverError(error)) {
@@ -497,6 +593,7 @@ export default function ExamRoomPage() {
           return;
         }
         if (isSealedConflict(error)) {
+          setListenConfirmOpen(false);
           onSealed();
           return;
         }
@@ -506,6 +603,77 @@ export default function ExamRoomPage() {
         advancingRef.current = false;
       });
   };
+
+  const runSubmit = () => {
+    if (advancingRef.current || sessionEpoch == null || ui.takenOver || handedIn) return;
+    advancingRef.current = true;
+    void submitExam(attemptId, sessionEpoch, 'confirm')
+      .then(async () => {
+        setListenConfirmOpen(false);
+        onSealed();
+        const clock = await fetchExamClock(attemptId);
+        applyClock(clock, Date.now());
+      })
+      .catch((error: unknown) => {
+        if (isTakenOverError(error)) {
+          takeOver();
+          return;
+        }
+        if (isSealedConflict(error)) {
+          setListenConfirmOpen(false);
+          onSealed();
+          return;
+        }
+        if (error instanceof BusinessError) setNotice(error.message);
+      })
+      .finally(() => {
+        advancingRef.current = false;
+      });
+  };
+
+  const continueTransition = () => {
+    runAdvance('transition');
+  };
+
+  const jumpToQuestion = (questionId: string) => {
+    setFocusId(questionId);
+    setUi((prev) => ({ ...prev, view: 'paper' }));
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => scrollToQuestion(questionId));
+    });
+  };
+
+  const confirmCheck = () => {
+    const section = ui.clock?.section;
+    if (section === 'listening' || section === 'listening_review') {
+      setListenConfirmOpen(true);
+      return;
+    }
+    if (section === 'reading') {
+      runAdvance('reading');
+      return;
+    }
+    if (section === 'writing') runSubmit();
+  };
+
+  const openCheck = () => {
+    setUi((prev) =>
+      prev.clock?.status === 'in_progress' && !prev.clock.sealed
+        ? { ...prev, view: 'check' }
+        : prev,
+    );
+  };
+
+  const backToPaper = () => {
+    setUi((prev) => ({ ...prev, view: 'paper' }));
+  };
+
+  useEffect(() => {
+    const section = ui.clock?.section;
+    if (handedIn || (section !== 'listening' && section !== 'listening_review')) {
+      setListenConfirmOpen(false);
+    }
+  }, [handedIn, ui.clock?.section]);
 
   const showVolume =
     Boolean(paperAudioUrl) && ui.clock?.playbackPhase === 'playing' && !ui.takenOver && !handedIn;
@@ -519,12 +687,33 @@ export default function ExamRoomPage() {
     ui.view === 'transition' &&
     ui.clock != null &&
     fetchedAt != null;
+  const section = ui.clock?.section ?? null;
+  const canCheck = ui.clock?.status === 'in_progress' && !handedIn;
+  const checkSection =
+    section === 'listening' ||
+    section === 'listening_review' ||
+    section === 'reading' ||
+    section === 'writing'
+      ? section
+      : null;
+  const stageReady = showPaper && paper != null && snapshot != null;
+  const showCheck = stageReady && ui.view === 'check' && checkSection != null;
+  const showStage = stageReady && ui.view === 'paper';
+  const listeningSurface =
+    showStage && (section == null || section === 'listening' || section === 'listening_review');
+  const readingSurface = showStage && section === 'reading';
+  const writingSurface = showStage && section === 'writing';
 
   return (
     <Stack
       gap={0}
-      minHeight="100vh"
-      style={{ background: 'var(--color-background-body)', color: 'var(--color-text-primary)' }}
+      style={{
+        height: '100vh',
+        minHeight: 0,
+        overflow: 'hidden',
+        background: 'var(--color-background-body)',
+        color: 'var(--color-text-primary)',
+      }}
     >
       <ExamTopBar
         attemptId={attemptId}
@@ -538,7 +727,7 @@ export default function ExamRoomPage() {
         showVolume={showVolume}
         narrowViewport={narrow && live}
       />
-      <Stack gap={4} padding={4}>
+      <Stack gap={3} padding={4} style={{ flex: '1 1 auto', minHeight: 0 }}>
         {booting && !ui.clock ? <Text type="body">正在进入考场</Text> : null}
         {loadError ? <Text type="body">{loadError}</Text> : null}
         {ui.takenOver ? <Heading level={1}>考试已在另一窗口继续</Heading> : null}
@@ -554,19 +743,6 @@ export default function ExamRoomPage() {
             onElapsed={continueTransition}
           />
         ) : null}
-        {showPaper ? (
-          <Text
-            type="body"
-            className={examCopyClass(ui.font)}
-            style={{
-              fontSize: ui.font === 'lg' ? 'var(--text-large-size)' : 'var(--text-body-size)',
-              lineHeight:
-                ui.font === 'lg' ? 'var(--text-large-leading)' : 'var(--text-body-leading)',
-            }}
-          >
-            {sectionTitle(ui.clock?.section ?? null)}
-          </Text>
-        ) : null}
         {showStart ? (
           <Button
             label="开始播放"
@@ -579,12 +755,108 @@ export default function ExamRoomPage() {
           />
         ) : null}
         {notice ? <Text type="supporting">{notice}</Text> : null}
+        {showCheck || listeningSurface || readingSurface || writingSurface ? (
+          <Stack gap={4} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
+            {showCheck && checkSection && paper && snapshot ? (
+              <CheckPage
+                section={checkSection}
+                parts={paper.parts}
+                tasks={paper.writing.tasks}
+                answers={snapshot.answers}
+                flags={snapshot.flags}
+                onJump={jumpToQuestion}
+                onBack={backToPaper}
+                onConfirm={confirmCheck}
+              />
+            ) : null}
+            {listeningSurface && paper && snapshot ? (
+              <ListeningStage
+                parts={paper.parts}
+                playbackPhase={ui.clock?.playbackPhase ?? 'none'}
+                font={ui.font}
+                answers={snapshot.answers}
+                notes={snapshot.notes}
+                flags={snapshot.flags}
+                focusQuestionId={focusId}
+                canCheck={canCheck && (section === 'listening' || section === 'listening_review')}
+                onAnswer={changeAnswer}
+                onFlag={changeFlag}
+                onNotes={changeNotes}
+                onOpenCheck={openCheck}
+                onFocus={setFocusId}
+              />
+            ) : null}
+            {readingSurface && paper && snapshot ? (
+              <ReadingStage
+                parts={paper.parts}
+                font={ui.font}
+                answers={snapshot.answers}
+                highlights={snapshot.highlights}
+                notes={snapshot.notes}
+                flags={snapshot.flags}
+                focusQuestionId={focusId}
+                canCheck={canCheck}
+                onAnswer={changeAnswer}
+                onFlag={changeFlag}
+                onNotes={changeNotes}
+                onHighlights={changeHighlights}
+                onOpenCheck={openCheck}
+                onFocus={setFocusId}
+              />
+            ) : null}
+            {writingSurface && paper && snapshot ? (
+              <WritingStage
+                writing={paper.writing}
+                font={ui.font}
+                answers={snapshot.answers}
+                highlights={snapshot.highlights}
+                notes={snapshot.notes}
+                flags={snapshot.flags}
+                focusQuestionId={focusId}
+                canCheck={canCheck}
+                onAnswer={changeAnswer}
+                onFlag={changeFlag}
+                onNotes={changeNotes}
+                onHighlights={changeHighlights}
+                onOpenCheck={openCheck}
+                onFocus={setFocusId}
+              />
+            ) : null}
+          </Stack>
+        ) : null}
       </Stack>
       <Dialog isOpen={leaveOpen} onOpenChange={(open) => (open ? setLeaveOpen(true) : stay())}>
         <DialogHeader title="离开考场" subtitle={LEAVE_MESSAGE} onOpenChange={() => stay()} />
         <Stack direction="horizontal" gap={2} hAlign="end" padding={4}>
           <Button label="留下" variant="secondary" onClick={stay} />
           <Button label="离开" variant="primary" onClick={confirmLeave} />
+        </Stack>
+      </Dialog>
+      <Dialog
+        isOpen={listenConfirmOpen && !handedIn}
+        onOpenChange={(open) => {
+          if (!open) setListenConfirmOpen(false);
+        }}
+      >
+        <DialogHeader
+          title="确认交卷听力"
+          subtitle="倒计时仍在继续。确认后进入阅读，不能返回听力。"
+          onOpenChange={() => setListenConfirmOpen(false)}
+        />
+        <Stack direction="horizontal" gap={2} hAlign="end" padding={4}>
+          <Button
+            label="返回检查"
+            variant="secondary"
+            onClick={() => setListenConfirmOpen(false)}
+          />
+          <Button
+            label="确认交卷"
+            variant="primary"
+            onClick={() => {
+              const current = ui.clock?.section;
+              if (current === 'listening' || current === 'listening_review') runAdvance(current);
+            }}
+          />
         </Stack>
       </Dialog>
     </Stack>
