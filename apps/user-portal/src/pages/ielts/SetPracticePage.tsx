@@ -289,9 +289,9 @@ export default function SetPracticePage() {
         setNotice('无法放弃这场考试');
         return;
       }
-      await abandonExam(attemptId, session.sessionEpoch);
+      const submitted = await abandonExam(attemptId, session.sessionEpoch);
       setAbandonOpen(false);
-      setNotice('已交卷，分数由服务端判出。');
+      setNotice(submitted?.status === 'cancelled' ? '已取消，未判分。' : '已交卷。');
       await refetch();
     } catch (err) {
       if (!(err instanceof BusinessError)) throw err;
@@ -361,7 +361,11 @@ export default function SetPracticePage() {
           <Stack gap={3}>
             <Heading level={3}>已有进行中的考试</Heading>
             <Text type="supporting">
-              先继续这场，或放弃那场并交卷。放弃即交卷，本页不判分。
+              {activeAttempt.status === 'pending_playback'
+                ? '先继续这场，或放弃这场。这场还没开始作答，放弃后取消，不判分，不会出现分数。'
+                : activeAttempt.status === 'in_progress'
+                  ? '先继续这场，或放弃那场并交卷。放弃即交卷并进入判分，本页不计算、不显示分数。'
+                  : '先继续这场，或放弃这场。本页不计算、不显示分数。'}
               {!widthOk ? ' 窗口较窄，仍可继续这场。' : ''}
             </Text>
             <div className="ielts-confirm-actions">
@@ -378,7 +382,7 @@ export default function SetPracticePage() {
                 onClick={() => setAbandonOpen(true)}
                 disabled={abandoning}
               >
-                放弃那场并交卷
+                {activeAttempt.status === 'pending_playback' ? '放弃这场' : '放弃那场并交卷'}
               </button>
             </div>
           </Stack>
@@ -490,8 +494,14 @@ export default function SetPracticePage() {
 
       <Dialog isOpen={abandonOpen} onOpenChange={setAbandonOpen}>
         <DialogHeader
-          title="放弃那场并交卷"
-          subtitle="放弃后这场会交卷并进入判分，不能继续作答。本页不计算分数。"
+          title={activeAttempt?.status === 'in_progress' ? '放弃那场并交卷' : '放弃这场'}
+          subtitle={
+            activeAttempt?.status === 'pending_playback'
+              ? '这场还没开始作答。放弃后取消，不判分，不会出现分数。'
+              : activeAttempt?.status === 'in_progress'
+                ? '放弃即交卷并进入判分。本页不计算、不显示分数。'
+                : '确认放弃这场。本页不计算、不显示分数。'
+          }
           onOpenChange={setAbandonOpen}
         />
         <Stack direction="horizontal" gap={2} hAlign="end" style={{ padding: 'var(--spacing-4)' }}>
@@ -511,7 +521,11 @@ export default function SetPracticePage() {
             }}
             disabled={abandoning}
           >
-            {abandoning ? '正在交卷…' : '确认放弃'}
+            {abandoning
+              ? activeAttempt?.status === 'pending_playback'
+                ? '正在取消…'
+                : '正在交卷…'
+              : '确认放弃'}
           </button>
         </Stack>
       </Dialog>
