@@ -1,21 +1,22 @@
 import type { MouseEvent } from 'react';
-import type { IeltsSetListItem, IeltsSubject, PracticeStatus, SubjectMeta } from '@qhxh/types';
-import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
+import type { IeltsSetListItem } from '@qhxh/types';
+import {
+  cardStatusLabel,
+  examCardAction,
+  examDateTitle,
+  examTypeLabel,
+  formatEpochMs,
+  portraitLines,
+} from '../exam/display';
 import { DifficultyStars } from './DifficultyStars';
-import { PracticeStatusBadge } from './PracticeStatusBadge';
-import { formatScore, setDisplayTitle, skillMetaOf } from '../utils/score';
 
 interface SetCardProps {
   set: IeltsSetListItem;
   onStart: (set: IeltsSetListItem) => void;
   onContinue: (set: IeltsSetListItem) => void;
-  onReport: (set: IeltsSetListItem) => void;
+  onRecords: (set: IeltsSetListItem) => void;
   variant?: 'row' | 'card';
-  /** 单科题库：只展示该技能并走单科开始 */
-  focusSkill?: IeltsSubject;
 }
-
-const SUBJECT_ORDER: IeltsSubject[] = ['listening', 'reading', 'writing', 'speaking'];
 
 const BOOK_TONES = ['c18', 'olive', 'stone', 'navy'] as const;
 
@@ -37,81 +38,61 @@ function yearLabel(set: IeltsSetListItem) {
   return /^\d{4}$/.test(y) ? y : set.setNo || '真题';
 }
 
-function actionLabel(set: IeltsSetListItem, focusSkill?: IeltsSubject) {
-  const status = focusSkill ? skillMetaOf(set, focusSkill)?.status : set.overallStatus;
-  if (status === 'completed') return '查看报告';
-  if (status === 'in_progress') return '继续练习';
-  return focusSkill ? '开始练习' : '开始模考';
-}
-
-function skillValue(s: SubjectMeta): string | null {
-  if (s.score != null) return formatScore(s.score);
-  if (s.status === 'in_progress') return '进行中';
-  if (s.status === 'completed') return '已完成';
-  return null;
-}
-
-function SkillScores({ set, focusSkill }: { set: IeltsSetListItem; focusSkill?: IeltsSubject }) {
-  const subjectMap = Object.fromEntries(set.subjects.map((s) => [s.subject, s])) as Record<
-    IeltsSubject,
-    SubjectMeta | undefined
-  >;
-  const pairs = (focusSkill ? [focusSkill] : SUBJECT_ORDER).flatMap((key) => {
-    const s = subjectMap[key];
-    if (!s) return [];
-    const val = skillValue(s);
-    if (!val) return [];
-    const cls = s.status === 'completed' ? 'done' : s.status === 'in_progress' ? 'doing' : 'muted';
-    return [
-      <span key={key} className={`pair ${cls}`}>
-        {IELTS_SUBJECT_LABELS[key]} <b>{val}</b>
-        {focusSkill && s.questionCount != null ? ` · ${s.questionCount} 题` : ''}
-      </span>,
-    ];
-  });
-  if (!pairs.length) return null;
-  return <div className="ielts-set-scores">{pairs}</div>;
-}
-
-function ActionButton({
-  set,
-  focusSkill,
-  status,
-  onClick,
-}: {
-  set: IeltsSetListItem;
-  focusSkill?: IeltsSubject;
-  status?: PracticeStatus;
-  onClick: (e?: MouseEvent) => void;
-}) {
-  const primary = status !== 'completed';
+function SetFacts({ set }: { set: IeltsSetListItem }) {
+  const typeLabel = examTypeLabel(set.examType);
+  const meta = [typeLabel, set.region].filter(Boolean).join(' · ');
+  const lines = portraitLines(set.portraitScore);
+  const due = typeof set.homeworkDueAt === 'number' ? formatEpochMs(set.homeworkDueAt) : null;
   return (
-    <button
-      type="button"
-      className={primary ? 'shell-cta shell-cta-sm' : 'shell-cta shell-cta-sm shell-cta-ghost'}
-      onClick={onClick}
-    >
-      {actionLabel(set, focusSkill)}
-    </button>
+    <>
+      <div className="meta">
+        <span className={`ielts-tag ${set.isFree ? 'free' : 'vip'}`}>
+          {set.isFree ? '免费' : '会员'}
+        </span>
+        {meta ? <span>{meta}</span> : null}
+        <DifficultyStars value={set.difficulty} />
+      </div>
+      {typeof set.attemptCount === 'number' ? (
+        <div className="ielts-set-sub">本套已考 {set.attemptCount} 次</div>
+      ) : null}
+      {due ? <div className="ielts-set-sub">作业截止 {due}</div> : null}
+      {lines.length > 0 ? (
+        <div className="ielts-set-scores">
+          {lines.map((line) => (
+            <span key={line} className="pair done">
+              <b>{line}</b>
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </>
   );
 }
 
-export function SetCard({
-  set,
-  onStart,
-  onContinue,
-  onReport,
-  variant = 'row',
-  focusSkill,
-}: SetCardProps) {
-  const skillStatus = focusSkill ? skillMetaOf(set, focusSkill)?.status : set.overallStatus;
-  const handleAction = (e?: MouseEvent) => {
+export function SetCard({ set, onStart, onContinue, onRecords, variant = 'row' }: SetCardProps) {
+  const action = examCardAction(set);
+  const heading = examDateTitle(set);
+  const statusText = cardStatusLabel(set.cardStatus);
+  const run = (e?: MouseEvent) => {
     e?.stopPropagation();
-    if (skillStatus === 'completed') onReport(set);
-    else if (skillStatus === 'in_progress') onContinue(set);
+    if (action.kind === 'continue') onContinue(set);
+    else if (action.kind === 'records') onRecords(set);
     else onStart(set);
   };
-  const heading = setDisplayTitle(set);
+
+  const button = (
+    <button
+      type="button"
+      className={
+        action.kind === 'records'
+          ? 'shell-cta shell-cta-sm shell-cta-ghost'
+          : 'shell-cta shell-cta-sm'
+      }
+      onClick={run}
+    >
+      {action.label}
+    </button>
+  );
 
   if (variant === 'card') {
     return (
@@ -119,11 +100,11 @@ export function SetCard({
         className="ielts-set-card"
         role="button"
         tabIndex={0}
-        onClick={() => handleAction()}
+        onClick={() => run()}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            handleAction();
+            run();
           }
         }}
       >
@@ -134,36 +115,20 @@ export function SetCard({
           <span style={{ fontSize: 18, fontWeight: 650, letterSpacing: '-0.02em', marginTop: 2 }}>
             {bookNo(set)}
           </span>
-          {set.userScore != null && (
-            <span className="ielts-cover-score">{formatScore(set.userScore)}</span>
-          )}
         </div>
         <div className="body">
           <div className="ielts-set-main">
             <div className="date">{heading}</div>
-            <div className="meta">
-              <span className={`ielts-tag ${set.isFree ? 'free' : 'vip'}`}>
-                {set.isFree ? '免费' : '会员'}
-              </span>
-              <span>
-                {set.examType} · {set.region}
-              </span>
-            </div>
+            <SetFacts set={set} />
           </div>
-          <SkillScores set={set} focusSkill={focusSkill} />
           <div className="ielts-set-card-foot">
-            <DifficultyStars value={set.difficulty} />
-            <PracticeStatusBadge status={skillStatus ?? 'not_started'} />
+            <span className={`ielts-status-mark is-${set.cardStatus ?? 'not_started'}`}>
+              {statusText}
+            </span>
+            <span className="ielts-speaking-closed">口语未开放</span>
           </div>
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- isolate button from card click */}
-          <div onClick={(e) => e.stopPropagation()}>
-            <ActionButton
-              set={set}
-              focusSkill={focusSkill}
-              status={skillStatus}
-              onClick={handleAction}
-            />
-          </div>
+          <div onClick={(e) => e.stopPropagation()}>{button}</div>
         </div>
       </div>
     );
@@ -174,11 +139,11 @@ export function SetCard({
       className="ielts-set-row"
       role="button"
       tabIndex={0}
-      onClick={() => handleAction()}
+      onClick={() => run()}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          handleAction();
+          run();
         }
       }}
     >
@@ -190,34 +155,17 @@ export function SetCard({
 
       <div className="ielts-set-main">
         <div className="date">{heading}</div>
-        <div className="meta">
-          <span className={`ielts-tag ${set.isFree ? 'free' : 'vip'}`}>
-            {set.isFree ? '免费' : '会员'}
-          </span>
-          <span>
-            {set.examType} · {set.region}
-          </span>
-          <DifficultyStars value={set.difficulty} />
-        </div>
+        <SetFacts set={set} />
       </div>
-
-      <SkillScores set={set} focusSkill={focusSkill} />
 
       <div className="ielts-set-status">
-        <PracticeStatusBadge status={skillStatus ?? 'not_started'} />
-        {set.userScore != null && (
-          <span className="ielts-user-score">{formatScore(set.userScore)}</span>
-        )}
+        <span className={`ielts-status-mark is-${set.cardStatus ?? 'not_started'}`}>
+          {statusText}
+        </span>
+        <span className="ielts-speaking-closed">口语未开放</span>
       </div>
 
-      <div className="ielts-set-actions">
-        <ActionButton
-          set={set}
-          focusSkill={focusSkill}
-          status={skillStatus}
-          onClick={handleAction}
-        />
-      </div>
+      <div className="ielts-set-actions">{button}</div>
     </div>
   );
 }

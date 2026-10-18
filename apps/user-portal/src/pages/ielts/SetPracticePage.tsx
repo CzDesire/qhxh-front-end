@@ -1,55 +1,305 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import {
-  Card,
-  Dialog,
-  DialogHeader,
-  Grid,
-  Heading,
-  ProgressBar,
-  Stack,
-  Text,
-  Thinking,
-} from '@qhxh/ui';
-import { Play } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { BusinessError } from '@qhxh/api';
+import { Card, Dialog, DialogHeader, Heading, Stack, Text, Thinking } from '@qhxh/ui';
+import type { IeltsExamSetRecord, IeltsSetDetail, IeltsSetListItem } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
-import { DifficultyStars } from '../../features/ielts/components/DifficultyStars';
-import { SubjectEntryCard } from '../../features/ielts/components/SubjectEntryCard';
 import { UnlockDialog } from '../../features/ielts/components/UnlockDialog';
+import {
+  cardStatusLabel,
+  examDateTitle,
+  examTypeLabel,
+  formatEpochMs,
+  portraitLines,
+  recordScoreLines,
+} from '../../features/ielts/exam/display';
+import {
+  abandonExam,
+  fetchExamSoundcheck,
+  openExamSession,
+  startLrwExam,
+} from '../../features/ielts/exam/api';
 import { useIeltsSetDetail } from '../../features/ielts/hooks/useIeltsSetDetail';
 import { useMembership } from '../../features/ielts/hooks/useMembership';
-import type { IeltsSetDetail, IeltsSubject, SubjectMeta } from '@qhxh/types';
-import { setDisplayTitle } from '../../features/ielts/utils/score';
-import '../../features/ielts/exam.css';
+import '../../features/ielts/ielts.css';
 
-const SUBJECT_PATH: Record<IeltsSubject, string> = {
-  listening: 'listening',
-  reading: 'reading',
-  writing: 'writing',
-  speaking: 'speaking',
-};
+type ConfirmSet = IeltsSetDetail &
+  Pick<
+    IeltsSetListItem,
+    | 'examPublishStatus'
+    | 'cardStatus'
+    | 'portraitScore'
+    | 'attemptCount'
+    | 'speakingAvailable'
+    | 'homeworkDueAt'
+    | 'activeAttempt'
+  >;
 
-const MOCK_FREE_SET_IDS = ['2024-01-13', '2024-02-03', '2024-03-09'];
-
-function setHeading(detail: IeltsSetDetail) {
-  const date = detail.date?.trim() ?? '';
-  if (/^\d{4}-\d{2}-\d{2}/.test(date)) {
-    return `${date.slice(0, 4)}年${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
-  }
-  return setDisplayTitle(detail);
-}
+type SoundState = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
 
 function loginPath(returnTo: string) {
   return `/login?return_url=${encodeURIComponent(returnTo)}`;
 }
 
+function createClientId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `client-${Math.random().toString(16).slice(2)}`;
+}
+
+function readActiveAttemptId(data: unknown): string | null {
+  if (data == null || typeof data !== 'object') return null;
+  const raw = (data as { activeAttemptId?: unknown }).activeAttemptId;
+  if (typeof raw === 'string' && raw.trim()) return raw.trim();
+  if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw);
+  return null;
+}
+
+function recordKindLabel(kind: string): string {
+  if (kind === 'lrw') return '笔试';
+  if (kind === 'speaking') return '口语';
+  if (kind === 'preview') return '试考';
+  return kind;
+}
+
+function recordStatusLabel(status: string): string {
+  if (status === 'pending_playback' || status === 'in_progress') return '进行中';
+  if (status === 'submitted' || status === 'scoring') return '判分中';
+  if (status === 'scored') return '已出分';
+  if (status === 'score_failed') return '判分失败';
+  if (status === 'voided') return '已作废';
+  return cardStatusLabel(status);
+}
+
+function RecordRow({ record }: { record: IeltsExamSetRecord }) {
+  const lines = recordScoreLines(record.scores);
+  const submitted =
+    typeof record.submittedAt === 'number' ? formatEpochMs(record.submittedAt) : null;
+  return (
+    <div className="ielts-record-row">
+      <Text type="body">
+        {recordKindLabel(record.kind)} · {recordStatusLabel(record.status)}
+        {record.countsForPortrait ? ' · 计入水平' : ''}
+      </Text>
+      {submitted ? <Text type="supporting">{submitted}</Text> : null}
+      {lines.length > 0 ? <Text type="supporting">{lines.join(' · ')}</Text> : null}
+    </div>
+  );
+}
+
 export default function SetPracticePage() {
   const { setId = '' } = useParams();
   const navigate = useNavigate();
-  const { data: detail, isLoading, isError, refetch } = useIeltsSetDetail(setId);
+  const { hash } = useLocation();
+  const { data, isLoading, isError, refetch } = useIeltsSetDetail(setId);
+  const detail = data as ConfirmSet | undefined;
   const { canPractice, isAuthenticated } = useMembership();
+  const clientIdRef = useRef(createClientId());
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const loadedSoundRef = useRef('');
   const [unlockOpen, setUnlockOpen] = useState(false);
-  const [mockOpen, setMockOpen] = useState(false);
+  const [unlockDescription, setUnlockDescription] = useState<string | undefined>();
+  const [abandonOpen, setAbandonOpen] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [abandoning, setAbandoning] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [conflictId, setConflictId] = useState<string | null>(null);
+  const [soundState, setSoundState] = useState<SoundState>('idle');
+  const [soundUrl, setSoundUrl] = useState('');
+  const [played, setPlayed] = useState(false);
+  const [heard, setHeard] = useState(false);
+  const [playbackFailed, setPlaybackFailed] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+
+  const widthOk = Number.isFinite(viewportWidth) && viewportWidth >= 1024;
+  const activeAttempt = detail?.activeAttempt?.attemptId ? detail.activeAttempt : null;
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setSoundState('idle');
+      setSoundUrl('');
+      setPlayed(false);
+      setHeard(false);
+      setPlaybackFailed(false);
+      return;
+    }
+    let cancelled = false;
+    setSoundState('loading');
+    setPlaybackFailed(false);
+    fetchExamSoundcheck()
+      .then((payload) => {
+        if (cancelled) return;
+        if (!payload || typeof payload.url !== 'string' || !payload.url) {
+          setSoundState('unavailable');
+          setNotice('未开启或试音未配置');
+          return;
+        }
+        setSoundUrl(payload.url);
+        setSoundState('ready');
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        if (!(err instanceof BusinessError)) throw err;
+        if (err.code === 503) {
+          setSoundState('unavailable');
+          setNotice('未开启或试音未配置');
+          return;
+        }
+        setSoundState('error');
+        setNotice(err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    setPlayed(false);
+    setHeard(false);
+    setPlaybackFailed(false);
+    loadedSoundRef.current = '';
+    audioRef.current?.pause();
+  }, [soundUrl]);
+
+  useEffect(() => {
+    return () => {
+      audioRef.current?.pause();
+    };
+  }, []);
+
+  const playSoundcheck = async () => {
+    if (!soundUrl) return;
+    const audio = audioRef.current ?? new Audio();
+    audioRef.current = audio;
+    if (loadedSoundRef.current !== soundUrl) {
+      audio.src = soundUrl;
+      loadedSoundRef.current = soundUrl;
+    }
+    audio.onplaying = () => {
+      setPlayed(true);
+      setPlaybackFailed(false);
+    };
+    audio.onerror = () => {
+      setPlayed(false);
+      setHeard(false);
+      setPlaybackFailed(true);
+    };
+    try {
+      await audio.play();
+    } catch {
+      setPlayed(false);
+      setHeard(false);
+      setPlaybackFailed(true);
+    }
+  };
+
+  useEffect(() => {
+    if (hash !== '#records' || !detail) return;
+    document.getElementById('records')?.scrollIntoView({ block: 'start' });
+  }, [hash, detail]);
+
+  const applyBusinessError = (err: BusinessError) => {
+    if (err.code === 403) {
+      setUnlockDescription(err.message || undefined);
+      setUnlockOpen(true);
+      return;
+    }
+    if (err.code === 40901) {
+      setConflictId(readActiveAttemptId(err.data));
+      setNotice(err.message || '已有进行中的考试');
+      return;
+    }
+    if (err.code === 42201) {
+      setNotice('套题未上架');
+      return;
+    }
+    if (err.code === 42203) {
+      setNotice('请使用电脑');
+      return;
+    }
+    if (err.code === 503) {
+      setSoundState('unavailable');
+      setNotice('未开启或试音未配置');
+      return;
+    }
+    setNotice(err.message || '请求失败');
+  };
+
+  const guardStart = () => {
+    const dest = `/ielts/practice/${setId}`;
+    if (!isAuthenticated) {
+      if (detail?.isFree) {
+        navigate(loginPath(dest));
+        return false;
+      }
+      setUnlockDescription(undefined);
+      setUnlockOpen(true);
+      return false;
+    }
+    if (!detail?.isFree && !canPractice) {
+      setUnlockDescription(undefined);
+      setUnlockOpen(true);
+      return false;
+    }
+    return true;
+  };
+
+  const startExam = async () => {
+    const width = window.innerWidth;
+    if (typeof width !== 'number' || !Number.isFinite(width) || width < 1024) {
+      setNotice('请使用电脑');
+      return;
+    }
+    if (detail?.activeAttempt?.attemptId) return;
+    if (!guardStart()) return;
+    if (soundState !== 'ready' || !played || !heard || playbackFailed) return;
+    setStarting(true);
+    setNotice(null);
+    try {
+      const result = await startLrwExam(setId, width);
+      if (!result?.attemptId) {
+        setNotice('没有拿到场次编号');
+        return;
+      }
+      audioRef.current?.pause();
+      navigate('/ielts/exam/' + result.attemptId);
+    } catch (err) {
+      if (!(err instanceof BusinessError)) throw err;
+      applyBusinessError(err);
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const confirmAbandon = async () => {
+    const attemptId = activeAttempt?.attemptId;
+    if (!attemptId) return;
+    setAbandoning(true);
+    setNotice(null);
+    try {
+      const session = await openExamSession(attemptId, clientIdRef.current);
+      if (typeof session?.sessionEpoch !== 'number') {
+        setNotice('无法放弃这场考试');
+        return;
+      }
+      await abandonExam(attemptId, session.sessionEpoch);
+      setAbandonOpen(false);
+      setNotice('已交卷，分数由服务端判出。');
+      await refetch();
+    } catch (err) {
+      if (!(err instanceof BusinessError)) throw err;
+      applyBusinessError(err);
+    } finally {
+      setAbandoning(false);
+    }
+  };
 
   if (isLoading) return <Thinking variant="page" label="加载中…" />;
   if (isError || !detail) {
@@ -77,53 +327,20 @@ export default function SetPracticePage() {
     );
   }
 
-  const isFreeSet = Boolean(detail.isFree) || MOCK_FREE_SET_IDS.includes(detail.setId);
-  const history = detail.history ?? [];
-  const heading = setHeading(detail);
-
-  const guardStart = (dest: string) => {
-    if (!isAuthenticated) {
-      if (isFreeSet) {
-        navigate(loginPath(dest));
-        return false;
-      }
-      setUnlockOpen(true);
-      return false;
-    }
-    if (!canPractice) {
-      setUnlockOpen(true);
-      return false;
-    }
-    return true;
-  };
-
-  const goSubject = (meta: SubjectMeta) => {
-    const dest = `/ielts/practice/${detail.setId}/${SUBJECT_PATH[meta.subject]}`;
-    if (!guardStart(dest)) return;
-    navigate(dest);
-  };
-
-  const startMock = () => {
-    const first = (detail.subjects ?? []).find((s) => (s.questionCount ?? 0) > 0);
-    if (!first) {
-      setMockOpen(false);
-      return;
-    }
-    const dest = `/ielts/practice/${detail.setId}/${SUBJECT_PATH[first.subject]}?mock=1`;
-    if (!guardStart(dest)) {
-      setMockOpen(false);
-      return;
-    }
-    setMockOpen(false);
-    navigate(dest);
-  };
+  const heading = examDateTitle(detail);
+  const typeLabel = examTypeLabel(detail.examType);
+  const due = typeof detail.homeworkDueAt === 'number' ? formatEpochMs(detail.homeworkDueAt) : null;
+  const portrait = portraitLines(detail.portraitScore);
+  const records = detail.records ?? [];
+  const soundReady = soundState === 'ready' && !playbackFailed;
+  const canStart = widthOk && soundReady && played && heard && !starting && !activeAttempt;
 
   return (
     <IeltsPageShell>
       <Stack gap={1}>
         <Text type="supporting">
           <Link to="/ielts/practice" className="shell-link">
-            真题练习
+            真题
           </Link>
           {' / '}
           {heading}
@@ -131,99 +348,179 @@ export default function SetPracticePage() {
         <Heading level={1} className="shell-display">
           {heading}
         </Heading>
-        <Stack direction="horizontal" gap={3} vAlign="center" wrap="wrap">
-          <Text type="supporting">
-            {detail.examType} · {detail.region}
-          </Text>
-          <DifficultyStars value={detail.difficulty} />
-          {detail.difficultyLabel ? (
-            <Text type="supporting">难度：{detail.difficultyLabel}</Text>
-          ) : null}
-        </Stack>
+        <Text type="supporting">
+          {[typeLabel, detail.region].filter(Boolean).join(' · ')}
+          {typeof detail.attemptCount === 'number' ? ` · 本套已考 ${detail.attemptCount} 次` : ''}
+        </Text>
+        {due ? <Text type="body">作业截止 {due}</Text> : null}
+        <Text type="supporting">口语未开放</Text>
       </Stack>
 
-      <Card padding={4}>
-        <Stack gap={2}>
-          <Text type="label" color="secondary">
-            本套进度
-          </Text>
-          <ProgressBar value={(detail.overallProgress ?? 0) * 100} max={100} />
-        </Stack>
-      </Card>
-
-      <Grid columns={{ minWidth: 220, max: 4 }} gap={4}>
-        {(detail.subjects ?? [])
-          .filter((meta) => (meta.questionCount ?? 0) > 0)
-          .map((meta) => (
-            <SubjectEntryCard key={meta.subject} meta={meta} onAction={goSubject} />
-          ))}
-      </Grid>
-      {(detail.subjects ?? []).every((m) => (m.questionCount ?? 0) === 0) && (
-        <Text type="supporting">该套题尚未录入分科题目，请改练其他套题或进入单科题库。</Text>
-      )}
-
-      <Card padding={5}>
-        <Stack gap={3}>
-          <Heading level={3}>完整模考</Heading>
-          <Text type="supporting">
-            按真实考试顺序完成全部四科，限时约 2 小时 45 分钟。中途退出可保存进度，但计时不会暂停。
-          </Text>
-          <button type="button" className="shell-cta" onClick={() => setMockOpen(true)}>
-            <Play size={16} />
-            开始完整模考
-          </button>
-        </Stack>
-      </Card>
-
-      {history.length > 0 && (
-        <Card padding={4}>
+      {activeAttempt ? (
+        <Card padding={5}>
           <Stack gap={3}>
-            <Heading level={4}>历史练习记录（{history.length} 次）</Heading>
-            {history.map((h) => (
-              <Stack
-                key={h.recordId}
-                direction="horizontal"
-                hAlign="between"
-                vAlign="center"
-                style={{
-                  paddingBlock: 8,
-                  borderBottom: '1px solid var(--shell-hairline-strong, #00000014)',
-                  cursor: 'pointer',
-                }}
-                onClick={() => navigate(`/ielts/practice/report/${h.recordId}`)}
+            <Heading level={3}>已有进行中的考试</Heading>
+            <Text type="supporting">
+              先继续这场，或放弃那场并交卷。放弃即交卷，本页不判分。
+              {!widthOk ? ' 窗口较窄，仍可继续这场。' : ''}
+            </Text>
+            <div className="ielts-confirm-actions">
+              <button
+                type="button"
+                className="shell-cta shell-cta-sm"
+                onClick={() => navigate('/ielts/exam/' + activeAttempt.attemptId)}
               >
-                <Text type="body">{h.date}</Text>
-                <Text type="supporting">
-                  {(h.subjects ?? []).length} 科 · {Math.round((h.durationSeconds ?? 0) / 60)} 分钟
-                  · 总分 {h.totalScore}
-                </Text>
-              </Stack>
-            ))}
+                继续这场
+              </button>
+              <button
+                type="button"
+                className="shell-cta shell-cta-sm shell-cta-ghost"
+                onClick={() => setAbandonOpen(true)}
+                disabled={abandoning}
+              >
+                放弃那场并交卷
+              </button>
+            </div>
           </Stack>
         </Card>
-      )}
+      ) : null}
 
-      <Dialog isOpen={mockOpen} onOpenChange={setMockOpen}>
+      <Card padding={5}>
+        <Stack gap={2}>
+          <Heading level={3}>笔试说明</Heading>
+          <Text type="body">听力、阅读、写作连续进行，约 2 小时 32 分钟，中间不休息。</Text>
+          <Text type="body">口语另行，本场不开放口语开考。</Text>
+          <Text type="body">这是机考：听力只能听一遍，检查 2 分钟，没有 10 分钟誊写。</Text>
+          <Text type="body">时钟不暂停。</Text>
+        </Stack>
+      </Card>
+
+      {!activeAttempt ? (
+        <Card padding={5}>
+          <Stack gap={3}>
+            <Heading level={3}>设备检查</Heading>
+            <Text type="supporting">
+              试音在开考之前，不占用时钟。请先播放并确认听得见。正式考试音频不是这段试音。
+            </Text>
+            {!isAuthenticated ? <Text type="supporting">登录后才能试音并开始笔试。</Text> : null}
+            {soundState === 'loading' ? <Text type="supporting">正在准备试音…</Text> : null}
+            {soundState === 'unavailable' ? <Text type="body">未开启或试音未配置</Text> : null}
+            {playbackFailed ? <Text type="body">试音无法播放，暂时不能开始。</Text> : null}
+            {soundState === 'ready' && soundUrl ? (
+              <div className="ielts-confirm-actions">
+                <button
+                  type="button"
+                  className="shell-cta shell-cta-sm shell-cta-ghost"
+                  onClick={() => {
+                    void playSoundcheck();
+                  }}
+                >
+                  播放试音
+                </button>
+                <button
+                  type="button"
+                  className="shell-cta shell-cta-sm shell-cta-ghost"
+                  disabled={!played || heard}
+                  onClick={() => setHeard(true)}
+                >
+                  {heard ? '已确认听得见' : '我听得见'}
+                </button>
+              </div>
+            ) : null}
+            {!widthOk ? <Text type="body">请使用电脑。</Text> : null}
+            <div className="ielts-confirm-actions">
+              <button
+                type="button"
+                className="shell-cta"
+                disabled={
+                  !widthOk || soundState === 'unavailable' || (isAuthenticated && !canStart)
+                }
+                onClick={() => {
+                  void startExam();
+                }}
+              >
+                {starting ? '正在开始…' : '开始笔试'}
+              </button>
+            </div>
+          </Stack>
+        </Card>
+      ) : null}
+
+      {notice ? <p className="ielts-exam-banner">{notice}</p> : null}
+
+      {conflictId ? (
+        <div className="ielts-confirm-actions">
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
+            onClick={() => navigate('/ielts/exam/' + conflictId)}
+          >
+            继续这场
+          </button>
+        </div>
+      ) : null}
+
+      {portrait.length > 0 ? (
+        <Card padding={4}>
+          <Stack gap={2}>
+            <Heading level={4}>计入水平</Heading>
+            <Text type="body">{portrait.join(' · ')}</Text>
+          </Stack>
+        </Card>
+      ) : null}
+
+      <Card padding={4}>
+        <Stack gap={3}>
+          <Heading level={4}>
+            <span id="records">本套记录</span>
+          </Heading>
+          {!isAuthenticated ? (
+            <Text type="supporting">登录后可以查看本套考试记录。</Text>
+          ) : records.length === 0 ? (
+            <Text type="supporting">还没有考试记录。</Text>
+          ) : (
+            <div className="ielts-record-list">
+              {records.map((record) => (
+                <RecordRow key={record.attemptId} record={record} />
+              ))}
+            </div>
+          )}
+        </Stack>
+      </Card>
+
+      <Dialog isOpen={abandonOpen} onOpenChange={setAbandonOpen}>
         <DialogHeader
-          title="开始完整模考"
-          subtitle="完整模考将按听力 → 阅读 → 写作 → 口语的顺序进行，总时长约 2 小时 45 分钟。中途退出可保存进度，但计时不会暂停。确认开始？"
-          onOpenChange={setMockOpen}
+          title="放弃那场并交卷"
+          subtitle="放弃后这场会交卷并进入判分，不能继续作答。本页不计算分数。"
+          onOpenChange={setAbandonOpen}
         />
-        <div className="exam-dialog-actions">
+        <Stack direction="horizontal" gap={2} hAlign="end" style={{ padding: 'var(--spacing-4)' }}>
           <button
             type="button"
             className="shell-cta shell-cta-sm shell-cta-ghost"
-            onClick={() => setMockOpen(false)}
+            onClick={() => setAbandonOpen(false)}
+            disabled={abandoning}
           >
             取消
           </button>
-          <button type="button" className="shell-cta shell-cta-sm" onClick={startMock}>
-            确认开始
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
+            onClick={() => {
+              void confirmAbandon();
+            }}
+            disabled={abandoning}
+          >
+            {abandoning ? '正在交卷…' : '确认放弃'}
           </button>
-        </div>
+        </Stack>
       </Dialog>
 
-      <UnlockDialog open={unlockOpen} onOpenChange={setUnlockOpen} />
+      <UnlockDialog
+        open={unlockOpen}
+        onOpenChange={setUnlockOpen}
+        description={unlockDescription}
+      />
     </IeltsPageShell>
   );
 }

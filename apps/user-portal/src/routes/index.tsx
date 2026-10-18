@@ -1,5 +1,5 @@
 import { Suspense, useMemo } from 'react';
-import { Navigate, createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { Navigate, createBrowserRouter, RouterProvider, useParams } from 'react-router-dom';
 import { ProtectedRoute, RouteErrorFallback, lazyWithRetry } from '@qhxh/auth';
 import { Thinking } from '@qhxh/ui';
 import { AuthLayout } from '../layouts/AuthLayout';
@@ -17,10 +17,7 @@ const TechHero1Page = lazyWithRetry(() => import('../pages/hero/TechHero1Page'))
 const ToolsPage = lazyWithRetry(() => import('../pages/ielts/ToolsPage'));
 const PracticeListPage = lazyWithRetry(() => import('../pages/ielts/PracticeListPage'));
 const SetPracticePage = lazyWithRetry(() => import('../pages/ielts/SetPracticePage'));
-const ListeningPracticePage = lazyWithRetry(() => import('../pages/ielts/ListeningPracticePage'));
-const ReadingPracticePage = lazyWithRetry(() => import('../pages/ielts/ReadingPracticePage'));
-const WritingPracticePage = lazyWithRetry(() => import('../pages/ielts/WritingPracticePage'));
-const SpeakingPracticePage = lazyWithRetry(() => import('../pages/ielts/SpeakingPracticePage'));
+const ExamRoomPage = lazyWithRetry(() => import('../pages/ielts/ExamRoomPage'));
 const PracticeReportPage = lazyWithRetry(() => import('../pages/ielts/PracticeReportPage'));
 const JijingListPage = lazyWithRetry(() => import('../pages/ielts/JijingListPage'));
 const JijingDetailPage = lazyWithRetry(() => import('../pages/ielts/JijingDetailPage'));
@@ -83,6 +80,11 @@ const ClassroomHomeworkListPage = lazyWithRetry(
 const ClassroomHomeworkDetailPage = lazyWithRetry(
   () => import('../pages/classroom/HomeworkDetailPage'),
 );
+
+function PracticeSkillRedirect() {
+  const { setId = '' } = useParams();
+  return <Navigate to={'/ielts/practice/' + setId} replace />;
+}
 
 function Lazy({ children }: { children: React.ReactNode }) {
   // 路由懒加载只是在拉 JS chunk，不是 AI 推理——文案用「加载中」
@@ -184,6 +186,22 @@ export function AppRouter() {
                       <SetPracticePage />
                     </Lazy>
                   ),
+                },
+                {
+                  path: '/ielts/practice/:setId/listening',
+                  element: <PracticeSkillRedirect />,
+                },
+                {
+                  path: '/ielts/practice/:setId/reading',
+                  element: <PracticeSkillRedirect />,
+                },
+                {
+                  path: '/ielts/practice/:setId/writing',
+                  element: <PracticeSkillRedirect />,
+                },
+                {
+                  path: '/ielts/practice/:setId/speaking',
+                  element: <PracticeSkillRedirect />,
                 },
                 {
                   path: '/ielts/jijing',
@@ -315,34 +333,10 @@ export function AppRouter() {
                   element: <ProtectedRoute />,
                   children: [
                     {
-                      path: '/ielts/practice/:setId/listening',
+                      path: '/ielts/exam/:attemptId',
                       element: (
                         <Lazy>
-                          <ListeningPracticePage />
-                        </Lazy>
-                      ),
-                    },
-                    {
-                      path: '/ielts/practice/:setId/reading',
-                      element: (
-                        <Lazy>
-                          <ReadingPracticePage />
-                        </Lazy>
-                      ),
-                    },
-                    {
-                      path: '/ielts/practice/:setId/writing',
-                      element: (
-                        <Lazy>
-                          <WritingPracticePage />
-                        </Lazy>
-                      ),
-                    },
-                    {
-                      path: '/ielts/practice/:setId/speaking',
-                      element: (
-                        <Lazy>
-                          <SpeakingPracticePage />
+                          <ExamRoomPage />
                         </Lazy>
                       ),
                     },
