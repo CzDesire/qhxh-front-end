@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>R1 视觉稿 · 产品壳 + 雅思真题 · 启汇曦和</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,320;0,9..144,400;0,9..144,500;1,9..144,320&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f9f8f6;
+      --paper: #f4f2ee;
+      --ink: #141414;
+      --muted: #656565;
+      --muted-2: #a4a4a4;
+      --hairline: #0000000a;
+      --hairline-strong: #00000014;
+      --accent: #ff0000;
+      --white: #f9f8f6;
+      --cta: #141414;
+      --nav-h: 72px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --serif: "Fraunces", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+      --sans: Inter, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+      --mono: ui-monospace, "Geist Mono", "SF Mono", Menlo, monospace;
+      --max: 1120px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg); color: var(--ink); }
+    body {
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+    /* —— review strip (hidden in capture) —— */
+    .review {
+      background: #141414;
+      color: #f9f8f6;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      padding: 10px 20px;
+      display: flex;
+      gap: 16px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .review b { font-weight: 500; }
+    .review-actions { display: flex; gap: 8px; }
+    .review-actions button {
+      height: 28px; padding: 0 12px; border-radius: 999px;
+      background: #f9f8f6; color: #141414; font-size: 12px;
+    }
+    body.capture .review { display: none; }
+    body.modal-on .veil { display: flex; }
+
+    /* —— chrome —— */
+    .site-header {
+      position: sticky; top: 0; z-index: 30;
+      height: var(--nav-h);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+    .brand-name {
+      font-family: var(--sans);
+      font-weight: 500;
+      font-size: 17px;
+      letter-spacing: -0.04em;
+    }
+    .nav-links { display: flex; align-items: center; gap: 28px; }
+    .nav-links a {
+      font-size: 14px; font-weight: 400; letter-spacing: -0.02em;
+      color: var(--ink); opacity: 0.55; transition: opacity 0.25s var(--ease);
+    }
+    .nav-links a:hover { opacity: 0.85; }
+    .nav-links a.is-active { opacity: 1; }
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    .menu-toggle {
+      display: none; width: 40px; height: 40px;
+      place-items: center; border-radius: 999px;
+    }
+    .menu-toggle span, .menu-toggle span::before, .menu-toggle span::after {
+      display: block; width: 16px; height: 1.5px; background: var(--ink); position: relative;
+    }
+    .menu-toggle span::before, .menu-toggle span::after {
+      content: ""; position: absolute; left: 0;
+    }
+    .menu-toggle span::before { top: -5px; }
+    .menu-toggle span::after { top: 5px; }
+
+    .cta {
+      height: 40px; padding: 0 18px; border-radius: 999px;
+      background: var(--cta); color: var(--white);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13.5px; font-weight: 500; letter-spacing: -0.02em;
+    }
+    .cta-ghost {
+      background: transparent; color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--hairline-strong);
+    }
+    .cta-sm { height: 36px; padding: 0 16px; font-size: 13px; }
+
+    /* —— page —— */
+    main {
+      width: min(100% - 48px, var(--max));
+      margin: 0 auto;
+      padding: 40px 0 120px;
+    }
+
+    .page-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 32px; margin-bottom: 36px;
+    }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 12px;
+    }
+    .kicker i {
+      width: 6px; height: 6px; border-radius: 99px; background: var(--accent);
+      box-shadow: 0 2px 5px rgba(255,0,0,.25); font-style: normal;
+    }
+    h1 {
+      font-family: var(--serif);
+      font-weight: 320;
+      font-size: clamp(36px, 4.4vw, 52px);
+      line-height: 1.12;
+      letter-spacing: -0.04em;
+    }
+    .lede {
+      margin-top: 10px; max-width: 34em;
+      font-size: 15px; line-height: 1.65; color: var(--muted);
+    }
+    .status-line {
+      font-size: 13px; color: var(--muted); letter-spacing: -0.01em;
+      padding-bottom: 4px; white-space: nowrap;
+    }
+    .status-line b { color: var(--ink); font-weight: 500; }
+
+    /* tabs */
+    .tabs {
+      display: flex; gap: 28px;
+      border-bottom: 1px solid var(--hairline-strong);
+      margin-bottom: 28px;
+    }
+    .tabs button {
+      padding: 0 0 14px;
+      font-size: 14px; color: var(--muted);
+      position: relative;
+    }
+    .tabs button.is-on { color: var(--ink); }
+    .tabs button.is-on::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+      height: 1px; background: var(--ink);
+    }
+
+    /* skill index — editorial, not rainbow cards */
+    .skill-index {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--hairline-strong);
+      margin-bottom: 28px;
+    }
+    .skill-cell {
+      padding: 18px 20px 16px;
+      text-align: left;
+      border-right: 1px solid var(--hairline-strong);
+      transition: background 0.2s var(--ease);
+    }
+    .skill-cell:last-child { border-right: 0; }
+    .skill-cell:hover { background: #fff; }
+    .skill-no {
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em;
+      color: var(--muted-2); margin-bottom: 8px;
+    }
+    .skill-cell h3 {
+      font-family: var(--serif); font-weight: 400; font-size: 22px;
+      letter-spacing: -0.03em; line-height: 1.2;
+    }
+    .skill-meta { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+    /* toolbar */
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+      margin-bottom: 18px;
+    }
+    .chip {
+      height: 32px; padding: 0 12px; border-radius: 999px;
+      font-size: 13px; color: var(--muted);
+      box-shadow: inset 0 0 0 1px var(--hairline-strong);
+    }
+    .chip.is-on { background: var(--ink); color: var(--white); box-shadow: none; }
+    .search {
+      flex: 1; min-width: 200px; height: 36px;
+      border: 0; border-bottom: 1px solid var(--hairline-strong);
+      background: transparent; outline: none;
+      font-size: 14px; color: var(--ink);
+    }
+    .search::placeholder { color: var(--muted-2); }
+    .view-toggle { margin-left: auto; display: flex; gap: 16px; font-size: 13px; color: var(--muted-2); }
+    .view-toggle button.is-on { color: var(--ink); }
+
+    .list-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin: 8px 0 12px;
+      font-size: 13px; color: var(--muted);
+    }
+    .list-head strong { font-family: var(--serif); font-size: 18px; font-weight: 400; color: var(--ink); }
+
+    /* set rows */
+    .set-list { display: flex; flex-direction: column; gap: 10px; }
+    .set-row {
+      display: grid;
+      grid-template-columns: 56px 1fr auto;
+      gap: 18px;
+      align-items: center;
+      padding: 16px 18px;
+      background: #fff;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 4px;
+    }
+    .book {
+      width: 56px; height: 74px; border-radius: 2px 4px 4px 2px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 8px 7px 7px;
+      color: #f4efe6;
+      position: relative;
+      box-shadow:
+        inset 3px 0 0 rgba(255,255,255,.12),
+        0 8px 16px -10px rgba(0,0,0,.4);
+    }
+    .book::before {
+      content: ""; position: absolute; inset: 0 auto 0 0; width: 4px;
+      background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(0,0,0,.2));
+    }
+    .book.c18 { background: linear-gradient(160deg, #1c2430 0%, #3a2a22 55%, #1a1614 100%); }
+    .book.demo { background: linear-gradient(160deg, #2c332c 0%, #3f4638 100%); }
+    .book .yr { font-family: var(--mono); font-size: 8px; letter-spacing: 0.12em; opacity: .75; }
+    .book .no { font-family: var(--serif); font-size: 15px; line-height: 1.1; }
+    .book .lab { font-size: 8px; letter-spacing: 0.08em; text-transform: uppercase; opacity: .7; }
+
+    .set-main .title {
+      font-size: 16px; font-weight: 500; letter-spacing: -0.02em;
+    }
+    .set-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .tag-free {
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--hairline-strong);
+      padding: 1px 7px; border-radius: 99px; font-size: 11px;
+    }
+    .skills {
+      display: flex; gap: 14px; margin-top: 10px;
+      font-size: 12px; color: var(--muted-2);
+    }
+    .skills b { color: var(--muted); font-weight: 500; margin-left: 4px; }
+    .set-action { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .idle { font-size: 11px; color: var(--muted-2); letter-spacing: 0.04em; }
+
+    /* modal */
+    .veil {
+      display: none;
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(20,20,20,.42);
+      align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .invite {
+      width: min(520px, 100%);
+      background: var(--bg);
+      padding: 36px 36px 28px;
+      box-shadow: 0 24px 64px -24px rgba(0,0,0,.35);
+    }
+    .invite h2 {
+      font-family: var(--serif); font-weight: 320; font-size: 32px;
+      letter-spacing: -0.03em; line-height: 1.2; margin: 8px 0 10px;
+    }
+    .invite p { font-size: 14px; line-height: 1.65; color: var(--muted); }
+    .invite ul { margin: 20px 0 28px; padding: 0; list-style: none; }
+    .invite li {
+      display: flex; gap: 10px; align-items: flex-start;
+      font-size: 14px; padding: 8px 0;
+      border-top: 1px solid var(--hairline);
+    }
+    .invite li span { color: var(--accent); font-size: 11px; margin-top: 3px; }
+    .invite-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+    /* mobile tab */
+    .tabbar {
+      display: none;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      height: 64px;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--hairline-strong);
+      padding: 0 8px env(safe-area-inset-bottom);
+    }
+    .tabbar a {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; font-size: 10px; letter-spacing: 0.04em; color: var(--muted-2);
+    }
+    .tabbar a.is-on { color: var(--ink); }
+    .tabbar a.is-on i { background: var(--accent); }
+    .tabbar i { width: 5px; height: 5px; border-radius: 99px; background: transparent; }
+
+    @media (max-width: 860px) {
+      :root { --nav-h: 56px; }
+      .nav-links { display: none; }
+      .header-right .cta { display: none; }
+      .menu-toggle { display: grid; }
+      .site-header { padding: 0 16px; }
+      main { width: calc(100% - 32px); padding: 24px 0 96px; }
+      .page-head { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 24px; }
+      .skill-index { grid-template-columns: 1fr 1fr; }
+      .skill-cell:nth-child(odd) { border-right: 1px solid var(--hairline-strong); }
+      .skill-cell:nth-child(1), .skill-cell:nth-child(2) { border-bottom: 1px solid var(--hairline-strong); }
+      .skill-cell:nth-child(2), .skill-cell:nth-child(4) { border-right: 0; }
+      .set-row { grid-template-columns: 48px 1fr; }
+      .set-action { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+      .tabbar { display: flex; }
+      .view-toggle { display: none; }
+      .status-line { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <div class="review">
+    <div><b>R1 视觉稿</b> · 产品壳 + 雅思真题 · 非正式代码，只供过稿</div>
+    <div class="review-actions">
+      <button type="button" id="toggle-modal">看付费墙</button>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <a class="brand" href="#">
+      <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <g fill="#ff0000" transform="translate(16 16)">
+          <circle r="2.35" />
+          <ellipse cx="0" cy="-7.15" rx="2.2" ry="5.55" transform="rotate(0)" />
+          <ellipse cx="0" cy="-7.15" rx="2.2" ry="5.55" transform="rotate(45)" />
+          <ellipse cx="0" cy="-7.15" rx="2.2" ry="5.55" transform="rotate(90)" />
+          <ellipse cx="0" cy="-7.15" rx="2.2" ry="5.55" transform="rotate(135)" />
+          <ellipse cx="0" cy="-7.15" rx="2.2" ry="5.55" transform="rotate(180)" />
+          <ellipse cx="0" cy="-7.15" rx="2.2" ry="5.55" transform="rotate(225)" />
+          <ellipse cx="0" cy="-7.15" rx="2.2" ry="5.55" transform="rotate(270)" />
+          <ellipse cx="0" cy="-7.15" rx="2.2" ry="5.55" transform="rotate(315)" />
+        </g>
+      </svg>
+      <span class="brand-name">启汇曦和</span>
+    </a>
+    <nav class="nav-links" aria-label="站点导航">
+      <a href="#">首页</a>
+      <a href="#">课程中心</a>
+      <a class="is-active" href="#" aria-current="page">雅思真题</a>
+      <a href="#">A-Level</a>
+      <a href="#">备考工具箱</a>
+    </nav>
+    <div class="header-right">
+      <a class="cta" href="#">登录</a>
+      <button class="menu-toggle" type="button" aria-label="打开菜单"><span></span></button>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <div>
+        <div class="kicker"><i></i> Exam library</div>
+        <h1>雅思真题练习</h1>
+        <p class="lede">套题模考，或按听力、阅读、写作、口语单独开练。点套题进入四科，点单科直接进入该科。</p>
+      </div>
+      <p class="status-line">题库 <b>3</b> 套 · 其中 <b>1</b> 套可免费体验</p>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="is-on">套题</button>
+      <button type="button">听力</button>
+      <button type="button">阅读</button>
+      <button type="button">写作</button>
+      <button type="button">口语</button>
+    </div>
+
+    <div class="skill-index" aria-label="单科独立题库">
+      <button class="skill-cell" type="button">
+        <div class="skill-no">01</div>
+        <h3>听力</h3>
+        <div class="skill-meta">1 套可练</div>
+      </button>
+      <button class="skill-cell" type="button">
+        <div class="skill-no">02</div>
+        <h3>阅读</h3>
+        <div class="skill-meta">2 套可练</div>
+      </button>
+      <button class="skill-cell" type="button">
+        <div class="skill-no">03</div>
+        <h3>写作</h3>
+        <div class="skill-meta">1 套可练</div>
+      </button>
+      <button class="skill-cell" type="button">
+        <div class="skill-no">04</div>
+        <h3>口语</h3>
+        <div class="skill-meta">1 套可练</div>
+      </button>
+    </div>
+
+    <div class="toolbar">
+      <button class="chip" type="button">全部年份</button>
+      <button class="chip is-on" type="button">2024</button>
+      <input class="search" placeholder="搜索套题名称或编号" />
+      <div class="view-toggle">
+        <button type="button" class="is-on">列表</button>
+        <button type="button">封面</button>
+      </div>
+    </div>
+
+    <div class="list-head">
+      <span><strong>套题</strong> · 3 套</span>
+    </div>
+
+    <div class="set-list">
+      <article class="set-row">
+        <div class="book demo" aria-hidden="true">
+          <span class="yr">2024</span>
+          <span class="no">Demo</span>
+          <span class="lab">IELTS</span>
+        </div>
+        <div class="set-main">
+          <div class="title">剑桥演示套题</div>
+          <div class="set-tags">
+            <span class="tag-free">会员</span>
+            <span>A 类 · 中国大陆</span>
+          </div>
+          <div class="skills">
+            <span>听力<b>—</b></span>
+            <span>阅读<b>—</b></span>
+            <span>写作<b>—</b></span>
+            <span>口语<b>—</b></span>
+          </div>
+        </div>
+        <div class="set-action">
+          <span class="idle">未开始</span>
+          <button class="cta cta-sm" type="button">开始模考</button>
+        </div>
+      </article>
+
+      <article class="set-row">
+        <div class="book c18" aria-hidden="true">
+          <span class="yr">C18</span>
+          <span class="no">Test 1</span>
+          <span class="lab">IELTS</span>
+        </div>
+        <div class="set-main">
+          <div class="title">Cambridge 18 Test 1</div>
+          <div class="set-tags">
+            <span class="tag-free">免费</span>
+            <span>A 类 · 中国大陆</span>
+          </div>
+          <div class="skills">
+            <span>听力<b>—</b></span>
+            <span>阅读<b>—</b></span>
+            <span>写作<b>—</b></span>
+            <span>口语<b>—</b></span>
+          </div>
+        </div>
+        <div class="set-action">
+          <span class="idle">未开始</span>
+          <button class="cta cta-sm" type="button">开始模考</button>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <nav class="tabbar" aria-label="移动导航">
+    <a href="#"><i></i>首页</a>
+    <a href="#"><i></i>课程</a>
+    <a class="is-on" href="#"><i></i>真题</a>
+    <a href="#"><i></i>工具</a>
+    <a href="#"><i></i>我的</a>
+  </nav>
+
+  <div class="veil" role="dialog" aria-labelledby="invite-title">
+    <div class="invite">
+      <div class="kicker"><i></i> Membership</div>
+      <h2 id="invite-title">开通完整练习</h2>
+      <p>开通学籍后可练习全部真题，并使用 AI 评分与错题复盘。登录后即可继续。</p>
+      <ul>
+        <li><span>●</span>全部雅思套题与单科题库</li>
+        <li><span>●</span>写作 / 口语智能评分</li>
+        <li><span>●</span>错题集与学习报告</li>
+      </ul>
+      <div class="invite-actions">
+        <button class="cta cta-ghost cta-sm" type="button" id="close-modal">稍后再说</button>
+        <button class="cta cta-sm" type="button">立即开通</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const body = document.body;
+    const params = new URLSearchParams(location.search);
+    if (params.get("capture")) body.classList.add("capture");
+    if (params.get("modal")) body.classList.add("modal-on");
+    document.getElementById("toggle-modal").onclick = () => body.classList.toggle("modal-on");
+    document.getElementById("close-modal").onclick = () => body.classList.remove("modal-on");
+  </script>
+</body>
+</html>

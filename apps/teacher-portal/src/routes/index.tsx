@@ -64,7 +64,9 @@ export function AppRouter() {
               element: <ProtectedRoute />,
               children: [
                 {
-                  element: <RoleRoute roles={['teacher']} />,
+                  element: (
+                    <RoleRoute roles={['teacher']} loadingFallback={<Thinking variant="page" />} />
+                  ),
                   children: [
                     {
                       element: <TeacherLayout />,

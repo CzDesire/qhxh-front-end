@@ -1,7 +1,9 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { RoleRoute } from './RoleRoute';
+import { authService } from '../services/authService';
+import { useAuthStore } from '../stores/authStore';
 import { usePermissionStore } from '../stores/permissionStore';
 import type { UserDto } from '@qhxh/types';
 
@@ -12,6 +14,11 @@ function renderWithRouter(ui: React.ReactNode, initialEntries = ['/']) {
 describe('RoleRoute', () => {
   beforeEach(() => {
     usePermissionStore.setState({ user: null });
+    useAuthStore.setState({ accessToken: null, rememberMe: false, hydrated: true });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('allows access when user has one of the required roles', () => {
@@ -41,5 +48,19 @@ describe('RoleRoute', () => {
       </Routes>,
     );
     expect(screen.getByTestId('403')).toBeInTheDocument();
+  });
+
+  it('shows the loading fallback while hydrating a persisted token', () => {
+    useAuthStore.setState({ accessToken: 'persisted-token', rememberMe: true, hydrated: true });
+    vi.spyOn(authService, 'getInfo').mockReturnValue(new Promise<UserDto>(() => {}));
+    renderWithRouter(
+      <Routes>
+        <Route element={<RoleRoute roles={['teacher']} loadingFallback={<div>Loading</div>} />}>
+          <Route path="/" element={<div>Teacher</div>} />
+        </Route>
+      </Routes>,
+    );
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+    expect(screen.queryByText('Teacher')).not.toBeInTheDocument();
   });
 });

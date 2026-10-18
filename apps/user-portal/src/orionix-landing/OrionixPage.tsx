@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { Hero } from './components/Hero';
+import { Nav } from './components/Nav';
 import { Clients } from './components/Clients';
 import { Works } from './components/Works';
 import { useLandingContent } from './useLandingContent';
@@ -75,6 +76,7 @@ export default function OrionixPage() {
 
   return (
     <div className="orionix-page">
+      <Nav />
       <main className="page">
         <Hero image={heroImage} />
         <Clients />

@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { Nav } from './Nav';
 import { Headline } from './Headline';
 import { RippleField } from './RippleField';
 
@@ -40,7 +39,6 @@ export function Hero({ image }: { image?: string }) {
       <div className="caustic" />
       <div className="hero-fade" />
       <div className="grain" />
-      <Nav />
       <Headline />
     </section>
   );

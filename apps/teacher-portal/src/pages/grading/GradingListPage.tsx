@@ -1,23 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Button,
-  EmptyState,
-  Stack,
-  TabList,
-  Table,
-  TextInput,
-} from '@qhxh/ui';
+import { Button, EmptyState, Stack, TabList, Table, TextInput } from '@qhxh/ui';
 import { Tab } from '@astryxdesign/core';
 import { Search } from 'lucide-react';
 import { proportional, pixel } from '@astryxdesign/core';
 import type { TableColumn } from '@astryxdesign/core';
 import type { HomeworkSubmissionDto } from '@qhxh/types';
 import { PageHeader } from '../../features/teacher/components/PageHeader';
-import {
-  useCompletedGrading,
-  usePendingGrading,
-} from '../../features/teacher/hooks/useGrading';
+import { useCompletedGrading, usePendingGrading } from '../../features/teacher/hooks/useGrading';
 import { formatDateTime, formatDueAt } from '../../features/teacher/utils/format';
 
 type Row = HomeworkSubmissionDto & Record<string, unknown>;
@@ -70,11 +60,7 @@ export default function GradingListPage() {
       header: '操作',
       width: pixel(120),
       renderCell: (row) => (
-        <Button
-          label="开始批改"
-          size="sm"
-          onClick={() => navigate(`/grading/${row.id}`)}
-        />
+        <Button label="开始批改" size="sm" onClick={() => navigate(`/grading/${row.id}`)} />
       ),
     },
   ];
@@ -125,10 +111,7 @@ export default function GradingListPage() {
 
       <Stack direction="horizontal" gap={3} vAlign="center" justify="between" wrap="wrap">
         <TabList value={tab} onChange={(v) => setTab(v as TabKey)}>
-          <Tab
-            value="pending"
-            label={`待批改${pending.data ? ` (${pending.data.total})` : ''}`}
-          />
+          <Tab value="pending" label={`待批改${pending.data ? ` (${pending.data.total})` : ''}`} />
           <Tab
             value="completed"
             label={`已批改${completed.data ? ` (${completed.data.total})` : ''}`}
@@ -149,7 +132,7 @@ export default function GradingListPage() {
         style={{
           border: '1px solid var(--color-border)',
           borderRadius: 'var(--radius-md)',
-          backgroundColor: 'var(--color-background-100)',
+          backgroundColor: 'var(--color-background-surface)',
         }}
       >
         <Table

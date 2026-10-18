@@ -7,6 +7,7 @@ import { LandingLayout } from '../layouts/LandingLayout';
 import { MainLayout } from '../layouts/MainLayout';
 
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'));
+const WechatCallbackPage = lazyWithRetry(() => import('../pages/WechatCallbackPage'));
 const RegisterPage = lazyWithRetry(() => import('../pages/RegisterPage'));
 const MembershipPage = lazyWithRetry(() => import('../pages/membership/MembershipPage'));
 const HomePage = lazyWithRetry(() => import('../pages/home/HomePage'));
@@ -101,6 +102,16 @@ export function AppRouter() {
                 <AuthLayout>
                   <Lazy>
                     <LoginPage />
+                  </Lazy>
+                </AuthLayout>
+              ),
+            },
+            {
+              path: '/login/wechat/callback',
+              element: (
+                <AuthLayout>
+                  <Lazy>
+                    <WechatCallbackPage />
                   </Lazy>
                 </AuthLayout>
               ),

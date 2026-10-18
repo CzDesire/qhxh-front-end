@@ -68,7 +68,16 @@ export default defineConfig({
       '/api': { target: 'http://localhost:8080', changeOrigin: true },
       // 直连 Plus/AuthCompat 根路径（VITE_API_BASE_URL 为空路径或同源时）
       '/captchaImage': { target: 'http://localhost:8080', changeOrigin: true },
-      '/login': { target: 'http://localhost:8080', changeOrigin: true },
+      // POST /login 走后端；GET /login、/login/wechat/callback 必须给 SPA（微信扫码整页跳回）
+      '/login': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        bypass(req) {
+          if (req.method === 'GET' || req.method === 'HEAD') {
+            return req.url;
+          }
+        },
+      },
       '/getInfo': { target: 'http://localhost:8080', changeOrigin: true },
       '/getRouters': { target: 'http://localhost:8080', changeOrigin: true },
       '/logout': { target: 'http://localhost:8080', changeOrigin: true },

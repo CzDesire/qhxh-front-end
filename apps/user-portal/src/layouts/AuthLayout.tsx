@@ -20,7 +20,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
         padding: '40px 16px',
       }}
     >
-      <Stack gap={5} vAlign="center" style={{ width: '100%', maxWidth: 400 }}>
+      <Stack gap={5} vAlign="center" style={{ width: '100%', maxWidth: 440 }}>
         <Link to="/" className="shell-brand" aria-label={BRAND_NAME}>
           <Daisy size={22} />
           <span className="shell-brand-name">{BRAND_NAME}</span>

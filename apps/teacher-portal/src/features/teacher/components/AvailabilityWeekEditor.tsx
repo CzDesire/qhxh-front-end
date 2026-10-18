@@ -15,14 +15,21 @@ interface Props {
   onChange: (rules: TeacherAvailRuleDto[]) => void;
   fullDay?: boolean;
   onColumnInteract?: (weekdayKey: string) => void;
+  activeKey?: string | null;
 }
 
-export function AvailabilityWeekEditor({ rules, onChange, fullDay, onColumnInteract }: Props) {
-  const columns = useMemo(
-    () => DAYS.map((title, index) => ({ key: String(index + 1), title })),
-    [],
-  );
+function compactHours(hours: number) {
+  if (hours === 0) return '';
+  return Number.isInteger(hours) ? `${hours}h` : `${hours.toFixed(1)}h`;
+}
 
+export function AvailabilityWeekEditor({
+  rules,
+  onChange,
+  fullDay,
+  onColumnInteract,
+  activeKey,
+}: Props) {
   const value = useMemo(() => {
     const next: SlotMap = {};
     for (let weekday = 1; weekday <= 7; weekday++) {
@@ -35,11 +42,31 @@ export function AvailabilityWeekEditor({ rules, onChange, fullDay, onColumnInter
     return next;
   }, [rules]);
 
+  const columns = useMemo(
+    () =>
+      DAYS.map((title, index) => {
+        const key = String(index + 1);
+        const slots = value[key] || new Set<number>();
+        const hours = slots.size / 2;
+        const segments = slotIndexesToWindows(index + 1, slots).length;
+        return {
+          key,
+          title,
+          weekend: index >= 5,
+          hours,
+          summary: hours > 0 ? `${compactHours(hours)} · ${segments} 段` : '未设置',
+        };
+      }),
+    [value],
+  );
+
   return (
     <AvailabilitySlotGrid
       columns={columns}
       value={value}
       fullDay={fullDay}
+      activeKey={activeKey}
+      showBookedLegend={false}
       onColumnInteract={onColumnInteract}
       onChange={(next) => {
         const cloned = cloneSlotMap(next);

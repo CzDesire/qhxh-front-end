@@ -59,9 +59,7 @@ export function FileDropzone({
           border: `1.5px dashed ${
             dragover ? 'var(--geist-blue-700, #006bff)' : 'var(--geist-gray-400, #eaeaea)'
           }`,
-          background: dragover
-            ? 'var(--geist-blue-100, #f0f7ff)'
-            : 'var(--color-background-200, #fafafa)',
+          background: dragover ? 'var(--geist-blue-100, #f0f7ff)' : 'var(--color-background-body)',
           cursor: blocked ? 'not-allowed' : 'pointer',
           opacity: blocked && !uploading ? 0.55 : 1,
           textAlign: 'center',

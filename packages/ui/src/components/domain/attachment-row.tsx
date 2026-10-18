@@ -49,7 +49,7 @@ export function AttachmentRow({
         padding: '10px 12px',
         border: '1px solid var(--color-border)',
         borderRadius: 12,
-        background: 'var(--color-background-100, #fff)',
+        background: 'var(--color-background-surface)',
       }}
     >
       <Stack direction="horizontal" gap={3} vAlign="center" style={{ minWidth: 0, flex: 1 }}>

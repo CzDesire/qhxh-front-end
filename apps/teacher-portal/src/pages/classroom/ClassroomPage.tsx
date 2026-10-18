@@ -22,10 +22,7 @@ export default function ClassroomPage() {
 
   return (
     <Stack gap={4} padding={0}>
-      <PageHeader
-        title="课堂"
-        description="选择课程课件并全屏演示（←/→ 翻页，F 全屏）"
-      />
+      <PageHeader title="课堂" description="选择课程课件并全屏演示（←/→ 翻页，F 全屏）" />
 
       {(courses.data || []).length === 0 ? (
         <EmptyState title="暂无可见课程，请联系管理员分配" />
@@ -44,7 +41,7 @@ export default function ClassroomPage() {
             style={{
               border: '1px solid var(--color-border)',
               borderRadius: 'var(--radius-md)',
-              background: 'var(--color-background-100)',
+              background: 'var(--color-background-surface)',
             }}
           >
             <Text type="label" color="secondary">
@@ -66,10 +63,7 @@ export default function ClassroomPage() {
                     selectedCourseId === c.id
                       ? '1px solid var(--color-gray-900)'
                       : '1px solid transparent',
-                  background:
-                    selectedCourseId === c.id
-                      ? 'var(--color-gray-100)'
-                      : 'transparent',
+                  background: selectedCourseId === c.id ? 'var(--color-gray-100)' : 'transparent',
                   cursor: 'pointer',
                 }}
               >
@@ -103,8 +97,7 @@ export default function ClassroomPage() {
                       activePpt?.id === p.id
                         ? '1px solid var(--color-gray-900)'
                         : '1px solid transparent',
-                    background:
-                      activePpt?.id === p.id ? 'var(--color-gray-100)' : 'transparent',
+                    background: activePpt?.id === p.id ? 'var(--color-gray-100)' : 'transparent',
                     cursor: 'pointer',
                   }}
                 >

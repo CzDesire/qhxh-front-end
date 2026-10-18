@@ -4,15 +4,17 @@
 
 ## 一、公网访问（Caddy 方式，推荐）
 
-当前服务器（公网 IP `47.110.140.47`）已使用 Caddy 提供三端静态 SPA 服务。
+当前服务器（公网 IP `47.110.140.47`）已使用 Caddy 按 **Host** 分流三端静态 SPA。域名 `keywayshimmer.cn`，目前 **HTTP only**（域名 HTTPS 等备案后再开）。
 
 ### 1.1 访问地址
 
-| 端     | 公网地址                   |
-| ------ | -------------------------- |
-| 用户端 | http://47.110.140.47/      |
-| 教师端 | http://47.110.140.47:8081/ |
-| 管理端 | http://47.110.140.47:8082/ |
+| 端     | 主入口（域名）                   | 过渡入口（IP + 端口）      |
+| ------ | -------------------------------- | -------------------------- |
+| 用户端 | http://www.keywayshimmer.cn/     | http://47.110.140.47/      |
+| 教师端 | http://teacher.keywayshimmer.cn/ | http://47.110.140.47:8081/ |
+| 管理端 | http://admin.keywayshimmer.cn/   | http://47.110.140.47:8082/ |
+
+apex `http://keywayshimmer.cn/` 308 到 `http://www.keywayshimmer.cn/`。
 
 ### 1.2 一键构建并发布
 
@@ -32,51 +34,22 @@ Caddy 已配置为直接 serve 这三个 `dist` 目录，构建完成后刷新�
 
 ### 1.3 Caddy 配置
 
-配置文件：`/etc/caddy/Caddyfile`
+配置文件：`/etc/caddy/Caddyfile`（备份：`/etc/caddy/Caddyfile.bak.20261012`）
 
-```text
-# QHXH 短期部署配置（无域名，使用 IP + 端口）
-# 公网 IP: 47.110.140.47
-# 正式上线时，把下面的端口块替换为域名即可
+按 Host 分流，snippet 见该文件。要点：
 
-# 用户端
-:80 {
-    bind 0.0.0.0
-    root * /data/qhxh/qhxh-front-end/apps/user-portal/dist
-    encode gzip
-    file_server
-    try_files {path} /index.html
+- `http://www.keywayshimmer.cn` → user-portal
+- `http://teacher.keywayshimmer.cn` → teacher-portal
+- `http://admin.keywayshimmer.cn` → admin-portal
+- `:80` / `:8081` / `:8082` 仍按 IP 提供同一套站点（过渡）
+- `/api`、`POST /login`、`/resource` 反代 `localhost:8080`
+- `auto_https off`；域名 HTTPS 未开
 
-    handle_path /api/* {
-        reverse_proxy localhost:8080
-    }
-}
+改完后：
 
-# 教师端
-:8081 {
-    bind 0.0.0.0
-    root * /data/qhxh/qhxh-front-end/apps/teacher-portal/dist
-    encode gzip
-    file_server
-    try_files {path} /index.html
-
-    handle_path /api/* {
-        reverse_proxy localhost:8080
-    }
-}
-
-# 管理端
-:8082 {
-    bind 0.0.0.0
-    root * /data/qhxh/qhxh-front-end/apps/admin-portal/dist
-    encode gzip
-    file_server
-    try_files {path} /index.html
-
-    handle_path /api/* {
-        reverse_proxy localhost:8080
-    }
-}
+```bash
+sudo caddy validate --config /etc/caddy/Caddyfile
+sudo caddy reload --config /etc/caddy/Caddyfile
 ```
 
 Caddy 由 systemd/Caddy 自身守护，通常已处于运行状态。若修改了 Caddyfile，需重载：
@@ -105,11 +78,11 @@ pnpm dev:admin    # 管理端，默认 http://localhost:5175/
 
 ### 2.2 端口速查
 
-| 端     | 开发端口 | Caddy 公网端口 |
-| ------ | -------- | -------------- |
-| 用户端 | 5173     | 80             |
-| 教师端 | 5174     | 8081           |
-| 管理端 | 5175     | 8082           |
+| 端     | 开发端口 | 公网域名                        | 过渡端口 |
+| ------ | -------- | ------------------------------- | -------- |
+| 用户端 | 5173     | http://www.keywayshimmer.cn     | 80       |
+| 教师端 | 5174     | http://teacher.keywayshimmer.cn | 8081     |
+| 管理端 | 5175     | http://admin.keywayshimmer.cn   | 8082     |
 
 ### 2.3 绑定到局域网/公网 IP
 

@@ -72,7 +72,7 @@ export function PPTViewer({ url }: PPTViewerProps) {
         height: '100%',
         border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius-md)',
-        backgroundColor: 'var(--color-background-100)',
+        backgroundColor: 'var(--color-background-surface)',
       }}
     >
       <Stack

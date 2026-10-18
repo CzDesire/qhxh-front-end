@@ -5,6 +5,7 @@ export * from './stores/permissionStore';
 export * from './hooks/useAuth';
 export * from './hooks/usePermission';
 export * from './hooks/useRouteGuard';
+export * from './hooks/useCurrentUser';
 export * from './components/ProtectedRoute';
 export * from './components/RoleRoute';
 export * from './components/PermissionRoute';

@@ -55,7 +55,11 @@ export default function NotesPage() {
   useEffect(() => {
     if (selectedId == null) return;
     if (selectedId !== 'new' && selected) {
-      if (title === selected.title && content === selected.content && courseId === selected.courseId) {
+      if (
+        title === selected.title &&
+        content === selected.content &&
+        courseId === selected.courseId
+      ) {
         return;
       }
     }
@@ -131,7 +135,7 @@ export default function NotesPage() {
           style={{
             border: '1px solid var(--color-border)',
             borderRadius: 'var(--radius-md)',
-            background: 'var(--color-background-100)',
+            background: 'var(--color-background-surface)',
             overflow: 'auto',
           }}
         >
@@ -158,8 +162,7 @@ export default function NotesPage() {
                     selectedId === note.id
                       ? '1px solid var(--color-gray-900)'
                       : '1px solid var(--color-border)',
-                  background:
-                    selectedId === note.id ? 'var(--color-gray-100)' : 'transparent',
+                  background: selectedId === note.id ? 'var(--color-gray-100)' : 'transparent',
                   cursor: 'pointer',
                 }}
               >
@@ -181,7 +184,7 @@ export default function NotesPage() {
           style={{
             border: '1px solid var(--color-border)',
             borderRadius: 'var(--radius-md)',
-            background: 'var(--color-background-100)',
+            background: 'var(--color-background-surface)',
             padding: 'var(--spacing-4)',
           }}
         >

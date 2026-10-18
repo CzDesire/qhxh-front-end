@@ -169,7 +169,7 @@ export function BookingSlotGrid({
       style={{
         border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius-md)',
-        background: 'var(--color-background-100)',
+        background: 'var(--color-background-surface)',
         overflow: 'hidden',
         userSelect: 'none',
       }}
@@ -183,7 +183,7 @@ export function BookingSlotGrid({
               position: 'sticky',
               top: 0,
               zIndex: 2,
-              background: 'var(--color-background-200)',
+              background: 'var(--color-background-body)',
               borderBottom: '1px solid var(--color-border)',
             }}
           >
@@ -258,7 +258,7 @@ export function BookingSlotGrid({
                   style={{
                     position: 'relative',
                     borderLeft: '1px solid var(--color-border)',
-                    background: col.today ? 'var(--color-background-200)' : undefined,
+                    background: col.today ? 'var(--color-background-body)' : undefined,
                   }}
                 >
                   {Array.from({ length: rows }, (_, i) => {
@@ -336,7 +336,7 @@ export function BookingSlotGrid({
         style={{
           padding: '10px 12px',
           borderTop: '1px solid var(--color-border)',
-          background: 'var(--color-background-200)',
+          background: 'var(--color-background-body)',
         }}
       >
         <StackLegend />

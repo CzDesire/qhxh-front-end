@@ -174,7 +174,7 @@ export function ScheduleCalendar({ schedules, loading }: ScheduleCalendarProps) 
       style={{
         border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius-md)',
-        backgroundColor: 'var(--color-background-100)',
+        backgroundColor: 'var(--color-background-surface)',
       }}
     >
       <Stack
@@ -275,7 +275,7 @@ export function ScheduleCalendar({ schedules, loading }: ScheduleCalendarProps) 
                               marginBottom: 4,
                               padding: '4px 6px',
                               borderRadius: 'var(--radius-sm)',
-                              backgroundColor: 'var(--color-background-100)',
+                              backgroundColor: 'var(--color-background-surface)',
                               borderLeft: `3px solid ${statusColor(item.status)}`,
                               textAlign: 'left',
                               border: '1px solid var(--color-border)',

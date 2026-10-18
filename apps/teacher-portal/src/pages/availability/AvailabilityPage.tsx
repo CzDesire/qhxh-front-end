@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Banner, Button, Card, Stack, TabList, Text } from '@qhxh/ui';
 import { Tab } from '@astryxdesign/core';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Save } from 'lucide-react';
 import type { ScheduleDto, TeacherAvailRuleDto } from '@qhxh/types';
 import { PageHeader } from '../../features/teacher/components/PageHeader';
 import { AvailabilitySlotGrid } from '../../features/teacher/components/AvailabilitySlotGrid';
@@ -18,7 +18,6 @@ import {
   copySlots,
   displayEndTod,
   effectiveWindowsForDate,
-  formatSlotSummary,
   formatYmd,
   hasDayOverride,
   hourRangeSlots,
@@ -34,6 +33,7 @@ import {
 } from '../../features/teacher/utils/datetime';
 
 const WEEKDAY_LABEL = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 7].map((day) => WEEKDAY_LABEL[day]);
 
 function normalizeRules(rules: TeacherAvailRuleDto[]): TeacherAvailRuleDto[] {
   return rules.map((r) => ({
@@ -42,6 +42,32 @@ function normalizeRules(rules: TeacherAvailRuleDto[]): TeacherAvailRuleDto[] {
     startTod: normalizeTod(r.startTod),
     endTod: normalizeTod(r.endTod),
   }));
+}
+
+function slotStats(slots?: Set<number>) {
+  const total = slots?.size ?? 0;
+  return {
+    hours: total / 2,
+    segments: slotIndexesToWindows(1, slots || []).length,
+  };
+}
+
+function compactHours(hours: number) {
+  if (hours === 0) return '—';
+  return Number.isInteger(hours) ? `${hours}h` : `${hours.toFixed(1)}h`;
+}
+
+function fullHours(hours: number) {
+  if (hours === 0) return '0';
+  return Number.isInteger(hours) ? String(hours) : hours.toFixed(1);
+}
+
+function isoWeekNumber(date: Date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
 function bookedByDate(booked: ScheduleDto[], dates: Date[]) {
@@ -80,6 +106,138 @@ function draftFromWeek(
   return next;
 }
 
+interface AvailabilitySummaryProps {
+  values: SlotMap;
+  keys: string[];
+  labels: string[];
+  focusKey: string | null;
+  actions?: ReactNode;
+  emptyHint: string;
+}
+
+function AvailabilitySummary({
+  values,
+  keys,
+  labels,
+  focusKey,
+  actions,
+  emptyHint,
+}: AvailabilitySummaryProps) {
+  const stats = keys.reduce(
+    (acc, key) => {
+      const day = slotStats(values[key]);
+      if (day.hours > 0) {
+        acc.hours += day.hours;
+        acc.days += 1;
+        acc.segments += day.segments;
+      }
+      return acc;
+    },
+    { hours: 0, days: 0, segments: 0 },
+  );
+
+  return (
+    <Card padding={4}>
+      <Stack gap={3}>
+        <Stack
+          direction="horizontal"
+          justify="between"
+          vAlign="center"
+          style={{ flexWrap: 'wrap' }}
+          gap={3}
+        >
+          <Stack gap={1}>
+            <Text type="large">
+              <span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                {fullHours(stats.hours)}
+              </span>{' '}
+              小时可约
+            </Text>
+            <Text type="supporting">
+              {stats.hours === 0
+                ? emptyHint
+                : `${stats.days} 天有可约时段 · 共 ${stats.segments} 段`}
+            </Text>
+          </Stack>
+          {actions}
+        </Stack>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))',
+            gap: 8,
+          }}
+        >
+          {keys.map((key, index) => {
+            const day = slotStats(values[key]);
+            const active = focusKey === key;
+            return (
+              <div
+                key={key}
+                style={{
+                  minWidth: 0,
+                  padding: '8px 10px',
+                  borderRadius: 'var(--radius-element)',
+                  border: `1px solid ${
+                    active ? 'var(--color-border-emphasized)' : 'var(--color-border)'
+                  }`,
+                  background: active
+                    ? 'var(--color-background-muted)'
+                    : 'var(--color-background-surface)',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'baseline',
+                    justifyContent: 'space-between',
+                    gap: 6,
+                  }}
+                >
+                  <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                    {labels[index]}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 600,
+                      fontVariantNumeric: 'tabular-nums',
+                      color:
+                        day.hours > 0 ? 'var(--color-text-primary)' : 'var(--color-text-disabled)',
+                    }}
+                  >
+                    {compactHours(day.hours)}
+                  </span>
+                </div>
+                <div
+                  aria-hidden="true"
+                  style={{
+                    marginTop: 6,
+                    height: 3,
+                    borderRadius: 2,
+                    background: 'var(--color-gray-100)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${Math.min(100, (day.hours / 24) * 100)}%`,
+                      height: '100%',
+                      borderRadius: 2,
+                      background: active ? 'var(--color-gray-1000)' : 'var(--color-gray-700)',
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Stack>
+    </Card>
+  );
+}
+
 export default function AvailabilityPage() {
   const today = useMemo(() => {
     const d = new Date();
@@ -98,6 +256,7 @@ export default function AvailabilityPage() {
 
   const dates = useMemo(() => weekDates(weekAnchor), [weekAnchor]);
   const weekKeys = useMemo(() => dates.map((d) => formatYmd(d)), [dates]);
+  const weekLabels = useMemo(() => dates.map((d) => WEEKDAY_LABEL[weekdayOf(d)]), [dates]);
   const range = useMemo(() => ({ from: formatYmd(dates[0]), to: formatYmd(dates[6]) }), [dates]);
 
   const mine = useAvailability(range);
@@ -105,7 +264,7 @@ export default function AvailabilityPage() {
   const { saveDays, saveRules, clearDays } = useAvailabilityMutations();
 
   const rules = useMemo(() => normalizeRules(mine.data?.rules || []), [mine.data]);
-  const exceptions = mine.data?.exceptions || [];
+  const exceptions = useMemo(() => mine.data?.exceptions || [], [mine.data]);
   const weekRangeKey = `${range.from}:${range.to}`;
   const dirtyRef = useRef(false);
   const loadedRangeRef = useRef('');
@@ -140,29 +299,51 @@ export default function AvailabilityPage() {
     [preview.data, dates],
   );
 
-  const columns = dates.map((date) => {
-    const ymd = formatYmd(date);
-    const weekday = weekdayOf(date);
-    return {
-      key: ymd,
-      title: WEEKDAY_LABEL[weekday],
-      subtitle: `${date.getMonth() + 1}/${date.getDate()}`,
-      hint: hasDayOverride(ymd, exceptions) ? '单独设置' : undefined,
-      today: sameDay(date, today),
-    };
-  });
+  const columns = useMemo(
+    () =>
+      dates.map((date) => {
+        const ymd = formatYmd(date);
+        const weekday = weekdayOf(date);
+        const stats = slotStats(draft[ymd]);
+        return {
+          key: ymd,
+          title: WEEKDAY_LABEL[weekday],
+          subtitle: `${date.getMonth() + 1}月${date.getDate()}日`,
+          hint: hasDayOverride(ymd, exceptions) ? '单独设置' : undefined,
+          today: sameDay(date, today),
+          weekend: weekday >= 6,
+          hours: stats.hours,
+          summary:
+            stats.hours > 0 ? `${compactHours(stats.hours)} · ${stats.segments} 段` : '未设置',
+        };
+      }),
+    [dates, draft, exceptions, today],
+  );
 
   const weekTitle = `${dates[0].getMonth() + 1}月${dates[0].getDate()}日 – ${dates[6].getMonth() + 1}月${dates[6].getDate()}日`;
+  const weekSubtitle = `${dates[0].getFullYear()} 年 · 第 ${isoWeekNumber(dates[0])} 周`;
+  const isCurrentWeek = sameDay(dates[0], weekDates(today)[0]);
   const focusDate = dates.find((date) => formatYmd(date) === focusKey) || dates[0];
   const focusWeekday = weekdayOf(focusDate);
 
-  const selectedSummary = weekKeys
-    .map((key, index) => {
-      const slots = draft[key];
-      if (!slots || slots.size === 0) return null;
-      return `${WEEKDAY_LABEL[weekdayOf(dates[index])]} ${formatSlotSummary(slots)}`;
-    })
-    .filter(Boolean);
+  const tplValues = useMemo(() => {
+    const next: SlotMap = {};
+    for (let weekday = 1; weekday <= 7; weekday++) {
+      next[String(weekday)] = windowsToSlotIndexes(
+        tplDraft
+          .filter((rule) => Number(rule.weekday) === weekday)
+          .map((rule) => ({ startTod: rule.startTod, endTod: rule.endTod })),
+      );
+    }
+    return next;
+  }, [tplDraft]);
+
+  const tplRuleText = tplDraft
+    .map(
+      (rule) =>
+        `每${WEEKDAY_LABEL[Number(rule.weekday)] || rule.weekday} ${rule.startTod}–${displayEndTod(rule.endTod)}`,
+    )
+    .join('；');
 
   const goWeek = (delta: number) => {
     if (!confirmDiscard(weekDirty)) return;
@@ -232,10 +413,11 @@ export default function AvailabilityPage() {
     <Stack gap={5} padding={0}>
       <PageHeader
         title="可用时间"
-        description="按 Zoom 约时间的方式，在周历上拖选可约时段。一次可划过多天，不必先点日期再逐格勾选。"
+        description="设置每周可约时段。在日历上拖选即可，一次可跨多天。"
         extra={
           view === 'week' ? (
             <Button
+              icon={weekDirty ? <Save size={16} /> : <Check size={16} />}
               label={
                 saveDays.isPending
                   ? '保存中…'
@@ -243,15 +425,16 @@ export default function AvailabilityPage() {
                     ? `保存本周（${dirtyDates.length} 天）`
                     : '已保存'
               }
-              variant="primary"
+              variant={weekDirty ? 'primary' : 'secondary'}
               isDisabled={!weekDirty || saveDays.isPending}
               isLoading={saveDays.isPending}
               onClick={handleSaveWeek}
             />
           ) : (
             <Button
+              icon={tplDirty ? <Save size={16} /> : <Check size={16} />}
               label={saveRules.isPending ? '保存中…' : tplDirty ? '保存每周重复' : '已保存'}
-              variant="primary"
+              variant={tplDirty ? 'primary' : 'secondary'}
               isDisabled={!tplDirty || saveRules.isPending}
               isLoading={saveRules.isPending}
               onClick={handleSaveTemplate}
@@ -284,34 +467,72 @@ export default function AvailabilityPage() {
             gap={3}
           >
             <Stack direction="horizontal" gap={2} vAlign="center">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 2,
+                  padding: 2,
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-element)',
+                  background: 'var(--color-background-surface)',
+                }}
+              >
+                <Button
+                  label="上一周"
+                  size="sm"
+                  variant="ghost"
+                  isIconOnly
+                  icon={<ChevronLeft size={16} />}
+                  onClick={() => goWeek(-1)}
+                />
+                <div style={{ minWidth: 186, padding: '0 10px', textAlign: 'center' }}>
+                  <div
+                    style={{
+                      fontSize: 15,
+                      fontWeight: 600,
+                      letterSpacing: '-0.01em',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {weekTitle}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 1,
+                      fontSize: 10,
+                      color: 'var(--color-text-secondary)',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {weekSubtitle}
+                  </div>
+                </div>
+                <Button
+                  label="下一周"
+                  size="sm"
+                  variant="ghost"
+                  isIconOnly
+                  icon={<ChevronRight size={16} />}
+                  onClick={() => goWeek(1)}
+                />
+              </div>
               <Button
-                label="上一周"
                 size="sm"
-                variant="secondary"
-                isIconOnly
-                icon={<ChevronLeft size={16} />}
-                onClick={() => goWeek(-1)}
-              />
-              <Text type="large">{weekTitle}</Text>
-              <Button
-                label="下一周"
-                size="sm"
-                variant="secondary"
-                isIconOnly
-                icon={<ChevronRight size={16} />}
-                onClick={() => goWeek(1)}
-              />
-              <Button
-                size="sm"
-                variant="ghost"
+                variant={isCurrentWeek ? 'ghost' : 'secondary'}
                 label="本周"
+                isDisabled={isCurrentWeek}
                 onClick={() => {
                   if (!confirmDiscard(weekDirty)) return;
                   setWeekAnchor(today);
                 }}
               />
             </Stack>
-            <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
+
+            <Stack direction="horizontal" gap={2} vAlign="center" style={{ flexWrap: 'wrap' }}>
+              <Text type="supporting" style={{ marginRight: 2 }}>
+                快速填充
+              </Text>
               <Button
                 size="sm"
                 variant="secondary"
@@ -335,6 +556,15 @@ export default function AvailabilityPage() {
                   applyPreset(next);
                 }}
               />
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 1,
+                  height: 18,
+                  background: 'var(--color-border)',
+                  margin: '0 4px',
+                }}
+              />
               <Button
                 size="sm"
                 variant="ghost"
@@ -355,46 +585,36 @@ export default function AvailabilityPage() {
             fullDay={fullDay}
             onColumnInteract={setFocusKey}
             onChange={setDraft}
+            activeKey={focusKey}
           />
 
-          <Card padding={4}>
-            <Stack gap={3}>
-              <Stack
-                direction="horizontal"
-                justify="between"
-                vAlign="center"
-                style={{ flexWrap: 'wrap' }}
-                gap={3}
-              >
-                <Text type="large">
-                  已选 {selectedSummary.length} 天
-                  {focusKey ? ` · 当前列 ${WEEKDAY_LABEL[focusWeekday]}` : ''}
-                </Text>
-                <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
+          <AvailabilitySummary
+            values={draft}
+            keys={weekKeys}
+            labels={weekLabels}
+            focusKey={focusKey}
+            emptyHint="本周尚未设置可约时段。用上方预设快速填充，或直接在日历上拖选。"
+            actions={
+              <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  label={`把${WEEKDAY_LABEL[focusWeekday]}套用到工作日`}
+                  isDisabled={!focusKey}
+                  onClick={copyFocusToWeekdays}
+                />
+                {weekOverridden.length > 0 ? (
                   <Button
                     size="sm"
-                    variant="secondary"
-                    label={`把${WEEKDAY_LABEL[focusWeekday]}套用到工作日`}
-                    onClick={copyFocusToWeekdays}
+                    variant="ghost"
+                    label={clearDays.isPending ? '撤销中…' : '撤销本周单独设置'}
+                    isDisabled={clearDays.isPending}
+                    onClick={handleRevokeWeek}
                   />
-                  {weekOverridden.length > 0 ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      label={clearDays.isPending ? '撤销中…' : '撤销本周单独设置'}
-                      isDisabled={clearDays.isPending}
-                      onClick={handleRevokeWeek}
-                    />
-                  ) : null}
-                </Stack>
+                ) : null}
               </Stack>
-              <Text type="supporting">
-                {selectedSummary.length === 0
-                  ? '本周尚未勾选可约时段。默认全不可约。'
-                  : selectedSummary.join('；')}
-              </Text>
-            </Stack>
-          </Card>
+            }
+          />
         </Stack>
       ) : (
         <Stack gap={4}>
@@ -408,7 +628,10 @@ export default function AvailabilityPage() {
             <Text type="supporting">
               按星期几重复生效。某天若在「按周勾选」里单独保存过，以当天为准；撤销当天后重新走这里。
             </Text>
-            <Stack direction="horizontal" gap={2} style={{ flexWrap: 'wrap' }}>
+            <Stack direction="horizontal" gap={2} vAlign="center" style={{ flexWrap: 'wrap' }}>
+              <Text type="supporting" style={{ marginRight: 2 }}>
+                快速填充
+              </Text>
               <Button
                 size="sm"
                 variant="secondary"
@@ -432,11 +655,14 @@ export default function AvailabilityPage() {
                   setTplDirty(true);
                 }}
               />
-              <Button
-                size="sm"
-                variant="secondary"
-                label={`把${WEEKDAY_LABEL[Number(tplFocus)] || '周一'}套用到工作日`}
-                onClick={copyFocusTemplateToWeekdays}
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 1,
+                  height: 18,
+                  background: 'var(--color-border)',
+                  margin: '0 4px',
+                }}
               />
               <Button
                 size="sm"
@@ -449,29 +675,35 @@ export default function AvailabilityPage() {
               />
             </Stack>
           </Stack>
+
           <AvailabilityWeekEditor
             rules={tplDraft}
             fullDay={fullDay}
             onColumnInteract={setTplFocus}
+            activeKey={tplFocus}
             onChange={(next) => {
               setTplDraft(next);
               setTplDirty(true);
             }}
           />
-          {tplDraft.length === 0 ? (
-            <Text type="supporting">
-              还没有每周重复。不加模板时，只有「按周勾选」里单独保存过的日期可约。
-            </Text>
-          ) : (
-            <Text type="supporting">
-              {tplDraft
-                .map(
-                  (rule) =>
-                    `每${WEEKDAY_LABEL[Number(rule.weekday)] || rule.weekday} ${rule.startTod}–${displayEndTod(rule.endTod)}`,
-                )
-                .join('；')}
-            </Text>
-          )}
+
+          <AvailabilitySummary
+            values={tplValues}
+            keys={['1', '2', '3', '4', '5', '6', '7']}
+            labels={WEEK_DAYS}
+            focusKey={tplFocus}
+            emptyHint="还没有每周重复。不加模板时，只有「按周勾选」里单独保存过的日期可约。"
+            actions={
+              <Button
+                size="sm"
+                variant="secondary"
+                label={`把${WEEKDAY_LABEL[Number(tplFocus)] || '周一'}套用到工作日`}
+                onClick={copyFocusTemplateToWeekdays}
+              />
+            }
+          />
+
+          {tplRuleText ? <Text type="supporting">{tplRuleText}</Text> : null}
         </Stack>
       )}
     </Stack>

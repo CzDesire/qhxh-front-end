@@ -16,6 +16,13 @@ export function useAuth() {
     [store],
   );
 
+  const completeLogin = useCallback(
+    (accessToken: string, rememberMe = true) => {
+      store.setToken(accessToken, rememberMe);
+    },
+    [store],
+  );
+
   const logout = useCallback(async () => {
     try {
       await authService.logout();
@@ -29,6 +36,7 @@ export function useAuth() {
     accessToken: store.accessToken,
     isAuthenticated: !!store.accessToken,
     login,
+    completeLogin,
     logout,
   };
 }

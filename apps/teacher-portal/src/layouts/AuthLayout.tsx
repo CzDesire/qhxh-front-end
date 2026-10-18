@@ -6,7 +6,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
       width="100%"
       minHeight="100vh"
       style={{
-        backgroundColor: 'var(--color-background-200)',
+        backgroundColor: 'var(--color-background-body)',
         padding: 'var(--spacing-4)',
       }}
     >

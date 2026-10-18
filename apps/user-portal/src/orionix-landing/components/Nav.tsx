@@ -18,7 +18,7 @@ export function Nav() {
 
   return (
     <>
-      <header className="nav">
+      <header className={open ? 'nav is-open' : 'nav'}>
         <Link className="brand" to="/" aria-label={BRAND_NAME}>
           <Daisy />
           <span className="brand-name">{BRAND_NAME}</span>

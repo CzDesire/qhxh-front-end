@@ -54,7 +54,7 @@ export default function ResourceListPage({
               style={{
                 border: '1px solid var(--color-border)',
                 borderRadius: 12,
-                background: 'var(--color-background-100)',
+                background: 'var(--color-background-surface)',
               }}
             >
               <Stack gap={1}>

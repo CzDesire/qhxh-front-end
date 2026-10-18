@@ -1,16 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Grid,
-  Stack,
-  Table,
-  Text,
-  Thinking,
-} from '@qhxh/ui';
+import { Badge, Button, Card, EmptyState, Grid, Stack, Table, Text, Thinking } from '@qhxh/ui';
 import { ArrowLeft } from 'lucide-react';
 import { proportional, pixel } from '@astryxdesign/core';
 import type { TableColumn } from '@astryxdesign/core';
@@ -71,13 +61,8 @@ export default function HomeworkSubmissionsPage() {
         const st = row.status as SubmissionStatus;
         return (
           <Stack direction="horizontal" gap={1} vAlign="center">
-            <Badge
-              label={SUBMISSION_STATUS_LABEL[st]}
-              variant={SUBMISSION_STATUS_VARIANT[st]}
-            />
-            {row.isLate && st !== 'late' ? (
-              <Badge label="迟交" variant="error" />
-            ) : null}
+            <Badge label={SUBMISSION_STATUS_LABEL[st]} variant={SUBMISSION_STATUS_VARIANT[st]} />
+            {row.isLate && st !== 'late' ? <Badge label="迟交" variant="error" /> : null}
           </Stack>
         );
       },
@@ -155,7 +140,7 @@ export default function HomeworkSubmissionsPage() {
         style={{
           border: '1px solid var(--color-border)',
           borderRadius: 'var(--radius-md)',
-          backgroundColor: 'var(--color-background-100)',
+          backgroundColor: 'var(--color-background-surface)',
         }}
       >
         <Table

@@ -30,10 +30,10 @@ export default function RegisterPage() {
           color: 'var(--shell-muted, #656565)',
         }}
       >
-        学员账号由学校或课程顾问开通，不支持自助注册。
+        微信扫码即可开通。第一次登录需要用手机号接收验证码；顾问开通的账号也可以继续用密码登录。
       </p>
       <Link to={loginTo} className="shell-cta" style={{ width: '100%' }}>
-        去登录
+        去微信登录
       </Link>
     </div>
   );

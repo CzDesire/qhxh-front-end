@@ -57,6 +57,30 @@ export interface LoginResponse {
   expiresIn: number;
 }
 
+export interface WechatAuthConfig {
+  enabled: boolean;
+  mock: boolean;
+  appId: string;
+  redirectUri: string;
+  state: string;
+  authorizeUrl: string;
+}
+
+export interface WechatLoginResult {
+  status: 'LOGGED_IN' | 'NEED_PHONE';
+  accessToken?: string;
+  expiresIn?: number;
+  bindTicket?: string;
+  nickname?: string;
+  avatar?: string;
+}
+
+export interface SmsSendResult {
+  expireSeconds: number;
+  intervalSeconds: number;
+  devCode?: string;
+}
+
 export interface MenuItem {
   name: string;
   path: string;
@@ -119,6 +143,11 @@ export function changeDemoPassword(oldPassword: string, newPassword: string): vo
 }
 
 const DEMO_MENUS: MenuItem[] = [];
+
+const DEMO_WECHAT_OPENID_KEY = 'qhxh-demo-wechat-openid';
+const DEMO_WECHAT_BOUND_KEY = 'qhxh-demo-wechat-bound';
+let demoWechatTicket: { ticket: string; openId: string; nickname: string; phone?: string } | null =
+  null;
 
 function isDemoSession(): boolean {
   if (typeof window === 'undefined') return false;
@@ -211,5 +240,89 @@ export const authService = {
     if (isDemoAuthEnabled() && isDemoSession())
       return Promise.resolve<ApiResponse<void>>({ code: 200, msg: 'success', data: undefined });
     return http.post<ApiResponse<void>>('/logout');
+  },
+
+  getWechatConfig: () => {
+    if (isDemoAuthEnabled()) {
+      return Promise.resolve<WechatAuthConfig>({
+        enabled: true,
+        mock: true,
+        appId: '',
+        redirectUri: `${typeof window !== 'undefined' ? window.location.origin : ''}/login/wechat/callback`,
+        state: 'demo',
+        authorizeUrl: '',
+      });
+    }
+    return http
+      .get<ApiResponse<WechatAuthConfig>>('/auth/wechat/config')
+      .then((res) => unwrapData(res));
+  },
+
+  wechatCallback: (payload: { code: string; state: string }) => {
+    return http
+      .post<ApiResponse<WechatLoginResult>>('/auth/wechat/callback', payload)
+      .then((res) => unwrapData(res));
+  },
+
+  wechatDevScan: (payload?: { openId?: string; nickname?: string }) => {
+    if (isDemoAuthEnabled()) {
+      const openId =
+        payload?.openId ||
+        (typeof window !== 'undefined' ? sessionStorage.getItem(DEMO_WECHAT_OPENID_KEY) : null) ||
+        `demo_${Date.now()}`;
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem(DEMO_WECHAT_OPENID_KEY, openId);
+      }
+      const bound =
+        typeof window !== 'undefined' && sessionStorage.getItem(DEMO_WECHAT_BOUND_KEY) === openId;
+      if (bound) {
+        return Promise.resolve<WechatLoginResult>({
+          status: 'LOGGED_IN',
+          accessToken: DEMO_TOKEN,
+          expiresIn: 9999999999,
+        });
+      }
+      const ticket = `demo-ticket-${openId}`;
+      demoWechatTicket = { ticket, openId, nickname: payload?.nickname || '演示用户' };
+      return Promise.resolve<WechatLoginResult>({
+        status: 'NEED_PHONE',
+        bindTicket: ticket,
+        nickname: demoWechatTicket.nickname,
+        avatar: '',
+      });
+    }
+    return http
+      .post<ApiResponse<WechatLoginResult>>('/auth/wechat/dev-scan', payload ?? {})
+      .then((res) => unwrapData(res));
+  },
+
+  sendBindSms: (payload: { bindTicket: string; phone: string }) => {
+    if (isDemoAuthEnabled()) {
+      if (demoWechatTicket) demoWechatTicket.phone = payload.phone;
+      return Promise.resolve<SmsSendResult>({
+        expireSeconds: 300,
+        intervalSeconds: 60,
+        devCode: '123456',
+      });
+    }
+    return http
+      .post<ApiResponse<SmsSendResult>>('/auth/sms/send', payload)
+      .then((res) => unwrapData(res));
+  },
+
+  bindWechatPhone: (payload: { bindTicket: string; phone: string; smsCode: string }) => {
+    if (isDemoAuthEnabled()) {
+      if (typeof window !== 'undefined' && demoWechatTicket?.openId) {
+        sessionStorage.setItem(DEMO_WECHAT_BOUND_KEY, demoWechatTicket.openId);
+      }
+      return Promise.resolve<WechatLoginResult>({
+        status: 'LOGGED_IN',
+        accessToken: DEMO_TOKEN,
+        expiresIn: 9999999999,
+      });
+    }
+    return http
+      .post<ApiResponse<WechatLoginResult>>('/auth/wechat/bind-phone', payload)
+      .then((res) => unwrapData(res));
   },
 };

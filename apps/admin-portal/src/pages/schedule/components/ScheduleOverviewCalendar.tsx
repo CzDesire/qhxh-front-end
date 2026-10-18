@@ -65,7 +65,7 @@ export function ScheduleOverviewCalendar({
       style={{
         border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius-md)',
-        background: 'var(--color-background-100)',
+        background: 'var(--color-background-surface)',
         overflow: 'hidden',
       }}
     >
@@ -178,7 +178,7 @@ function WeekGrid({
             position: 'sticky',
             top: 0,
             zIndex: 2,
-            background: 'var(--color-background-200)',
+            background: 'var(--color-background-body)',
             borderBottom: '1px solid var(--color-border)',
           }}
         >
@@ -235,7 +235,7 @@ function WeekGrid({
                 position: 'relative',
                 height: rows * ROW_H,
                 borderLeft: '1px solid var(--color-border)',
-                background: sameDay(day, today) ? 'var(--color-background-200)' : undefined,
+                background: sameDay(day, today) ? 'var(--color-background-body)' : undefined,
               }}
             >
               {Array.from({ length: rows }, (_, i) => {
@@ -281,7 +281,7 @@ function WeekGrid({
                       borderRadius: 4,
                       background: cancelled
                         ? 'var(--color-gray-200)'
-                        : 'var(--color-background-100)',
+                        : 'var(--color-background-surface)',
                       boxShadow: '0 0 0 1px var(--color-border)',
                       textAlign: 'left',
                       cursor: 'pointer',
@@ -349,7 +349,7 @@ function MonthGrid({
           <div
             key={label}
             style={{
-              background: 'var(--color-background-200)',
+              background: 'var(--color-background-body)',
               padding: '8px 6px',
               textAlign: 'center',
               fontSize: 12,
@@ -380,7 +380,7 @@ function MonthGrid({
               }}
               style={{
                 minHeight: 112,
-                background: isToday ? 'var(--color-gray-100)' : 'var(--color-background-100)',
+                background: isToday ? 'var(--color-gray-100)' : 'var(--color-background-surface)',
                 padding: 6,
                 cursor: 'pointer',
                 opacity: inMonth ? 1 : 0.45,
@@ -405,7 +405,7 @@ function MonthGrid({
                       textAlign: 'left',
                       border: 'none',
                       borderLeft: `3px solid ${teacherColor(item.teacherId)}`,
-                      background: 'var(--color-background-200)',
+                      background: 'var(--color-background-body)',
                       borderRadius: 3,
                       padding: '2px 4px',
                       marginBottom: 3,

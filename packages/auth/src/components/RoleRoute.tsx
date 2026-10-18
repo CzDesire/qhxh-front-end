@@ -1,14 +1,20 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { usePermissionStore } from '../stores/permissionStore';
+import { useCurrentUser } from '../hooks/useCurrentUser';
 
 interface RoleRouteProps {
   roles: string[];
   fallback?: React.ReactNode;
+  loadingFallback?: React.ReactNode;
 }
 
-export function RoleRoute({ roles, fallback }: RoleRouteProps) {
-  const user = usePermissionStore((s) => s.user);
+export function RoleRoute({ roles, fallback, loadingFallback }: RoleRouteProps) {
+  const { user, isLoading } = useCurrentUser();
   const userRoles = (user?.roles ?? []) as string[];
+
+  if (isLoading) {
+    return loadingFallback ? <>{loadingFallback}</> : null;
+  }
+
   const hasRole = roles.some((role) => userRoles.includes(role));
 
   if (!hasRole) {

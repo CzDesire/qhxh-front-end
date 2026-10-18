@@ -35,8 +35,7 @@ export function StudentProgressTable({ data, loading, onView }: StudentProgressT
       key: 'accuracy',
       header: '正确率',
       width: proportional(1),
-      renderCell: (row) =>
-        row.practiceCount > 0 ? percent(row.accuracy) : '-',
+      renderCell: (row) => (row.practiceCount > 0 ? percent(row.accuracy) : '-'),
     },
     {
       key: 'lastActiveAt',
@@ -51,10 +50,7 @@ export function StudentProgressTable({ data, loading, onView }: StudentProgressT
       renderCell: (row) => {
         const status = row.status || progressStatusOf(row.accuracy, row.practiceCount);
         return (
-          <Badge
-            label={PROGRESS_STATUS_LABEL[status]}
-            variant={PROGRESS_STATUS_VARIANT[status]}
-          />
+          <Badge label={PROGRESS_STATUS_LABEL[status]} variant={PROGRESS_STATUS_VARIANT[status]} />
         );
       },
     },
@@ -89,7 +85,7 @@ export function StudentProgressTable({ data, loading, onView }: StudentProgressT
       style={{
         border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius-md)',
-        backgroundColor: 'var(--color-background-100)',
+        backgroundColor: 'var(--color-background-surface)',
       }}
     >
       <Table<Row>
@@ -100,10 +96,7 @@ export function StudentProgressTable({ data, loading, onView }: StudentProgressT
           loading ? (
             <EmptyState title="Thinking · 深度思考中" isCompact />
           ) : (
-            <EmptyState
-              title="暂无绑定学员，请联系管理员排课或分配"
-              isCompact
-            />
+            <EmptyState title="暂无绑定学员，请联系管理员排课或分配" isCompact />
           )
         }
       />

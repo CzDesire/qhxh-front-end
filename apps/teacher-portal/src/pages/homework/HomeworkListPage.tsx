@@ -16,10 +16,7 @@ import { proportional, pixel } from '@astryxdesign/core';
 import type { TableColumn } from '@astryxdesign/core';
 import type { HomeworkDto, HomeworkStatus } from '@qhxh/types';
 import { PageHeader } from '../../features/teacher/components/PageHeader';
-import {
-  useHomeworkList,
-  useHomeworkMutations,
-} from '../../features/teacher/hooks/useHomework';
+import { useHomeworkList, useHomeworkMutations } from '../../features/teacher/hooks/useHomework';
 import {
   HOMEWORK_STATUS_LABEL,
   HOMEWORK_STATUS_VARIANT,
@@ -91,9 +88,7 @@ export default function HomeworkListPage() {
       width: proportional(0.8),
       renderCell: (row) => {
         const st = row.status as HomeworkStatus;
-        return (
-          <Badge label={HOMEWORK_STATUS_LABEL[st]} variant={HOMEWORK_STATUS_VARIANT[st]} />
-        );
+        return <Badge label={HOMEWORK_STATUS_LABEL[st]} variant={HOMEWORK_STATUS_VARIANT[st]} />;
       },
     },
     {
@@ -132,12 +127,7 @@ export default function HomeworkListPage() {
             variant="ghost"
             onClick={() => navigate(`/homework/${row.id}/edit`)}
           />
-          <Button
-            label="删除"
-            size="sm"
-            variant="ghost"
-            onClick={() => setDeleting(row)}
-          />
+          <Button label="删除" size="sm" variant="ghost" onClick={() => setDeleting(row)} />
         </Stack>
       ),
     },
@@ -175,7 +165,7 @@ export default function HomeworkListPage() {
         style={{
           border: '1px solid var(--color-border)',
           borderRadius: 'var(--radius-md)',
-          backgroundColor: 'var(--color-background-100)',
+          backgroundColor: 'var(--color-background-surface)',
         }}
       >
         <Table
@@ -203,11 +193,7 @@ export default function HomeworkListPage() {
         />
       </div>
 
-      <Dialog
-        isOpen={deleting !== null}
-        onOpenChange={() => setDeleting(null)}
-        purpose="info"
-      >
+      <Dialog isOpen={deleting !== null} onOpenChange={() => setDeleting(null)} purpose="info">
         <Stack gap={4} padding={4}>
           <Stack gap={1}>
             <Text type="large">确认删除</Text>
