@@ -3,7 +3,6 @@ import {
   Banner,
   Button,
   Card,
-  Grid,
   NumberInput,
   Stack,
   Text,
@@ -15,6 +14,7 @@ import { Plus, Save, Trash2 } from 'lucide-react';
 import type { IeltsListeningQuestionAdmin, IeltsSpeakingPartAdmin } from '@qhxh/types';
 import { useIeltsSkillSection } from '../../features/content/hooks/useIeltsSkillSection';
 import { QuestionListEditor } from './QuestionListEditor';
+import { ExamDurationNote } from './examLabels';
 import {
   normalizeQuestion,
   num,
@@ -185,20 +185,14 @@ export function SpeakingPartEditor({ setId }: { setId: number }) {
                 onChange={(value) => patch({ title: value })}
                 placeholder={`Speaking Part ${part}`}
               />
-              <Grid columns={part === 2 ? 2 : 1} gap={4}>
+              <ExamDurationNote detail="口语考场不读此分钟数。Part 2 准备 60 秒、陈述上限 120 秒由考场固定。Part 1 和 Part 3 的上限写在每道题的 maxSeconds。" />
+              {part === 2 ? (
                 <NumberInput
-                  label="时长（分钟）"
-                  value={draft.durationMinutes}
-                  onChange={(value) => patch({ durationMinutes: value || 0 })}
+                  label="准备时间 prepareSeconds（秒）"
+                  value={draft.prepareSeconds}
+                  onChange={(value) => patch({ prepareSeconds: value || 0 })}
                 />
-                {part === 2 ? (
-                  <NumberInput
-                    label="准备时间 prepareSeconds（秒）"
-                    value={draft.prepareSeconds}
-                    onChange={(value) => patch({ prepareSeconds: value || 0 })}
-                  />
-                ) : null}
-              </Grid>
+              ) : null}
             </Stack>
           </Card>
 
@@ -260,6 +254,7 @@ export function SpeakingPartEditor({ setId }: { setId: number }) {
               onChange={(questions) => patch({ questions })}
               qTypes={Q_TYPES}
               defaultQType="speaking"
+              examMode="speaking"
               emptyHint={
                 part === 2
                   ? 'Part 2 以话题卡为主；如需记录追问可在此添加。'

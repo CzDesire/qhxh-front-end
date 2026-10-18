@@ -3,6 +3,7 @@ import {
   Banner,
   Button,
   Card,
+  CheckboxInput,
   Grid,
   NumberInput,
   Selector,
@@ -22,18 +23,24 @@ import { FileUploadField } from '../../features/content/components/FileUploadFie
 import { ImageUploadField } from '../../features/content/components/ImageUploadField';
 import { useIeltsListeningPart } from '../../features/content/hooks/useIeltsListeningPart';
 import { signOssUrl, toStableOssUrl } from '../../features/content/api/ossUpload';
+import { ExamQuestionFieldInputs } from './ExamQuestionFields';
+import { ExamDurationNote } from './examLabels';
+import {
+  EXAM_OBJECTIVE_TYPES,
+  blankExamFields,
+  examFieldsPayload,
+  flag,
+  hasOptions,
+  intText,
+  newLocalId,
+  optionalInt,
+  optionsForType,
+  readExamFields,
+} from './questionDraft';
 
 const PARTS = [1, 2, 3, 4] as const;
 const LAYOUTS = ['questions', 'form', 'notes', 'matching'] as const;
-const Q_TYPES = ['fill', 'choice', 'matching', 'multi'] as const;
 const AUDIO_ACCEPT = 'audio/*,.mp3,.wav,.m4a,.aac,.ogg';
-
-const Q_TYPE_LABEL: Record<string, string> = {
-  fill: '填空 fill',
-  choice: '单选 choice',
-  matching: '匹配 matching',
-  multi: '多选 multi',
-};
 
 const LAYOUT_LABEL: Record<string, string> = {
   questions: '题目列表 questions',
@@ -53,6 +60,26 @@ interface DraftQuestion {
   score: number;
   sortOrder: number;
   explanation: string;
+  example: boolean;
+  locator: string;
+  maxSelectText: string;
+  mapMode: string;
+  examinerAudioKey: string;
+  maxSecondsText: string;
+}
+
+interface ListeningGroupDraft {
+  localId: string;
+  title: string;
+  instruction: string;
+  qType: string;
+  fromText: string;
+  toText: string;
+  maxWordsText: string;
+  wordLimitLabel: string;
+  optionUseOnce: boolean;
+  help: string;
+  options: DraftOption[];
 }
 
 interface Draft {
@@ -71,6 +98,7 @@ interface Draft {
   images: string[];
   imagePlayUrls: string[];
   questions: DraftQuestion[];
+  groups: ListeningGroupDraft[];
 }
 
 const EMPTY_DRAFT: Draft = {
@@ -89,6 +117,7 @@ const EMPTY_DRAFT: Draft = {
   images: [],
   imagePlayUrls: [],
   questions: [],
+  groups: [],
 };
 
 export function ListeningPartEditor({ setId }: { setId: number }) {
@@ -403,6 +432,7 @@ export function ListeningPartEditor({ setId }: { setId: number }) {
                   onChange={(value) => patch({ audioOffset: value || 0 })}
                 />
               </Grid>
+              <ExamDurationNote detail="考场不使用本 Part 的时长或誊写分钟。听力考场时长 = 套题正式音频 + 2 分钟。阅读 60 分钟，写作 60 分钟。" />
               <Selector
                 label="卷面布局 layout"
                 options={LAYOUTS.map((v) => ({ value: v, label: LAYOUT_LABEL[v] }))}
@@ -629,19 +659,21 @@ export function ListeningPartEditor({ setId }: { setId: number }) {
                           />
                           <Selector
                             label="题型"
-                            options={Q_TYPES.map((v) => ({ value: v, label: Q_TYPE_LABEL[v] }))}
+                            options={EXAM_OBJECTIVE_TYPES.map((item) => ({
+                              value: item.value,
+                              label: item.label,
+                            }))}
                             value={q.qType}
-                            onChange={(value) =>
+                            onChange={(value) => {
+                              const qType = String(value || 'fill');
                               updateQuestion(q.localId, {
-                                qType: String(value || 'fill'),
+                                qType,
                                 options:
-                                  value === 'choice' || value === 'multi'
-                                    ? q.options.length
-                                      ? q.options
-                                      : defaultChoiceOptions()
-                                    : q.options,
-                              })
-                            }
+                                  qType === 'matching'
+                                    ? q.options
+                                    : optionsForType(qType, q.options),
+                              });
+                            }}
                           />
                           <NumberInput
                             label="分值"
@@ -654,7 +686,7 @@ export function ListeningPartEditor({ setId }: { setId: number }) {
                           value={q.stem}
                           onChange={(value) => updateQuestion(q.localId, { stem: value })}
                         />
-                        {q.qType === 'choice' || q.qType === 'multi' ? (
+                        {hasOptions(q.qType) && q.qType !== 'matching' ? (
                           <Stack gap={2}>
                             <Text type="label">选项</Text>
                             {q.options.map((opt, oi) => (
@@ -726,12 +758,21 @@ export function ListeningPartEditor({ setId }: { setId: number }) {
                           value={q.explanation}
                           onChange={(value) => updateQuestion(q.localId, { explanation: value })}
                         />
+                        <ExamQuestionFieldInputs
+                          mode="objective"
+                          value={q}
+                          onChange={(partial) => updateQuestion(q.localId, partial)}
+                        />
                       </Stack>
                     </Card>
                   ))}
                 </Stack>
               )}
             </Stack>
+          </Card>
+
+          <Card padding={6}>
+            <ListeningGroupEditor groups={draft.groups} onChange={(groups) => patch({ groups })} />
           </Card>
 
           <Card padding={6}>
@@ -825,6 +866,11 @@ function draftFromApi(data: IeltsListeningPartAdmin, part: number): Draft {
     images,
     imagePlayUrls: imagePlayUrls.length === images.length ? imagePlayUrls : images,
     questions: (data.questions || []).map((q, i) => normalizeQuestion(q, i)),
+    groups: listeningGroupsFrom(
+      (data as IeltsListeningPartAdmin & { questionGroups?: unknown }).questionGroups ??
+        cj.questionGroups,
+      asOptions(data.optionBank ?? cj.optionBank),
+    ),
   };
 }
 
@@ -861,17 +907,21 @@ function toPayload(draft: Draft): Record<string, unknown> {
     bodyHtml: draft.bodyHtml,
     optionBank: draft.optionBank.filter((o) => o.key.trim() || o.label.trim()),
     images: draft.images.filter(Boolean),
+    questionGroups: groupsPayload(draft.groups),
     questions: draft.questions.map((q, i) => ({
       qType: q.qType || 'fill',
       stem: q.stem.trim() || `Question ${q.sortOrder || i + 1}`,
       options:
-        q.qType === 'choice' || q.qType === 'multi'
-          ? q.options.filter((o) => o.key.trim() || o.label.trim())
-          : [],
+        q.qType === 'matching'
+          ? []
+          : hasOptions(q.qType)
+            ? q.options.filter((o) => o.key.trim() || o.label.trim())
+            : [],
       answer: toAnswerArray(q.answerText),
       score: q.score || 1,
       sortOrder: q.sortOrder || i + 1,
       explanation: q.explanation.trim() || null,
+      ...examFieldsPayload(q),
     })),
   };
 }
@@ -895,6 +945,7 @@ function normalizeQuestion(raw: IeltsListeningQuestionAdmin, index: number): Dra
     score: num(raw.score, 1),
     sortOrder: num(raw.sortOrder, index + 1),
     explanation: str(raw.explanation),
+    ...readExamFields(raw),
   };
 }
 
@@ -908,6 +959,7 @@ function emptyQuestion(sortOrder: number, qType: string): DraftQuestion {
     score: 1,
     sortOrder,
     explanation: '',
+    ...blankExamFields(),
   };
 }
 
@@ -960,7 +1012,14 @@ function serializeDraft(d: Draft): string {
       score: q.score,
       sortOrder: q.sortOrder,
       explanation: q.explanation,
+      example: q.example,
+      locator: q.locator,
+      maxSelectText: q.maxSelectText,
+      mapMode: q.mapMode,
+      examinerAudioKey: q.examinerAudioKey,
+      maxSecondsText: q.maxSecondsText,
     })),
+    groups: d.groups,
   });
 }
 
@@ -1047,4 +1106,251 @@ function str(v: unknown): string {
 function num(v: unknown, fallback: number): number {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
+}
+
+function emptyListeningGroup(): ListeningGroupDraft {
+  return {
+    localId: newLocalId('g'),
+    title: '',
+    instruction: '',
+    qType: 'fill',
+    fromText: '',
+    toText: '',
+    maxWordsText: '',
+    wordLimitLabel: '',
+    optionUseOnce: false,
+    help: '',
+    options: [],
+  };
+}
+
+function listeningGroupsFrom(raw: unknown, optionBank: DraftOption[]): ListeningGroupDraft[] {
+  const list = Array.isArray(raw) ? raw : [];
+  return list
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((row) => {
+      const qType = str(row.qType) || 'fill';
+      const stored = asOptions(row.options);
+      const options = stored.length
+        ? stored
+        : qType === 'matching'
+          ? optionBank.map((option) => ({ ...option }))
+          : optionsForType(qType, []);
+      return {
+        localId: newLocalId('g'),
+        title: str(row.title),
+        instruction: str(row.instruction),
+        qType,
+        fromText: intText(row.from),
+        toText: intText(row.to),
+        maxWordsText: intText(row.maxWords),
+        wordLimitLabel: str(row.wordLimitLabel),
+        optionUseOnce: flag(row.optionUseOnce),
+        help: str(row.help),
+        options,
+      };
+    });
+}
+
+function groupsPayload(groups: ListeningGroupDraft[]) {
+  return groups.map((group, index) => {
+    const from = optionalInt(group.fromText);
+    const to = optionalInt(group.toText);
+    if (from == null || to == null) {
+      throw new Error(`题组 ${index + 1} 需要填写 from 和 to`);
+    }
+    const maxWords = optionalInt(group.maxWordsText);
+    return {
+      title: group.title.trim() || undefined,
+      instruction: group.instruction.trim() || undefined,
+      qType: group.qType || 'fill',
+      from,
+      to,
+      options:
+        group.qType === 'matching' || hasOptions(group.qType)
+          ? group.options.filter((option) => option.key.trim() || option.label.trim())
+          : [],
+      ...(maxWords == null ? {} : { maxWords }),
+      ...(group.wordLimitLabel.trim() ? { wordLimitLabel: group.wordLimitLabel.trim() } : {}),
+      optionUseOnce: group.optionUseOnce,
+      ...(group.help.trim() ? { help: group.help.trim() } : {}),
+    };
+  });
+}
+
+function ListeningGroupEditor({
+  groups,
+  onChange,
+}: {
+  groups: ListeningGroupDraft[];
+  onChange: (next: ListeningGroupDraft[]) => void;
+}) {
+  const update = (localId: string, partial: Partial<ListeningGroupDraft>) => {
+    onChange(groups.map((group) => (group.localId === localId ? { ...group, ...partial } : group)));
+  };
+
+  return (
+    <Stack gap={4}>
+      <Stack direction="horizontal" justify="between" vAlign="center">
+        <Text type="large">题组（{groups.length}）</Text>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          label="添加题组"
+          icon={<Plus size={14} />}
+          onClick={() => onChange([...groups, emptyListeningGroup()])}
+        />
+      </Stack>
+      <Text type="supporting">
+        考场按题组 from–to 分配题号，不使用题目 sortOrder。填空组需要 maxWords 和
+        wordLimitLabel。匹配题选项写在题组里。
+      </Text>
+      {groups.length === 0 ? (
+        <Text type="supporting">还没有题组。每道计分题都要落在一个题组里。</Text>
+      ) : (
+        groups.map((group, index) => (
+          <Card key={group.localId} padding={4}>
+            <Stack gap={3}>
+              <Stack direction="horizontal" justify="between" vAlign="center">
+                <Text type="label">题组 {index + 1}</Text>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  isIconOnly
+                  label="删除题组"
+                  icon={<Trash2 size={14} />}
+                  onClick={() => onChange(groups.filter((item) => item.localId !== group.localId))}
+                />
+              </Stack>
+              <Grid columns={3} gap={3}>
+                <TextInput
+                  label="from"
+                  value={group.fromText}
+                  onChange={(value) => update(group.localId, { fromText: value })}
+                />
+                <TextInput
+                  label="to"
+                  value={group.toText}
+                  onChange={(value) => update(group.localId, { toText: value })}
+                />
+                <Selector
+                  label="题型"
+                  options={EXAM_OBJECTIVE_TYPES.map((item) => ({
+                    value: item.value,
+                    label: item.label,
+                  }))}
+                  value={group.qType}
+                  onChange={(value) => {
+                    const qType = String(value || 'fill');
+                    update(group.localId, {
+                      qType,
+                      options:
+                        qType === 'matching' ? group.options : optionsForType(qType, group.options),
+                    });
+                  }}
+                />
+              </Grid>
+              <TextInput
+                label="题组标题"
+                value={group.title}
+                onChange={(value) => update(group.localId, { title: value })}
+              />
+              <TextArea
+                label="作答说明"
+                value={group.instruction}
+                onChange={(value) => update(group.localId, { instruction: value })}
+                rows={2}
+              />
+              <Grid columns={2} gap={3}>
+                <TextInput
+                  label="字数上限 maxWords"
+                  value={group.maxWordsText}
+                  onChange={(value) => update(group.localId, { maxWordsText: value })}
+                />
+                <TextInput
+                  label="字数提示 wordLimitLabel"
+                  value={group.wordLimitLabel}
+                  onChange={(value) => update(group.localId, { wordLimitLabel: value })}
+                  placeholder="NO MORE THAN TWO WORDS"
+                />
+              </Grid>
+              <TextInput
+                label="帮助 help"
+                value={group.help}
+                onChange={(value) => update(group.localId, { help: value })}
+              />
+              <CheckboxInput
+                label="选项只用一次 optionUseOnce"
+                value={group.optionUseOnce}
+                onChange={(value) => update(group.localId, { optionUseOnce: value })}
+              />
+              {hasOptions(group.qType) ? (
+                <Stack gap={2}>
+                  <Text type="label">本组选项</Text>
+                  {group.options.map((opt, oi) => (
+                    <Stack
+                      key={`${group.localId}-opt-${oi}`}
+                      direction="horizontal"
+                      gap={2}
+                      vAlign="end"
+                    >
+                      <TextInput
+                        label="Key"
+                        value={opt.key}
+                        onChange={(value) => {
+                          const options = [...group.options];
+                          options[oi] = { ...opt, key: value };
+                          update(group.localId, { options });
+                        }}
+                        style={{ width: 72 }}
+                      />
+                      <TextInput
+                        label="文案"
+                        value={opt.label}
+                        onChange={(value) => {
+                          const options = [...group.options];
+                          options[oi] = { ...opt, label: value };
+                          update(group.localId, { options });
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        isIconOnly
+                        label="删除选项"
+                        icon={<Trash2 size={14} />}
+                        onClick={() =>
+                          update(group.localId, {
+                            options: group.options.filter((_, i) => i !== oi),
+                          })
+                        }
+                      />
+                    </Stack>
+                  ))}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    label="添加选项"
+                    icon={<Plus size={14} />}
+                    onClick={() =>
+                      update(group.localId, {
+                        options: [
+                          ...group.options,
+                          { key: nextOptionKey(group.options), label: '' },
+                        ],
+                      })
+                    }
+                  />
+                </Stack>
+              ) : null}
+            </Stack>
+          </Card>
+        ))
+      )}
+    </Stack>
+  );
 }

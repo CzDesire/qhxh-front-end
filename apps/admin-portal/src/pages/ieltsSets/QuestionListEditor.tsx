@@ -1,11 +1,12 @@
 import { Button, Card, Grid, NumberInput, Selector, Stack, Text, TextInput } from '@qhxh/ui';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
+import { ExamQuestionFieldInputs } from './ExamQuestionFields';
 import {
-  defaultChoiceOptions,
   emptyQuestion,
   hasOptions,
   nextOptionKey,
   nextSortOrder,
+  optionsForType,
   type DraftQuestion,
   type QTypeSpec,
 } from './questionDraft';
@@ -22,6 +23,7 @@ export interface QuestionListEditorProps {
   emptyHint?: string;
   /** 是否展示答案输入（essay/speaking 等主观题可关闭） */
   showAnswer?: boolean;
+  examMode?: 'none' | 'objective' | 'speaking';
 }
 
 /**
@@ -36,6 +38,7 @@ export function QuestionListEditor({
   defaultQType,
   emptyHint,
   showAnswer = true,
+  examMode = 'none',
 }: QuestionListEditorProps) {
   const addQuestion = () => {
     const qType = defaultQType || qTypes[0]?.value || 'fill';
@@ -132,15 +135,13 @@ export function QuestionListEditor({
                     label="题型"
                     options={qTypes.map((t) => ({ value: t.value, label: t.label }))}
                     value={q.qType}
-                    onChange={(value) =>
+                    onChange={(value) => {
+                      const qType = String(value || q.qType);
                       updateQuestion(q.localId, {
-                        qType: String(value || q.qType),
-                        options:
-                          hasOptions(String(value)) && !q.options.length
-                            ? defaultChoiceOptions()
-                            : q.options,
-                      })
-                    }
+                        qType,
+                        options: optionsForType(qType, q.options),
+                      });
+                    }}
                   />
                   <NumberInput
                     label="分值"
@@ -224,6 +225,13 @@ export function QuestionListEditor({
                   value={q.explanation}
                   onChange={(value) => updateQuestion(q.localId, { explanation: value })}
                 />
+                {examMode === 'none' ? null : (
+                  <ExamQuestionFieldInputs
+                    mode={examMode}
+                    value={q}
+                    onChange={(partial) => updateQuestion(q.localId, partial)}
+                  />
+                )}
               </Stack>
             </Card>
           ))}

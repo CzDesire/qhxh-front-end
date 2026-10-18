@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Banner, Button, Card, Grid, NumberInput, Stack, Text, TextArea, Thinking } from '@qhxh/ui';
+import { Banner, Button, Card, NumberInput, Stack, Text, TextArea, Thinking } from '@qhxh/ui';
 import { Save } from 'lucide-react';
 import type { IeltsListeningQuestionAdmin, IeltsWritingTaskAdmin } from '@qhxh/types';
 import { useIeltsSkillSection } from '../../features/content/hooks/useIeltsSkillSection';
 import { ImageUploadField } from '../../features/content/components/ImageUploadField';
 import { signOssUrl, toStableOssUrl } from '../../features/content/api/ossUpload';
 import { QuestionListEditor } from './QuestionListEditor';
+import { ExamDurationNote } from './examLabels';
 import {
   normalizeQuestion,
   num,
@@ -28,6 +29,7 @@ interface Draft {
   chartPlayUrl: string;
   wordCountMin: number;
   durationMinutes: number;
+  bulletText: string;
   questions: DraftQuestion[];
 }
 
@@ -38,6 +40,7 @@ function emptyDraft(task: number): Draft {
     chartPlayUrl: '',
     wordCountMin: task === 1 ? 150 : 250,
     durationMinutes: task === 1 ? 20 : 40,
+    bulletText: '',
     questions: [],
   };
 }
@@ -209,18 +212,21 @@ export function WritingTaskEditor({ setId }: { setId: number }) {
                   hint="Task 1 图表（可选），上传到 OSS 后点「保存本 Task」才写入套题"
                 />
               ) : null}
-              <Grid columns={2} gap={4}>
-                <NumberInput
-                  label="最低字数 wordCountMin"
-                  value={draft.wordCountMin}
-                  onChange={(value) => patch({ wordCountMin: value || 0 })}
+              <NumberInput
+                label="最低字数 wordCountMin"
+                value={draft.wordCountMin}
+                onChange={(value) => patch({ wordCountMin: value || 0 })}
+              />
+              <ExamDurationNote detail="写作考场时长固定 60 分钟。阅读 60 分钟，听力 = 套题正式音频 + 2 分钟。" />
+              {task === 1 ? (
+                <TextArea
+                  label="培训类要点 bulletPoints（一行一条）"
+                  value={draft.bulletText}
+                  onChange={(value) => patch({ bulletText: value })}
+                  rows={4}
+                  placeholder={'introduce yourself\nsay why you are writing'}
                 />
-                <NumberInput
-                  label="建议用时（分钟）"
-                  value={draft.durationMinutes}
-                  onChange={(value) => patch({ durationMinutes: value || 0 })}
-                />
-              </Grid>
+              ) : null}
             </Stack>
           </Card>
 
@@ -280,12 +286,14 @@ export function WritingTaskEditor({ setId }: { setId: number }) {
 function draftFromApi(data: IeltsWritingTaskAdmin, task: number): Draft {
   const cj = data.contentJson || {};
   const base = emptyDraft(task);
+  const stored = data as IeltsWritingTaskAdmin & { bulletPoints?: unknown };
   return {
     description: str(data.description ?? cj.description),
     chartImageUrl: str(data.chartImageUrl ?? cj.chartImageUrl),
     chartPlayUrl: str(data.chartImagePlayUrl ?? cj.chartImagePlayUrl),
     wordCountMin: num(data.wordCountMin ?? cj.wordCountMin, base.wordCountMin),
     durationMinutes: num(data.durationMinutes ?? cj.durationMinutes, base.durationMinutes),
+    bulletText: bulletTextOf(stored.bulletPoints ?? cj.bulletPoints),
     questions: (data.questions || []).map((q, i) => normalizeQuestion(q, i, 'essay')),
   };
 }
@@ -312,6 +320,10 @@ function toPayload(draft: Draft): Record<string, unknown> {
     chartImageUrl: draft.chartImageUrl || '',
     wordCountMin: draft.wordCountMin,
     durationMinutes: draft.durationMinutes,
+    bulletPoints: draft.bulletText
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean),
     questions: draft.questions.map((q, i) => questionToPayload(q, i)),
   };
 }
@@ -322,6 +334,15 @@ function serializeDraft(d: Draft): string {
     chartImageUrl: d.chartImageUrl,
     wordCountMin: d.wordCountMin,
     durationMinutes: d.durationMinutes,
+    bulletText: d.bulletText,
     questions: questionSnapshots(d.questions),
   });
+}
+
+function bulletTextOf(raw: unknown): string {
+  if (!Array.isArray(raw)) return '';
+  return raw
+    .map((item) => str(item))
+    .filter(Boolean)
+    .join('\n');
 }

@@ -20,6 +20,8 @@ const PeopleTeacherListPage = lazyWithRetry(() => import('../pages/people/Teache
 const PeopleTeacherFormPage = lazyWithRetry(() => import('../pages/people/TeacherFormPage'));
 const PeopleStudentListPage = lazyWithRetry(() => import('../pages/people/StudentListPage'));
 const PeopleStudentFormPage = lazyWithRetry(() => import('../pages/people/StudentFormPage'));
+const StudentIeltsPage = lazyWithRetry(() => import('../pages/people/StudentIeltsPage'));
+const ExamPreviewPage = lazyWithRetry(() => import('../pages/ieltsSets/ExamPreviewPage'));
 const PeopleBindingListPage = lazyWithRetry(() => import('../pages/people/BindingListPage'));
 const TestimonialListPage = lazyWithRetry(
   () => import('../pages/testimonials/TestimonialListPage'),
@@ -134,6 +136,11 @@ export function AppRouter() {
                     { path: '/people/students', element: lazyPage(PeopleStudentListPage) },
                     { path: '/people/students/new', element: lazyPage(PeopleStudentFormPage) },
                     { path: '/people/students/:userId', element: lazyPage(PeopleStudentFormPage) },
+                    { path: '/people/students/:userId/ielts', element: lazyPage(StudentIeltsPage) },
+                    {
+                      path: '/students/:userId/ielts',
+                      element: <RedirectTo to="/people/students/:userId/ielts" />,
+                    },
                     { path: '/people/bindings', element: lazyPage(PeopleBindingListPage) },
                     // 学员评价：现网首页已不消费，路由保留、侧栏隐藏
                     { path: '/content/testimonials', element: lazyPage(TestimonialListPage) },
@@ -326,6 +333,10 @@ export function AppRouter() {
                     { path: '/system/global-params', element: lazyPage(GlobalParamsPage) },
                     { path: '/system/logs', element: lazyPage(LogsPage) },
                   ],
+                },
+                {
+                  path: '/content/ielts-sets/:setId/preview/:attemptId',
+                  element: lazyPage(ExamPreviewPage),
                 },
               ],
             },

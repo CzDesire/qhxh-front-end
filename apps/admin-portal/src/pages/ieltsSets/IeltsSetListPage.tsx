@@ -9,6 +9,7 @@ import { PageHeader } from '../../features/content/components/PageHeader';
 import { RouterLink } from '../../components/RouterLink';
 import { contentPaths } from '../../routes/contentPaths';
 import { IELTS_BANKS, ieltsBankMeta, ieltsBankOf, isIeltsBank } from './ieltsBanks';
+import { examTypeLabel } from './examLabels';
 
 type IeltsSetRow = IeltsSetAdminMeta & {
   title?: string;
@@ -207,7 +208,7 @@ export default function IeltsSetListPage() {
           {
             key: 'examType',
             header: '类型',
-            render: (row) => row.examType || 'Academic',
+            render: (row) => examTypeLabel(row.examType) ?? '—',
           },
           {
             key: 'region',

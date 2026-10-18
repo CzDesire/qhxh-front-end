@@ -201,9 +201,18 @@ export default function StudentFormPage() {
             </Grid>
           )}
           {isEdit ? (
-            <Text type="supporting">
-              {`账号：${form.userName}（ID ${userId}） · 状态 ${detail.data?.status || '-'} · 剩余课时 ${detail.data?.hours?.remainingHours ?? 0}`}
-            </Text>
+            <Stack direction="horizontal" justify="between" vAlign="center">
+              <Text type="supporting">
+                {`账号：${form.userName}（ID ${userId}） · 状态 ${detail.data?.status || '-'} · 剩余课时 ${detail.data?.hours?.remainingHours ?? 0}`}
+              </Text>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                label="雅思场次"
+                onClick={() => navigate(`/people/students/${userId}/ielts`)}
+              />
+            </Stack>
           ) : null}
 
           <Grid columns={2} gap={4}>

@@ -8,7 +8,17 @@ import type {
 
 export type DraftOption = IeltsListeningAdminOption;
 
-export interface DraftQuestion {
+/** 题目 exam_json 对外字段。空字符串保存时写成 null，不把缺省写成 0。 */
+export interface ExamQuestionFields {
+  example: boolean;
+  locator: string;
+  maxSelectText: string;
+  mapMode: string;
+  examinerAudioKey: string;
+  maxSecondsText: string;
+}
+
+export interface DraftQuestion extends ExamQuestionFields {
   localId: string;
   qType: string;
   stem: string;
@@ -31,7 +41,22 @@ export interface DraftQuestionGroup {
   qType: string;
   options: DraftOption[];
   questions: DraftQuestion[];
+  maxWordsText: string;
+  wordLimitLabel: string;
+  optionUseOnce: boolean;
+  help: string;
 }
+
+export const EXAM_OBJECTIVE_TYPES: QTypeSpec[] = [
+  { value: 'fill', label: '填空 fill' },
+  { value: 'choice', label: '单选 choice' },
+  { value: 'multi', label: '多选 multi' },
+  { value: 'matching', label: '匹配 matching' },
+  { value: 'tfng', label: '判断 TFNG' },
+  { value: 'ynng', label: '判断 YNNG' },
+  { value: 'map_label', label: '地图 map_label' },
+  { value: 'word_bank', label: '选词 word_bank' },
+];
 
 export const OPTION_PRESETS: { id: string; label: string; options: DraftOption[] }[] = [
   {
@@ -86,8 +111,61 @@ export function groupRange(questions: DraftQuestion[]): { from: number; to: numb
   return { from: Math.min(...orders), to: Math.max(...orders) };
 }
 
+const OPTION_TYPES = new Set([
+  'choice',
+  'multi',
+  'matching',
+  'tfng',
+  'ynng',
+  'map_label',
+  'word_bank',
+]);
+
 export function hasOptions(qType: string): boolean {
-  return qType === 'choice' || qType === 'multi' || qType === 'matching';
+  return OPTION_TYPES.has(qType);
+}
+
+export function blankExamFields(): ExamQuestionFields {
+  return {
+    example: false,
+    locator: '',
+    maxSelectText: '',
+    mapMode: '',
+    examinerAudioKey: '',
+    maxSecondsText: '',
+  };
+}
+
+export function readExamFields(raw: object): ExamQuestionFields {
+  const row = raw as Record<string, unknown>;
+  return {
+    example: flag(row.example),
+    locator: str(row.locator),
+    maxSelectText: intText(row.maxSelect),
+    mapMode: str(row.mapMode),
+    examinerAudioKey: str(row.examinerAudioKey),
+    maxSecondsText: intText(row.maxSeconds),
+  };
+}
+
+export function examFieldsPayload(fields: ExamQuestionFields): Record<string, unknown> {
+  return {
+    example: fields.example,
+    locator: fields.locator.trim() || null,
+    maxSelect: optionalInt(fields.maxSelectText),
+    mapMode: fields.mapMode.trim() || null,
+    examinerAudioKey: fields.examinerAudioKey.trim() || null,
+    maxSeconds: optionalInt(fields.maxSecondsText),
+  };
+}
+
+export function optionsForType(qType: string, current: DraftOption[]): DraftOption[] {
+  if (qType === 'tfng' || qType === 'ynng') {
+    const preset = OPTION_PRESETS.find((item) => item.id === qType);
+    return preset ? preset.options.map((option) => ({ ...option })) : [];
+  }
+  if (!hasOptions(qType)) return [];
+  return current.length ? current.map((option) => ({ ...option })) : defaultChoiceOptions();
 }
 
 export function normalizeQuestion(
@@ -104,11 +182,12 @@ export function normalizeQuestion(
         : `tmp-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 7)}`,
     qType,
     stem: str(raw.stem ?? raw.text) || `Question ${raw.sortOrder ?? index + 1}`,
-    options: options.length ? options : hasOptions(qType) ? defaultChoiceOptions() : [],
+    options: options.length ? options : optionsForType(qType, []),
     answerText: answerToText(raw.answer ?? raw.answerJson),
     score: num(raw.score, 1),
     sortOrder: num(raw.sortOrder, index + 1),
     explanation: str(raw.explanation),
+    ...readExamFields(raw),
   };
 }
 
@@ -117,11 +196,12 @@ export function emptyQuestion(sortOrder: number, qType: string): DraftQuestion {
     localId: `tmp-${Date.now()}-${sortOrder}-${Math.random().toString(36).slice(2, 7)}`,
     qType,
     stem: '',
-    options: hasOptions(qType) ? defaultChoiceOptions() : [],
+    options: optionsForType(qType, []),
     answerText: '',
     score: 1,
     sortOrder,
     explanation: '',
+    ...blankExamFields(),
   };
 }
 
@@ -134,6 +214,7 @@ export function questionToPayload(q: DraftQuestion, index: number): Record<strin
     score: q.score || 1,
     sortOrder: q.sortOrder || index + 1,
     explanation: q.explanation.trim() || null,
+    ...examFieldsPayload(q),
   };
 }
 
@@ -147,6 +228,12 @@ export function questionSnapshots(questions: DraftQuestion[]) {
     score: q.score,
     sortOrder: q.sortOrder,
     explanation: q.explanation,
+    example: q.example,
+    locator: q.locator,
+    maxSelectText: q.maxSelectText,
+    mapMode: q.mapMode,
+    examinerAudioKey: q.examinerAudioKey,
+    maxSecondsText: q.maxSecondsText,
   }));
 }
 
@@ -255,6 +342,26 @@ export function num(v: unknown, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
+export function optionalInt(text: string): number | null {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n)) return null;
+  return Math.trunc(n);
+}
+
+export function intText(value: unknown): string {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(Math.trunc(value));
+  if (typeof value === 'string' && value.trim() && Number.isFinite(Number(value.trim()))) {
+    return String(Math.trunc(Number(value.trim())));
+  }
+  return '';
+}
+
+export function flag(value: unknown): boolean {
+  return value === true || value === 1 || value === '1' || value === 'true';
+}
+
 export function emptyGroup(from: number, count = 5, qType = 'fill'): DraftQuestionGroup {
   const safeCount = Math.max(1, count);
   const questions = Array.from({ length: safeCount }, (_, i) => emptyQuestion(from + i, qType));
@@ -264,8 +371,12 @@ export function emptyGroup(from: number, count = 5, qType = 'fill'): DraftQuesti
     title: groupTitle(from, to),
     instruction: '',
     qType,
-    options: hasOptions(qType) ? defaultChoiceOptions() : [],
+    options: optionsForType(qType, []),
     questions,
+    maxWordsText: '',
+    wordLimitLabel: '',
+    optionUseOnce: false,
+    help: '',
   };
 }
 
@@ -281,8 +392,12 @@ export function wrapQuestionsAsGroup(
     title: groupTitle(from, to),
     instruction: '',
     qType,
-    options: shared.length ? shared : hasOptions(qType) ? defaultChoiceOptions() : [],
+    options: shared.length ? shared : optionsForType(qType, []),
     questions: questions.length ? questions : [emptyQuestion(from, qType)],
+    maxWordsText: '',
+    wordLimitLabel: '',
+    optionUseOnce: false,
+    help: '',
   };
 }
 
@@ -313,13 +428,18 @@ export function groupsFromQuestions(
     const qType = normalizeQType(meta.qType, qs[0]?.qType || fallbackType);
     const options = asOptions(meta.options);
     const range = qs.length ? groupRange(qs) : { from, to };
+    const metaRow = meta as IeltsQuestionGroupAdmin & Record<string, unknown>;
     out.push({
       localId: newLocalId('g'),
       title: str(meta.title) || (range.from && range.to ? groupTitle(range.from, range.to) : ''),
       instruction: str(meta.instruction),
       qType,
-      options: options.length ? options : hasOptions(qType) ? defaultChoiceOptions() : [],
+      options: options.length ? options : optionsForType(qType, []),
       questions: qs,
+      maxWordsText: intText(metaRow.maxWords),
+      wordLimitLabel: str(metaRow.wordLimitLabel),
+      optionUseOnce: flag(metaRow.optionUseOnce),
+      help: str(metaRow.help),
     });
   }
   const leftover = questions.filter((q) => !used.has(q.localId));
@@ -379,11 +499,7 @@ export function resizeGroup(group: DraftQuestionGroup, count: number): DraftQues
 
 export function applyGroupType(group: DraftQuestionGroup, qType: string): DraftQuestionGroup {
   const nextType = qType || group.qType;
-  const options = hasOptions(nextType)
-    ? group.options.length
-      ? group.options
-      : defaultChoiceOptions()
-    : [];
+  const options = optionsForType(nextType, group.options);
   return {
     ...group,
     qType: nextType,
@@ -396,8 +512,8 @@ export function applyGroupType(group: DraftQuestionGroup, qType: string): DraftQ
   };
 }
 
-export function reindexGroups(groups: DraftQuestionGroup[]): DraftQuestionGroup[] {
-  let n = 1;
+export function reindexGroups(groups: DraftQuestionGroup[], startAt = 1): DraftQuestionGroup[] {
+  let n = Math.max(1, Math.trunc(startAt) || 1);
   return groups.map((g) => {
     const questions = g.questions.map((q) => ({ ...q, sortOrder: n++ }));
     const { from, to } = groupRange(
@@ -425,12 +541,20 @@ export function flattenGroups(groups: DraftQuestionGroup[]): DraftQuestion[] {
   );
 }
 
-export function groupsToPayload(groups: DraftQuestionGroup[]): IeltsQuestionGroupAdmin[] {
+export function groupsToPayload(groups: DraftQuestionGroup[]): Array<
+  IeltsQuestionGroupAdmin & {
+    maxWords?: number;
+    wordLimitLabel?: string;
+    optionUseOnce?: boolean;
+    help?: string;
+  }
+> {
   const indexed = reindexGroups(groups);
   return indexed.map((g) => {
     const { from, to } = groupRange(
       g.questions.length ? g.questions : [{ sortOrder: 1 } as DraftQuestion],
     );
+    const maxWords = optionalInt(g.maxWordsText);
     return {
       title: g.title.trim() || groupTitle(from, to),
       instruction: g.instruction.trim() || undefined,
@@ -438,6 +562,10 @@ export function groupsToPayload(groups: DraftQuestionGroup[]): IeltsQuestionGrou
       from,
       to: g.questions.length ? to : from,
       options: hasOptions(g.qType) ? g.options.filter((o) => o.key.trim() || o.label.trim()) : [],
+      ...(maxWords == null ? {} : { maxWords }),
+      ...(g.wordLimitLabel.trim() ? { wordLimitLabel: g.wordLimitLabel.trim() } : {}),
+      optionUseOnce: g.optionUseOnce,
+      ...(g.help.trim() ? { help: g.help.trim() } : {}),
     };
   });
 }
@@ -449,6 +577,10 @@ export function groupSnapshots(groups: DraftQuestionGroup[]) {
     qType: g.qType,
     options: g.options,
     questions: questionSnapshots(g.questions),
+    maxWordsText: g.maxWordsText,
+    wordLimitLabel: g.wordLimitLabel,
+    optionUseOnce: g.optionUseOnce,
+    help: g.help,
   }));
 }
 

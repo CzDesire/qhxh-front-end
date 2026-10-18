@@ -1,6 +1,7 @@
 import {
   Button,
   Card,
+  CheckboxInput,
   Grid,
   NumberInput,
   Selector,
@@ -10,6 +11,7 @@ import {
   TextInput,
 } from '@qhxh/ui';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
+import { ExamQuestionFieldInputs } from './ExamQuestionFields';
 import {
   OPTION_PRESETS,
   applyGroupType,
@@ -35,6 +37,8 @@ export interface QuestionGroupEditorProps {
   qTypes: QTypeSpec[];
   defaultQType?: string;
   emptyHint?: string;
+  /** 重排题号时的起点。默认从 1 开始。 */
+  startAt?: number;
 }
 
 /**
@@ -46,11 +50,13 @@ export function QuestionGroupEditor({
   qTypes,
   defaultQType,
   emptyHint,
+  startAt = 1,
 }: QuestionGroupEditorProps) {
   const defaultType = defaultQType || qTypes[0]?.value || 'fill';
   const questionCount = groups.reduce((n, g) => n + g.questions.length, 0);
+  const origin = startAt > 0 ? Math.trunc(startAt) : 1;
 
-  const commit = (next: DraftQuestionGroup[]) => onChange(reindexGroups(next));
+  const commit = (next: DraftQuestionGroup[]) => onChange(reindexGroups(next, origin));
 
   const addGroup = () => {
     const from = nextGroupFrom(groups);
@@ -255,6 +261,30 @@ export function QuestionGroupEditor({
                     rows={3}
                     placeholder="The text has 5 paragraphs (A–E).&#10;Which paragraph contains each of the following pieces of information?"
                   />
+                  <Grid columns={2} gap={3}>
+                    <TextInput
+                      label="字数上限 maxWords"
+                      value={group.maxWordsText}
+                      onChange={(value) => updateGroup(group.localId, { maxWordsText: value })}
+                      placeholder="填空组必填，例如 2"
+                    />
+                    <TextInput
+                      label="字数提示 wordLimitLabel"
+                      value={group.wordLimitLabel}
+                      onChange={(value) => updateGroup(group.localId, { wordLimitLabel: value })}
+                      placeholder="NO MORE THAN TWO WORDS"
+                    />
+                  </Grid>
+                  <TextInput
+                    label="帮助 help"
+                    value={group.help}
+                    onChange={(value) => updateGroup(group.localId, { help: value })}
+                  />
+                  <CheckboxInput
+                    label="选项只用一次 optionUseOnce"
+                    value={group.optionUseOnce}
+                    onChange={(value) => updateGroup(group.localId, { optionUseOnce: value })}
+                  />
 
                   {hasOptions(group.qType) ? (
                     <Stack gap={2}>
@@ -405,6 +435,11 @@ export function QuestionGroupEditor({
                               }
                             />
                           </Grid>
+                          <ExamQuestionFieldInputs
+                            mode="objective"
+                            value={q}
+                            onChange={(partial) => updateQuestion(group, q.localId, partial)}
+                          />
                         </Stack>
                       </Card>
                     ))}

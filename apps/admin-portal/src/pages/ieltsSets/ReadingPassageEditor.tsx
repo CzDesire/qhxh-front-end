@@ -10,11 +10,13 @@ import {
   TextInput,
   Thinking,
 } from '@qhxh/ui';
-import { Save } from 'lucide-react';
+import { Plus, Save, Trash2 } from 'lucide-react';
 import type { IeltsListeningQuestionAdmin, IeltsReadingPassageAdmin } from '@qhxh/types';
 import { useIeltsSkillSection } from '../../features/content/hooks/useIeltsSkillSection';
 import { QuestionGroupEditor } from './QuestionGroupEditor';
+import { ExamDurationNote } from './examLabels';
 import {
+  EXAM_OBJECTIVE_TYPES,
   bodyTextToHtml,
   flattenGroups,
   groupsFromQuestions,
@@ -23,6 +25,7 @@ import {
   normalizeQuestion,
   num,
   questionToPayload,
+  reindexGroups,
   resolveBodyText,
   str,
   type DraftQuestionGroup,
@@ -30,18 +33,17 @@ import {
 
 const PASSAGES = [1, 2, 3] as const;
 
-const Q_TYPES = [
-  { value: 'fill', label: '填空 fill' },
-  { value: 'choice', label: '单选 choice' },
-  { value: 'matching', label: '匹配 matching' },
-  { value: 'multi', label: '多选 multi' },
-];
+interface DraftPassage {
+  title: string;
+  bodyText: string;
+}
 
 interface Draft {
   title: string;
   bodyText: string;
   durationMinutes: number;
   groups: DraftQuestionGroup[];
+  passages: DraftPassage[];
 }
 
 const EMPTY_DRAFT: Draft = {
@@ -49,6 +51,7 @@ const EMPTY_DRAFT: Draft = {
   bodyText: '',
   durationMinutes: 20,
   groups: [],
+  passages: [],
 };
 
 export function ReadingPassageEditor({ setId }: { setId: number }) {
@@ -193,10 +196,14 @@ export function ReadingPassageEditor({ setId }: { setId: number }) {
                 onChange={(value) => patch({ title: value })}
                 placeholder={`Reading Passage ${passage}`}
               />
+              <ExamDurationNote detail="阅读考场时长固定 60 分钟。听力 = 套题正式音频 + 2 分钟，写作 60 分钟。" />
               <NumberInput
-                label="建议用时（分钟）"
-                value={draft.durationMinutes}
-                onChange={(value) => patch({ durationMinutes: value || 0 })}
+                label="本篇起始题号"
+                value={groupStart(draft.groups)}
+                onChange={(value) => {
+                  const start = value && value > 0 ? Math.trunc(value) : 1;
+                  patch({ groups: reindexGroups(draft.groups, start) });
+                }}
               />
               <TextArea
                 label="文章正文"
@@ -217,10 +224,70 @@ export function ReadingPassageEditor({ setId }: { setId: number }) {
             <QuestionGroupEditor
               groups={draft.groups}
               onChange={(groups) => patch({ groups })}
-              qTypes={Q_TYPES}
+              qTypes={EXAM_OBJECTIVE_TYPES}
               defaultQType="fill"
+              startAt={groupStart(draft.groups)}
               emptyHint="还没有题组。按卷面添加一组（如 Q1–Q5），或用下方 JSON 导入。"
             />
+          </Card>
+
+          <Card padding={6}>
+            <Stack gap={3}>
+              <Stack direction="horizontal" justify="between" vAlign="center">
+                <Text type="large">额外篇目 passages</Text>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  label="添加一篇"
+                  icon={<Plus size={14} />}
+                  onClick={() =>
+                    patch({ passages: [...draft.passages, { title: '', bodyText: '' }] })
+                  }
+                />
+              </Stack>
+              <Text type="supporting">
+                学术类用上方正文，额外篇目留空。培训类 Section 1 和 2
+                要把每一篇都写进这个列表。列表非空时，考场只数列表里的篇目。
+              </Text>
+              {draft.passages.map((passageItem, idx) => (
+                <Stack key={`passage-extra-${idx}`} gap={2}>
+                  <Stack direction="horizontal" justify="between" vAlign="center">
+                    <Text type="label">篇目 {idx + 1}</Text>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      isIconOnly
+                      label="删除篇目"
+                      icon={<Trash2 size={14} />}
+                      onClick={() =>
+                        patch({ passages: draft.passages.filter((_, i) => i !== idx) })
+                      }
+                    />
+                  </Stack>
+                  <TextInput
+                    label="篇目标题"
+                    value={passageItem.title}
+                    onChange={(value) => {
+                      const passages = [...draft.passages];
+                      passages[idx] = { ...passageItem, title: value };
+                      patch({ passages });
+                    }}
+                  />
+                  <TextArea
+                    label="篇目正文"
+                    value={passageItem.bodyText}
+                    onChange={(value) => {
+                      const passages = [...draft.passages];
+                      passages[idx] = { ...passageItem, bodyText: value };
+                      patch({ passages });
+                    }}
+                    rows={6}
+                  />
+                </Stack>
+              ))}
+            </Stack>
           </Card>
 
           <Card padding={6}>
@@ -268,11 +335,13 @@ function draftFromApi(data: IeltsReadingPassageAdmin, passage: number): Draft {
   const cj = data.contentJson || {};
   const questions = (data.questions || []).map((q, i) => normalizeQuestion(q, i));
   const rawGroups = data.questionGroups ?? cj.questionGroups;
+  const stored = data as IeltsReadingPassageAdmin & { passages?: unknown };
   return {
     title: str(data.title ?? cj.title) || `Reading Passage ${passage}`,
     bodyText: resolveBodyText(data.bodyText ?? cj.bodyText, data.bodyHtml ?? cj.bodyHtml),
     durationMinutes: num(data.durationMinutes ?? cj.durationMinutes, 20),
     groups: groupsFromQuestions(questions, rawGroups),
+    passages: readPassages(stored.passages ?? cj.passages),
   };
 }
 
@@ -300,6 +369,13 @@ function toPayload(draft: Draft): Record<string, unknown> {
     bodyHtml: bodyTextToHtml(draft.bodyText),
     durationMinutes: draft.durationMinutes,
     questionGroups: groupsToPayload(groups),
+    passages: draft.passages
+      .filter((item) => item.title.trim() || item.bodyText.trim())
+      .map((item) => ({
+        title: item.title.trim(),
+        bodyText: item.bodyText,
+        bodyHtml: bodyTextToHtml(item.bodyText),
+      })),
     questions: questions.map((q, i) => questionToPayload(q, i)),
   };
 }
@@ -310,5 +386,26 @@ function serializeDraft(d: Draft): string {
     bodyText: d.bodyText,
     durationMinutes: d.durationMinutes,
     groups: groupSnapshots(d.groups),
+    passages: d.passages,
+  });
+}
+
+function groupStart(groups: DraftQuestionGroup[]): number {
+  const orders = groups.flatMap((group) => group.questions.map((q) => q.sortOrder || 0));
+  const positive = orders.filter((n) => n > 0);
+  return positive.length ? Math.min(...positive) : 1;
+}
+
+function readPassages(raw: unknown): DraftPassage[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => {
+    if (item && typeof item === 'object') {
+      const row = item as Record<string, unknown>;
+      return {
+        title: str(row.title),
+        bodyText: resolveBodyText(row.bodyText, row.bodyHtml),
+      };
+    }
+    return { title: '', bodyText: str(item) };
   });
 }

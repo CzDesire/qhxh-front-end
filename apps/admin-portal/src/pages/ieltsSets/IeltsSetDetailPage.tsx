@@ -18,13 +18,33 @@ import { TabList, Tab } from '@astryxdesign/core';
 import { ArrowLeft } from 'lucide-react';
 import type { IeltsBankType, IeltsSetAdminMeta } from '@qhxh/types';
 import { useContentCrud } from '../../features/content/hooks/useContentCrud';
+import { FileUploadField } from '../../features/content/components/FileUploadField';
 import { ImageUploadField } from '../../features/content/components/ImageUploadField';
+import { signOssUrl, toStableOssUrl } from '../../features/content/api/ossUpload';
 import { ListeningPartEditor } from './ListeningPartEditor';
 import { ReadingPassageEditor } from './ReadingPassageEditor';
 import { WritingTaskEditor } from './WritingTaskEditor';
 import { SpeakingPartEditor } from './SpeakingPartEditor';
+import { ExamPublishPanel } from './ExamPublishPanel';
+import { examTypeLabel, listeningExamDurationText } from './examLabels';
 import { contentPaths } from '../../routes/contentPaths';
 import { IELTS_BANK_OPTIONS, ieltsBankMeta, ieltsBankOf } from './ieltsBanks';
+
+const AUDIO_ACCEPT = 'audio/*,.mp3,.wav,.m4a,.aac,.ogg';
+const EXAM_TYPE_OPTIONS = [
+  { value: '', label: '未分类' },
+  { value: 'academic', label: '学术类' },
+  { value: 'general_training', label: '培训类' },
+];
+
+type SetExamMeta = Omit<IeltsSetAdminMeta, 'examType'> & {
+  id: number;
+  examType?: string | null;
+  examPublishStatus?: string | null;
+  examAudioUrl?: string | null;
+  examAudioDurationMs?: number | null;
+  speakingReady?: boolean | number | null;
+};
 
 const ALL_TABS = [
   { id: 'meta', label: '元信息' },
@@ -39,10 +59,25 @@ type IeltsSetForm = Partial<IeltsSetAdminMeta> & {
   setNo?: string;
   description?: string;
   sortOrder?: number;
+  examType?: string;
+  examAudioUrl?: string;
+  examAudioDurationText?: string;
 };
 
 function asBool(v: unknown): boolean {
   return v === true || v === 1 || v === '1' || v === 'true';
+}
+
+function contractExamType(value: unknown): string {
+  if (value === 'academic' || value === 'general_training') return value;
+  return '';
+}
+
+function durationMsOf(text: string | undefined): number | null {
+  const trimmed = (text || '').trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const n = Number(trimmed);
+  return Number.isSafeInteger(n) ? n : null;
 }
 
 function tabsFor(bank: IeltsBankType) {
@@ -54,8 +89,9 @@ export default function IeltsSetDetailPage() {
   const navigate = useNavigate();
   const { bank, setId } = useParams();
   const isNew = setId === 'new' || !setId;
-  const { list, create, update } = useContentCrud<IeltsSetAdminMeta & { id: number }>('ielts-sets');
+  const { list, create, update } = useContentCrud<SetExamMeta>('ielts-sets');
   const [tab, setTab] = useState('meta');
+  const [audioPlayUrl, setAudioPlayUrl] = useState('');
   const [values, setValues] = useState<IeltsSetForm>({
     title: '',
     setNo: '',
@@ -91,9 +127,33 @@ export default function IeltsSetDetailPage() {
         description: existing.description || '',
         sortOrder: existing.sortOrder ?? 0,
         isFree: asBool(existing.isFree),
+        examType: contractExamType(existing.examType),
+        examAudioUrl: existing.examAudioUrl || '',
+        examAudioDurationText:
+          existing.examAudioDurationMs == null ? '' : String(existing.examAudioDurationMs),
       });
     }
   }, [existing, bank]);
+
+  useEffect(() => {
+    const stable = values.examAudioUrl;
+    if (!stable) {
+      setAudioPlayUrl('');
+      return;
+    }
+    let cancelled = false;
+    void signOssUrl(stable).then(
+      (url) => {
+        if (!cancelled) setAudioPlayUrl(url);
+      },
+      () => {
+        if (!cancelled) setAudioPlayUrl(stable);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [values.examAudioUrl]);
 
   const bankType = ieltsBankOf(values.bankType || bank);
   const bankMeta = ieltsBankMeta(bankType);
@@ -130,6 +190,8 @@ export default function IeltsSetDetailPage() {
     const title = (values.title || setNo || '').trim();
     if (!title) return;
 
+    const durationText = (values.examAudioDurationText || '').trim();
+    if (durationText && !/^\d+$/.test(durationText)) return;
     const payload = {
       title,
       setNo: setNo || undefined,
@@ -139,14 +201,17 @@ export default function IeltsSetDetailPage() {
       sortOrder: values.sortOrder ?? 0,
       isFree: asBool(values.isFree),
       coverUrl: values.coverUrl,
+      examType: contractExamType(values.examType) || null,
+      examAudioUrl: values.examAudioUrl || null,
+      examAudioDurationMs: durationText ? Number(durationText) : null,
     };
 
     if (isNew) {
-      await create.mutateAsync(payload as Partial<IeltsSetAdminMeta & { id: number }>);
+      await create.mutateAsync(payload);
     } else if (existing) {
       await update.mutateAsync({
         id: existing.id,
-        payload: payload as Partial<IeltsSetAdminMeta & { id: number }>,
+        payload,
       });
     }
     navigate(contentPaths.ieltsBank(bankType));
@@ -182,6 +247,14 @@ export default function IeltsSetDetailPage() {
           </Stack>
         </Stack>
       </Stack>
+
+      {existing?.id ? (
+        <ExamPublishPanel
+          setId={existing.id}
+          examPublishStatus={existing.examPublishStatus}
+          speakingReady={existing.speakingReady === true || existing.speakingReady === 1}
+        />
+      ) : null}
 
       <TabList value={tab} onChange={setTab} hasDivider>
         {visibleTabs.map((t) => (
@@ -237,6 +310,42 @@ export default function IeltsSetDetailPage() {
                 rows={3}
                 placeholder="套题简介"
               />
+              <Grid columns={2} gap={4}>
+                <Selector
+                  label="考试类型 examType"
+                  options={EXAM_TYPE_OPTIONS}
+                  value={contractExamType(values.examType)}
+                  onChange={(value) => handleChange('examType', contractExamType(value))}
+                />
+                <TextInput
+                  label="正式音频时长（毫秒）"
+                  value={values.examAudioDurationText || ''}
+                  onChange={(value) => handleChange('examAudioDurationText', value)}
+                  placeholder="25–40 分钟，例如 1800000"
+                />
+              </Grid>
+              {existing?.examType && !contractExamType(existing.examType) ? (
+                <Text type="supporting">
+                  {`已存类型「${existing.examType}」不是 academic 或 general_training。保存元信息后会清空。`}
+                </Text>
+              ) : null}
+              {examTypeLabel(values.examType) ? (
+                <Text type="supporting">{examTypeLabel(values.examType)}</Text>
+              ) : null}
+              <FileUploadField
+                label="正式听力音频 examAudioUrl"
+                value={values.examAudioUrl || ''}
+                onChange={(url) => handleChange('examAudioUrl', url ? toStableOssUrl(url) : '')}
+                accept={AUDIO_ACCEPT}
+                hint="考场使用这一条连续音频，不使用各 Part 的练习音频"
+              />
+              {audioPlayUrl ? (
+                // eslint-disable-next-line jsx-a11y/media-has-caption -- 正式音频预览，无字幕轨
+                <audio controls src={audioPlayUrl} preload="none" style={{ width: '100%' }} />
+              ) : null}
+              <Text type="body">
+                {listeningExamDurationText(durationMsOf(values.examAudioDurationText))}
+              </Text>
               <Stack direction="horizontal" gap={4} style={{ flexWrap: 'wrap' }}>
                 <CheckboxInput
                   label="免费试做 isFree"

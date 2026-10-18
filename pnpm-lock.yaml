@@ -101,6 +101,9 @@ importers:
       '@qhxh/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@qhxh/ielts-exam':
+        specifier: workspace:*
+        version: link:../../packages/ielts-exam
       '@qhxh/types':
         specifier: workspace:*
         version: link:../../packages/types
