@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Card, Heading, QuestionCard, Stack, Text, Thinking } from '@qhxh/ui';
+import { Card, Heading, Stack, Text, Thinking } from '@qhxh/ui';
 import { IELTS_SUBJECT_LABELS } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
+import { formatExamAnswer } from '../../features/ielts/exam/display';
 import {
   useMasterWrongQuestion,
-  useRetryWrongQuestion,
   useStartWrongQuestionReview,
   useWrongQuestionDetail,
 } from '../../features/ielts/hooks/useWrongQuestions';
@@ -15,11 +15,8 @@ export default function WrongQuestionRetryPage() {
   const { wqId = '' } = useParams();
   const navigate = useNavigate();
   const { data, isLoading } = useWrongQuestionDetail(wqId);
-  const retry = useRetryWrongQuestion();
   const master = useMasterWrongQuestion();
   const startReview = useStartWrongQuestionReview();
-  const [answer, setAnswer] = useState<unknown>('');
-  const [result, setResult] = useState<{ correct: boolean; explanation?: string } | null>(null);
   const startedRef = useRef<string | null>(null);
 
   // Enter reviewing on mount (D14); idempotent on reviewing/mastered
@@ -49,56 +46,47 @@ export default function WrongQuestionRetryPage() {
     );
   }
 
-  const handleRetry = async () => {
-    const res = await retry.mutateAsync({ wqId, answer });
-    setResult(res);
-  };
-
   return (
     <IeltsPageShell maxWidth={720}>
       <Text type="supporting">
         <Link to="/ielts/wrong-questions" className="shell-link">
           错题集
         </Link>
-        {' / 重做'}
+        {' / 查看解析'}
       </Text>
       <Heading level={1} className="shell-display">
-        错题重做
+        查看解析
       </Heading>
       <Text type="supporting">
         {IELTS_SUBJECT_LABELS[data.subject]} · {data.setId}
         {data.knowledgePoint ? ` · ${data.knowledgePoint}` : ''}
       </Text>
 
-      <QuestionCard question={data.question} answer={answer} onChange={setAnswer} />
-
-      {result && (
-        <Card padding={4}>
-          <Stack gap={2}>
-            <Text
-              type="large"
-              weight="medium"
-              className={result.correct ? 'exam-result-ok' : 'exam-result-bad'}
-            >
-              {result.correct ? '回答正确' : '回答错误'}
-            </Text>
-            <Text type="supporting">正确答案：{String(data.correctAnswer ?? '—')}</Text>
-            {(result.explanation || data.explanation) && (
-              <Text type="supporting">解析：{result.explanation || data.explanation}</Text>
-            )}
-          </Stack>
-        </Card>
-      )}
+      <Card padding={4}>
+        <Stack gap={2}>
+          <Text type="label" color="secondary">
+            题干
+          </Text>
+          <Text type="body">{data.stem}</Text>
+          {data.question?.content?.text && data.question.content.text !== data.stem ? (
+            <Text type="body">{data.question.content.text}</Text>
+          ) : null}
+          <Text type="label" color="secondary">
+            学生答案
+          </Text>
+          <Text type="body">{formatExamAnswer(data.userAnswer)}</Text>
+          <Text type="label" color="secondary">
+            标准答案
+          </Text>
+          <Text type="body">{formatExamAnswer(data.correctAnswer)}</Text>
+          <Text type="label" color="secondary">
+            解析
+          </Text>
+          <Text type="body">{data.explanation?.trim() ? data.explanation : '暂无解析'}</Text>
+        </Stack>
+      </Card>
 
       <Stack direction="horizontal" gap={2}>
-        <button
-          type="button"
-          className="shell-cta"
-          onClick={handleRetry}
-          disabled={retry.isPending}
-        >
-          {retry.isPending ? '提交中...' : '提交重做'}
-        </button>
         <button
           type="button"
           className="shell-cta shell-cta-ghost"

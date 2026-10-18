@@ -6,10 +6,12 @@ import type { IeltsExamSetRecord, IeltsSetDetail, IeltsSetListItem } from '@qhxh
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import { UnlockDialog } from '../../features/ielts/components/UnlockDialog';
 import {
-  cardStatusLabel,
+  examAttemptStatusLabel,
   examDateTitle,
+  examKindLabel,
   examTypeLabel,
   formatEpochMs,
+  isOngoingExamStatus,
   portraitLines,
   recordScoreLines,
 } from '../../features/ielts/exam/display';
@@ -56,34 +58,27 @@ function readActiveAttemptId(data: unknown): string | null {
   return null;
 }
 
-function recordKindLabel(kind: string): string {
-  if (kind === 'lrw') return '笔试';
-  if (kind === 'speaking') return '口语';
-  if (kind === 'preview') return '试考';
-  return kind;
-}
-
-function recordStatusLabel(status: string): string {
-  if (status === 'pending_playback' || status === 'in_progress') return '进行中';
-  if (status === 'submitted' || status === 'scoring') return '判分中';
-  if (status === 'scored') return '已出分';
-  if (status === 'score_failed') return '判分失败';
-  if (status === 'voided') return '已作废';
-  return cardStatusLabel(status);
-}
-
 function RecordRow({ record }: { record: IeltsExamSetRecord }) {
-  const lines = recordScoreLines(record.scores);
+  const ongoing = isOngoingExamStatus(record.status);
+  const lines = record.status === 'voided' ? [] : recordScoreLines(record.scores);
   const submitted =
     typeof record.submittedAt === 'number' ? formatEpochMs(record.submittedAt) : null;
+  const href = ongoing ? `/ielts/exam/${record.attemptId}` : `/ielts/records/${record.attemptId}`;
   return (
     <div className="ielts-record-row">
       <Text type="body">
-        {recordKindLabel(record.kind)} · {recordStatusLabel(record.status)}
-        {record.countsForPortrait ? ' · 计入水平' : ''}
+        {examKindLabel(record.kind)} · {examAttemptStatusLabel(record.status)}
+        {record.status === 'voided'
+          ? ' · 不计入成绩'
+          : record.countsForPortrait
+            ? ' · 计入水平'
+            : ''}
       </Text>
       {submitted ? <Text type="supporting">{submitted}</Text> : null}
       {lines.length > 0 ? <Text type="supporting">{lines.join(' · ')}</Text> : null}
+      <Link to={href} className="shell-link">
+        {ongoing ? '继续考试' : '查看报告'}
+      </Link>
     </div>
   );
 }
@@ -475,9 +470,16 @@ export default function SetPracticePage() {
 
       <Card padding={4}>
         <Stack gap={3}>
-          <Heading level={4}>
-            <span id="records">本套记录</span>
-          </Heading>
+          <Stack direction="horizontal" hAlign="between" vAlign="center" gap={2} wrap="wrap">
+            <Heading level={4}>
+              <span id="records">本套记录</span>
+            </Heading>
+            {isAuthenticated ? (
+              <Link to={`/ielts/records?setId=${encodeURIComponent(setId)}`} className="shell-link">
+                全部记录
+              </Link>
+            ) : null}
+          </Stack>
           {!isAuthenticated ? (
             <Text type="supporting">登录后可以查看本套考试记录。</Text>
           ) : records.length === 0 ? (

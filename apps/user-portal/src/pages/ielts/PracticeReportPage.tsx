@@ -170,7 +170,7 @@ export default function PracticeReportPage() {
                   className="shell-cta shell-cta-sm shell-cta-ghost"
                   onClick={() => navigate(`/ielts/wrong-questions/${wq.wqId}`)}
                 >
-                  去重做
+                  查看解析
                 </button>
               </Stack>
             ))}

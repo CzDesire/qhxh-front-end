@@ -185,3 +185,126 @@ export async function abandonExam(
 ): Promise<ExamSubmitResult> {
   return submitExam(attemptId, sessionEpoch, 'abandon');
 }
+
+/** GET /exams 的一行。时间是 epoch 毫秒。scores 缺科为 null，不是 0。 */
+export interface ExamRecordScores {
+  listening: number | null;
+  reading: number | null;
+  writing: number | null;
+  speaking: number | null;
+  overall: number | null;
+}
+
+export interface ExamRecord {
+  attemptId: string;
+  setId: string;
+  setTitle: string | null;
+  examType: string | null;
+  kind: string;
+  status: string;
+  submittedAt: number | null;
+  durationMs: number | null;
+  countsForPortrait: boolean;
+  scores: ExamRecordScores | null;
+  voidReason: string | null;
+}
+
+export interface ExamNotice {
+  id: string;
+  attemptId: string;
+  kind: string;
+  createdAt: number;
+}
+
+export interface ExamRecordList {
+  rows: ExamRecord[];
+  unreadNotices: ExamNotice[];
+}
+
+export interface ExamRecordQuery {
+  status?: string;
+  setId?: string;
+  from?: number;
+  to?: number;
+  pageNum?: number;
+  pageSize?: number;
+}
+
+export interface ExamReportScores extends ExamRecordScores {
+  writingState?: string | null;
+}
+
+export interface ExamReportItem {
+  questionId: string;
+  qNo: number | null;
+  skill: string;
+  qType: string;
+  stem: string | null;
+  userAnswer: string | string[] | null;
+  correct: boolean | null;
+  correctAnswer: string | string[] | null;
+  locator: string | null;
+  explanation: string | null;
+  diagnosis: string | null;
+}
+
+export interface ExamReportEssay {
+  questionId: string;
+  taskNo: number | null;
+  taskKind: string | null;
+  text: string;
+  wordCount: number | null;
+  minWords: number | null;
+  modelAnswer?: string | null;
+}
+
+export interface ExamAudioReplay {
+  url: string;
+  expiresInSec: number;
+}
+
+export interface ExamReport {
+  attemptId: string;
+  kind: string;
+  status: string;
+  examType: string | null;
+  setId: string;
+  submittedAt: number | null;
+  submitReason: string | null;
+  durationMs: number | null;
+  voidReason: string | null;
+  disclaimer: string | null;
+  scores: ExamReportScores | null;
+  teacherScore: unknown;
+  writingNotice: string | null;
+  items: ExamReportItem[] | null;
+  essays: ExamReportEssay[] | null;
+  audioReplay: ExamAudioReplay | null;
+  notes: string;
+  portrait: unknown;
+  notesFromTeachers: unknown[];
+}
+
+export async function fetchExamRecords(query: ExamRecordQuery = {}): Promise<ExamRecordList> {
+  const params: Record<string, string | number> = {};
+  if (query.status) params.status = query.status;
+  if (query.setId) params.setId = query.setId;
+  if (typeof query.from === 'number' && Number.isFinite(query.from)) params.from = query.from;
+  if (typeof query.to === 'number' && Number.isFinite(query.to)) params.to = query.to;
+  if (typeof query.pageNum === 'number' && Number.isFinite(query.pageNum))
+    params.pageNum = query.pageNum;
+  if (typeof query.pageSize === 'number' && Number.isFinite(query.pageSize)) {
+    params.pageSize = query.pageSize;
+  }
+  const res = await apiClient.get(ieltsPath('exams'), { params });
+  const data = unwrapApiData<Partial<ExamRecordList> | null>(res);
+  return {
+    rows: Array.isArray(data?.rows) ? data.rows : [],
+    unreadNotices: Array.isArray(data?.unreadNotices) ? data.unreadNotices : [],
+  };
+}
+
+export async function fetchExamReport(attemptId: string): Promise<ExamReport> {
+  const res = await apiClient.get(ieltsPath('exams', attemptId, 'report'));
+  return unwrapApiData<ExamReport>(res);
+}

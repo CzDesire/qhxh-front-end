@@ -49,7 +49,7 @@ export default function WrongQuestionsPage() {
             会员
           </p>
           <h1 className="shell-display">该功能需要开通完整练习</h1>
-          <p>开通后可查看错题集并重做巩固。</p>
+          <p>开通后可查看错题集和解析。</p>
           <button type="button" className="shell-cta" onClick={() => setUnlockOpen(true)}>
             了解会员
           </button>
@@ -163,7 +163,7 @@ export default function WrongQuestionsPage() {
                     className="shell-cta shell-cta-sm"
                     onClick={() => navigate(`/ielts/wrong-questions/${item.wqId}`)}
                   >
-                    重做
+                    查看解析
                   </button>
                   <button
                     type="button"

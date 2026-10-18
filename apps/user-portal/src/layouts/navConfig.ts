@@ -16,6 +16,7 @@ function defaultIsActive(to: string, pathname: string) {
 function isExamLibraryPath(pathname: string) {
   if (pathname === '/ielts') return true;
   if (pathname.startsWith('/ielts/practice')) return true;
+  if (pathname.startsWith('/ielts/records')) return true;
   if (pathname.startsWith('/ielts/papers')) return true;
   // 兼容旧练习报告路径（非学习报告 /ielts/report）
   if (/^\/ielts\/report\/[^/]+/.test(pathname)) return true;

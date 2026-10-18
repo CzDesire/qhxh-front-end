@@ -18,6 +18,8 @@ interface AudioPlayerProps {
   seekTo?: number | null;
   paused?: boolean;
   onProgress?: (seconds: number) => void;
+  /** 加载或播放失败。报告页用来重新拉取签名地址，不写入本地存储。 */
+  onError?: () => void;
   ratesEnabled?: boolean;
   style?: React.CSSProperties;
 }
@@ -36,6 +38,7 @@ export function AudioPlayer({
   seekTo,
   paused = false,
   onProgress,
+  onError,
   ratesEnabled = true,
   style,
 }: AudioPlayerProps) {
@@ -53,6 +56,8 @@ export function AudioPlayer({
   pausedRef.current = paused;
   const sources = [src, fallbackSrc].filter((s): s is string => Boolean(s && String(s).trim()));
   const sourceIdentity = audioSourcesIdentity(sources);
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   useEffect(() => {
     if (!sourceIdentity) {
@@ -65,6 +70,7 @@ export function AudioPlayer({
     }
     const shouldResume =
       (playingRef.current || Boolean(howlRef.current?.playing())) && !pausedRef.current;
+    let alive = true;
     const howl = new Howl({
       src: sources,
       html5: true,
@@ -83,6 +89,11 @@ export function AudioPlayer({
       onloaderror: () => {
         setPlaying(false);
         setDuration(0);
+        if (alive) onErrorRef.current?.();
+      },
+      onplayerror: () => {
+        setPlaying(false);
+        if (alive) onErrorRef.current?.();
       },
       onend: () => setPlaying(false),
     });
@@ -90,6 +101,7 @@ export function AudioPlayer({
     howl.rate(RATES[rateIndex]);
 
     return () => {
+      alive = false;
       howl.unload();
       howlRef.current = null;
     };

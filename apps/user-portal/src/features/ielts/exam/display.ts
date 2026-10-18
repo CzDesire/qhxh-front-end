@@ -44,6 +44,77 @@ export function formatEpochMs(ms: number): string {
   return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** 时长毫秒，不是时间戳。 */
+export function formatDurationMs(ms: number | null | undefined): string | null {
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return null;
+  const totalSeconds = Math.floor(ms / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours}小时${minutes}分${seconds}秒`;
+  return `${minutes}分${seconds}秒`;
+}
+
+/**
+ * 日历日转 epoch 毫秒，用年月日构造，不用 Date.parse。
+ * end 为当天 23:59:59.999，便于把结束日包含进 submittedAt 筛选。
+ */
+export function calendarDayEpoch(value: string, end: boolean): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const date = end
+    ? new Date(year, month - 1, day, 23, 59, 59, 999)
+    : new Date(year, month - 1, day, 0, 0, 0, 0);
+  const ms = date.getTime();
+  if (!Number.isFinite(ms)) return null;
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return null;
+  }
+  return ms;
+}
+
+export const EXAM_SCORE_DISCLAIMER = '这是模拟分，不是雅思官方成绩';
+export const EXAM_WRITING_SAVED_NOTICE = '作文已保存，评分开放后出现在本页';
+export const EXAM_NO_SOURCE_NOTICE = '原文未入库，暂无定位和错因';
+
+export function examKindLabel(kind: string): string {
+  if (kind === 'lrw') return '笔试';
+  if (kind === 'speaking') return '口语';
+  if (kind === 'preview') return '试考';
+  return kind;
+}
+
+export function examAttemptStatusLabel(status: string): string {
+  if (status === 'pending_playback' || status === 'in_progress') return '进行中';
+  if (status === 'submitted' || status === 'scoring') return '判分中';
+  if (status === 'scored') return '已出分';
+  if (status === 'score_failed') return '判分失败';
+  if (status === 'voided') return '已作废';
+  return cardStatusLabel(status);
+}
+
+export function isOngoingExamStatus(status: string): boolean {
+  return status === 'pending_playback' || status === 'in_progress';
+}
+
+export function formatExamAnswer(value: unknown): string {
+  if (typeof value === 'string') {
+    const text = value.trim();
+    return text || '未作答';
+  }
+  if (Array.isArray(value)) {
+    const parts = value
+      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      .map((item) => item.trim());
+    return parts.length > 0 ? parts.join('、') : '未作答';
+  }
+  return '未作答';
+}
+
 function shownNumber(value: number | null | undefined): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   return String(value);
@@ -68,19 +139,33 @@ export function portraitLines(score: IeltsExamPortraitScore | null | undefined):
   return lines;
 }
 
-export function recordScoreLines(scores: IeltsExamRecordScores | null | undefined): string[] {
+function shownBand(value: number | null | undefined): string | null {
+  const text = shownNumber(value);
+  if (text == null || Number(text) === 0) return null;
+  return text;
+}
+
+/** null 不显示成 0，0 分也不占位，缺科不平均进总分。写作 null 写「未评分」。 */
+export function examScoreEntries(
+  scores: IeltsExamRecordScores | null | undefined,
+): Array<{ label: string; value: string }> {
   if (!scores) return [];
-  const lines: string[] = [];
-  const add = (label: string, value: number | null) => {
-    const text = shownNumber(value);
-    if (text != null) lines.push(`${label} ${text}`);
+  const entries: Array<{ label: string; value: string }> = [];
+  const add = (label: string, value: number | null | undefined) => {
+    const text = shownBand(value);
+    if (text != null) entries.push({ label, value: text });
   };
   add('听力', scores.listening);
   add('阅读', scores.reading);
-  add('写作', scores.writing);
+  if (scores.writing == null) entries.push({ label: '写作', value: '未评分' });
+  else add('写作', scores.writing);
   add('口语', scores.speaking);
   add('总分', scores.overall);
-  return lines;
+  return entries;
+}
+
+export function recordScoreLines(scores: IeltsExamRecordScores | null | undefined): string[] {
+  return examScoreEntries(scores).map((entry) => `${entry.label} ${entry.value}`);
 }
 
 export type ExamCardAction = 'start' | 'continue' | 'records';

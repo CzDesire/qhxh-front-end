@@ -66,17 +66,3 @@ export function useMasterWrongQuestion() {
     },
   });
 }
-
-export function useRetryWrongQuestion() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ wqId, answer }: { wqId: string; answer: unknown }) => {
-      const res = await apiClient.post(ieltsPath('wrong-questions', wqId, 'retry'), { answer });
-      return unwrapApiData<{ correct: boolean; explanation?: string }>(res);
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['ielts', 'wrong-questions'] });
-      qc.invalidateQueries({ queryKey: ['ielts', 'wrong-stats'] });
-    },
-  });
-}

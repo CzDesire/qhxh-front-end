@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Grid, Stack, Thinking } from '@qhxh/ui';
 import type { IeltsSetListItem } from '@qhxh/types';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
@@ -221,6 +221,13 @@ export default function PracticeListPage() {
           </div>
           <h1 className="shell-display">雅思真题</h1>
           <p className="ielts-lede">听力、阅读、写作连续一场。口语另行，当前未开放。</p>
+          {isAuthenticated ? (
+            <p className="ielts-lede">
+              <Link to="/ielts/records" className="shell-link">
+                我的考试记录
+              </Link>
+            </p>
+          ) : null}
         </div>
         {setCount ? <p className="ielts-status-line">题库 {setCount} 套</p> : null}
       </div>

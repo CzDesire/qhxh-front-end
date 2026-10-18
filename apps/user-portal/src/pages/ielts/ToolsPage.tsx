@@ -82,7 +82,7 @@ const TOOLS: ToolItem[] = [
     key: 'wrong',
     group: 'review',
     label: '错题集',
-    story: '重做错题、标掌握，把每一个知识点收口。',
+    story: '查看解析、标掌握，把每一个知识点收口。',
     path: '/ielts/wrong-questions',
     paid: true,
     tone: 'c18',
