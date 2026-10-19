@@ -8,6 +8,7 @@ import {
   CalendarClock,
   CalendarDays,
   BookOpen,
+  Inbox,
   TrendingUp,
   StickyNote,
   LayoutDashboard,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { RouterLink } from '../components/RouterLink';
 import { useDashboard } from '../features/teacher/hooks/useDashboard';
+import { useTeacherInbox } from '../features/teacher/hooks/useTeacherIelts';
 
 const MENU_ITEMS = [
   { path: '/', title: '首页', icon: LayoutDashboard },
@@ -27,6 +29,7 @@ const MENU_ITEMS = [
   { path: '/class-materials', title: '资料', icon: FolderOpen },
   { path: '/sprint', title: '满绩冲刺', icon: Rocket, badgeKey: 'sprint' as const },
   { path: '/grading', title: '批改', icon: ClipboardCheck, badgeKey: 'pending' as const },
+  { path: '/ielts-inbox', title: '雅思待看', icon: Inbox, badgeKey: 'inbox' as const },
   { path: '/progress', title: '学生进度', icon: TrendingUp },
   { path: '/classroom', title: '课堂', icon: Presentation },
   { path: '/notes', title: '笔记', icon: StickyNote },
@@ -41,8 +44,10 @@ export function Sidebar() {
   const { logout } = useAuth();
   const location = useLocation();
   const { data } = useDashboard();
+  const { data: inbox } = useTeacherInbox();
   const pending = data?.pendingGrading ?? 0;
   const pendingSprint = data?.pendingSprintTasks ?? 0;
+  const pendingIelts = inbox?.count ?? 0;
 
   return (
     <SideNav
@@ -63,6 +68,8 @@ export function Sidebar() {
                 <Badge label={String(pending)} variant="warning" />
               ) : item.badgeKey === 'sprint' && pendingSprint > 0 ? (
                 <Badge label={String(pendingSprint)} variant="warning" />
+              ) : item.badgeKey === 'inbox' && pendingIelts > 0 ? (
+                <Badge label={String(pendingIelts)} variant="warning" />
               ) : undefined
             }
           />

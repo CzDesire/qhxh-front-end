@@ -1,12 +1,15 @@
 /** 教师端 DTO — 与 PRD-Module-06 对齐 */
 
 export type HomeworkStatus = 'draft' | 'published' | 'expired' | 'withdrawn';
+export type HomeworkType = 'general' | 'ielts_set';
 
 export interface HomeworkDto {
   id: number;
   title: string;
   description: string;
   subject?: string;
+  hwType?: HomeworkType;
+  setId?: number | null;
   courseId?: number;
   courseName?: string;
   attachmentUrls: string[];
@@ -123,6 +126,8 @@ export interface HomeworkFormPayload {
   title: string;
   description: string;
   subject?: string;
+  hwType?: HomeworkType;
+  setId?: number | null;
   courseId?: number;
   attachmentUrls?: string[];
   dueAt: string;

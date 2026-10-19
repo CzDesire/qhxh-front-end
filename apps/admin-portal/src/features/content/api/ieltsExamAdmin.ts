@@ -459,3 +459,67 @@ export async function fetchAdminAttempt(attemptId: string): Promise<AdminAttempt
   const data = await apiClient.get(adminPath('ielts', 'ielts', 'attempts', attemptId));
   return asDetail(data);
 }
+
+export interface AdminAttemptVoidResult {
+  attemptId: string;
+  status: string;
+  voidReason: string | null;
+  voidedAt: number | null;
+  countsForPortrait: false;
+}
+
+export interface AdminAttemptDeleteResult {
+  attemptId: string;
+  mode: 'recording' | 'full';
+  deletedAt: number | null;
+}
+
+function asVoidResult(raw: unknown): AdminAttemptVoidResult {
+  const row = asRecord(raw);
+  return {
+    attemptId: row.attemptId == null ? '' : String(row.attemptId),
+    status: typeof row.status === 'string' ? row.status : '',
+    voidReason: typeof row.voidReason === 'string' ? row.voidReason : null,
+    voidedAt: scoreOrNull(row.voidedAt),
+    countsForPortrait: false,
+  };
+}
+
+function asDeleteResult(raw: unknown): AdminAttemptDeleteResult {
+  const row = asRecord(raw);
+  return {
+    attemptId: row.attemptId == null ? '' : String(row.attemptId),
+    mode: row.mode === 'full' ? 'full' : 'recording',
+    deletedAt: scoreOrNull(row.deletedAt),
+  };
+}
+
+/**
+ * 作废：保留场次和答案，只改 status/voidReason，并取消判分任务。
+ * 不等于删除；原因必填 1–500 字。
+ */
+export async function voidAdminAttempt(
+  attemptId: string,
+  reason: string,
+): Promise<AdminAttemptVoidResult> {
+  const data = await apiClient.post(adminPath('ielts', 'ielts', 'attempts', attemptId, 'void'), {
+    reason: reason.trim(),
+  });
+  return asVoidResult(data);
+}
+
+/**
+ * 合规删除：recording 仅删除录音和音频授权；full 还清空答案/作文/笔记并打 deletedAt。
+ * 删除不等于作废，必须显式选择 mode 并填写原因。
+ */
+export async function deleteAdminAttempt(
+  attemptId: string,
+  mode: 'recording' | 'full',
+  reason: string,
+): Promise<AdminAttemptDeleteResult> {
+  const data = await apiClient.post(adminPath('ielts', 'ielts', 'attempts', attemptId, 'delete'), {
+    mode,
+    reason: reason.trim(),
+  });
+  return asDeleteResult(data);
+}

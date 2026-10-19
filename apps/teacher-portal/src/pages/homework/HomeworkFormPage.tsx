@@ -14,10 +14,8 @@ import {
 } from '@qhxh/ui';
 import { ArrowLeft } from 'lucide-react';
 import type { DateTimeInputProps } from '@astryxdesign/core';
-import {
-  useHomeworkDetail,
-  useHomeworkMutations,
-} from '../../features/teacher/hooks/useHomework';
+import { useHomeworkDetail, useHomeworkMutations } from '../../features/teacher/hooks/useHomework';
+import { useAvailableExamSets } from '../../features/teacher/hooks/useTeacherIelts';
 import { useStudents } from '../../features/teacher/hooks/useStudents';
 import { useCourses } from '../../features/teacher/hooks/useCourses';
 
@@ -25,6 +23,8 @@ interface FormState {
   title: string;
   description: string;
   subject: string;
+  hwType: 'general' | 'ielts_set';
+  setId?: number;
   courseId?: number;
   dueAt: string;
   assignedStudentIds: number[];
@@ -35,12 +35,21 @@ const DEFAULT: FormState = {
   title: '',
   description: '',
   subject: 'IELTS',
+  hwType: 'general',
   dueAt: '',
   assignedStudentIds: [],
   status: 'published',
 };
 
 const SUBJECTS = ['IELTS', 'A-Level', '其他'];
+const HOMEWORK_TYPES: Array<{ value: FormState['hwType']; label: string }> = [
+  { value: 'general', label: '普通作业' },
+  { value: 'ielts_set', label: '雅思套题' },
+];
+const HOMEWORK_TYPE_LABEL: Record<FormState['hwType'], string> = {
+  general: '普通作业',
+  ielts_set: '雅思套题',
+};
 
 export default function HomeworkFormPage() {
   const navigate = useNavigate();
@@ -51,6 +60,7 @@ export default function HomeworkFormPage() {
   const detail = useHomeworkDetail(homeworkId);
   const students = useStudents();
   const courses = useCourses();
+  const examSets = useAvailableExamSets();
   const { create, update } = useHomeworkMutations();
 
   const [values, setValues] = useState<FormState>(DEFAULT);
@@ -62,6 +72,8 @@ export default function HomeworkFormPage() {
         title: detail.data.title,
         description: detail.data.description,
         subject: detail.data.subject || 'IELTS',
+        hwType: detail.data.hwType === 'ielts_set' ? 'ielts_set' : 'general',
+        setId: detail.data.setId ?? undefined,
         courseId: detail.data.courseId,
         dueAt: detail.data.dueAt,
         assignedStudentIds: detail.data.assignedStudentIds || [],
@@ -74,7 +86,11 @@ export default function HomeworkFormPage() {
   const isExpired = detail.data?.status === 'expired';
 
   const studentOptions = useMemo(
-    () => (students.data || []).map((s) => ({ id: s.id, label: `${s.name}${s.subject ? ` · ${s.subject}` : ''}` })),
+    () =>
+      (students.data || []).map((s) => ({
+        id: s.id,
+        label: `${s.name}${s.subject ? ` · ${s.subject}` : ''}`,
+      })),
     [students.data],
   );
 
@@ -86,10 +102,25 @@ export default function HomeworkFormPage() {
     [courses.data],
   );
 
+  const examSetOptions = useMemo(
+    () =>
+      (examSets.data || []).map((set) => ({
+        id: Number(set.setId),
+        label: [set.title, set.date].filter(Boolean).join(' · '),
+      })),
+    [examSets.data],
+  );
+
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
   };
+
+  // 编辑旧作业时，原套题可能已不在 ready/reviewable；必须重新选择才能提交。
+  const selectedSetMissing =
+    Boolean(values.setId) &&
+    !examSets.isLoading &&
+    !examSetOptions.some((set) => set.id === values.setId);
 
   const validate = () => {
     const next: Partial<Record<keyof FormState, string>> = {};
@@ -98,6 +129,11 @@ export default function HomeworkFormPage() {
     }
     if (!values.description.trim()) {
       next.description = '请填写作业说明';
+    }
+    if (values.hwType === 'ielts_set' && (!values.setId || selectedSetMissing)) {
+      next.setId = selectedSetMissing
+        ? '当前套题不在可布置范围，请重新选择'
+        : '雅思套题作业必须选择套题';
     }
     if (!values.dueAt) {
       next.dueAt = '请选择截止时间';
@@ -122,6 +158,14 @@ export default function HomeworkFormPage() {
         setErrors({ title: '草稿也需填写标题' });
         return;
       }
+      if (payload.hwType === 'ielts_set' && (!payload.setId || selectedSetMissing)) {
+        setErrors({
+          setId: selectedSetMissing
+            ? '当前套题不在可布置范围，请重新选择'
+            : '雅思套题作业必须选择套题',
+        });
+        return;
+      }
     } else if (!validate()) {
       return;
     }
@@ -130,6 +174,8 @@ export default function HomeworkFormPage() {
       title: payload.title.trim(),
       description: payload.description.trim(),
       subject: payload.subject,
+      hwType: payload.hwType,
+      setId: payload.hwType === 'ielts_set' ? (payload.setId ?? undefined) : undefined,
       courseId: payload.courseId || undefined,
       dueAt: payload.dueAt,
       assignedStudentIds: payload.assignedStudentIds,
@@ -194,11 +240,21 @@ export default function HomeworkFormPage() {
               onChange={(v) => setField('subject', v)}
             />
             <Selector
+              label="作业类型"
+              options={HOMEWORK_TYPES.map((type) => type.label)}
+              value={HOMEWORK_TYPE_LABEL[values.hwType]}
+              onChange={(label) => {
+                const found = HOMEWORK_TYPES.find((type) => type.label === label);
+                const nextType = found?.value ?? 'general';
+                setField('hwType', nextType);
+                if (nextType === 'general') setField('setId', undefined);
+              }}
+            />
+            <Selector
               label="关联课程（可选）"
               options={courseOptions.map((c) => c.label)}
               value={
-                courseOptions.find((c) => c.id === (values.courseId || 0))?.label ||
-                '不关联课程'
+                courseOptions.find((c) => c.id === (values.courseId || 0))?.label || '不关联课程'
               }
               onChange={(label) => {
                 const found = courseOptions.find((c) => c.label === label);
@@ -207,6 +263,34 @@ export default function HomeworkFormPage() {
             />
           </Stack>
 
+          {values.hwType === 'ielts_set' ? (
+            <Stack gap={1}>
+              <Selector
+                label="雅思套题"
+                options={['请选择套题', ...examSetOptions.map((set) => set.label)]}
+                value={examSetOptions.find((set) => set.id === values.setId)?.label ?? '请选择套题'}
+                onChange={(label) => {
+                  const found = examSetOptions.find((set) => set.label === label);
+                  setField('setId', found?.id);
+                }}
+                description={
+                  examSets.isLoading
+                    ? '正在加载可用套题…'
+                    : selectedSetMissing
+                      ? '当前套题不在可布置范围，请重新选择'
+                      : examSetOptions.length === 0
+                        ? '暂无 ready / reviewable 的套题'
+                        : '只列出已就绪或可复核的套题'
+                }
+              />
+              {errors.setId ? (
+                <Text type="supporting" style={{ color: 'var(--color-error)' }}>
+                  {errors.setId}
+                </Text>
+              ) : null}
+            </Stack>
+          ) : null}
+
           <TextArea
             label="说明"
             value={values.description}
@@ -214,9 +298,7 @@ export default function HomeworkFormPage() {
             placeholder="作业要求与说明"
             rows={5}
             isRequired
-            status={
-              errors.description ? { type: 'error', message: errors.description } : undefined
-            }
+            status={errors.description ? { type: 'error', message: errors.description } : undefined}
           />
 
           <DateTimeInput
@@ -232,9 +314,7 @@ export default function HomeworkFormPage() {
           ) : null}
 
           <Stack gap={2}>
-            <Text type="label">
-              指派学员 {hasSubmissions ? '（已有提交，不可修改名单）' : ''}
-            </Text>
+            <Text type="label">指派学员 {hasSubmissions ? '（已有提交，不可修改名单）' : ''}</Text>
             {studentOptions.length === 0 ? (
               <Text type="supporting">暂无学员，请先联系管理员排课</Text>
             ) : (

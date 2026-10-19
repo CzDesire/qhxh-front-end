@@ -27,6 +27,9 @@ const ClassMaterialFormPage = lazyWithRetry(
   () => import('../pages/resources/ClassMaterialFormPage'),
 );
 const ProgressPage = lazyWithRetry(() => import('../pages/progress/ProgressPage'));
+const InboxPage = lazyWithRetry(() => import('../pages/ielts/InboxPage'));
+const StudentIeltsPage = lazyWithRetry(() => import('../pages/ielts/StudentIeltsPage'));
+const AttemptDetailPage = lazyWithRetry(() => import('../pages/ielts/AttemptDetailPage'));
 const NotesPage = lazyWithRetry(() => import('../pages/notes/NotesPage'));
 const SprintListPage = lazyWithRetry(() => import('../pages/sprint/SprintListPage'));
 const SprintDetailPage = lazyWithRetry(() => import('../pages/sprint/SprintDetailPage'));
@@ -212,6 +215,30 @@ export function AppRouter() {
                           element: (
                             <SuspensePage>
                               <ProgressPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/progress/:studentId/ielts',
+                          element: (
+                            <SuspensePage>
+                              <StudentIeltsPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/progress/:studentId/ielts/:attemptId',
+                          element: (
+                            <SuspensePage>
+                              <AttemptDetailPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/ielts-inbox',
+                          element: (
+                            <SuspensePage>
+                              <InboxPage />
                             </SuspensePage>
                           ),
                         },

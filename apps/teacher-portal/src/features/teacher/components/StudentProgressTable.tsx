@@ -2,6 +2,7 @@ import { Badge, EmptyState, Stack, Table, Text } from '@qhxh/ui';
 import { proportional } from '@astryxdesign/core';
 import type { TableColumn } from '@astryxdesign/core';
 import type { StudentProgressDto } from '@qhxh/types';
+import { RouterLink } from '../../../components/RouterLink';
 import {
   PROGRESS_STATUS_LABEL,
   PROGRESS_STATUS_VARIANT,
@@ -53,6 +54,22 @@ export function StudentProgressTable({ data, loading, onView }: StudentProgressT
           <Badge label={PROGRESS_STATUS_LABEL[status]} variant={PROGRESS_STATUS_VARIANT[status]} />
         );
       },
+    },
+    {
+      key: 'ielts',
+      header: '雅思记录',
+      width: proportional(1),
+      renderCell: (row) =>
+        row.studentId > 0 ? (
+          <RouterLink
+            href={`/progress/${row.studentId}/ielts`}
+            style={{ color: 'var(--color-link)', font: 'inherit' }}
+          >
+            雅思记录
+          </RouterLink>
+        ) : (
+          '-'
+        ),
     },
   ];
 

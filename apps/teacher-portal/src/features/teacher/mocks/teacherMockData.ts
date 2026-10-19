@@ -334,6 +334,8 @@ export function createMockHomework(payload: {
   title: string;
   description: string;
   subject?: string;
+  hwType?: 'general' | 'ielts_set';
+  setId?: number | null;
   courseId?: number;
   attachmentUrls?: string[];
   dueAt: string;
@@ -347,6 +349,8 @@ export function createMockHomework(payload: {
     title: payload.title,
     description: payload.description,
     subject: payload.subject,
+    hwType: payload.hwType ?? 'general',
+    setId: payload.setId ?? null,
     courseId: payload.courseId,
     courseName: course?.title,
     attachmentUrls: payload.attachmentUrls || [],

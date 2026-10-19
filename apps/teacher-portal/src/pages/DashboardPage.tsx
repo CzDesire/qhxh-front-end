@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, EmptyState, Grid, Stack, StatCard, Text, Thinking } from '@qhxh/ui';
-import { BookOpen, CalendarDays, TrendingUp } from 'lucide-react';
+import { BookOpen, CalendarDays, Inbox, TrendingUp } from 'lucide-react';
 import { useDashboard } from '../features/teacher/hooks/useDashboard';
+import { useTeacherInbox } from '../features/teacher/hooks/useTeacherIelts';
 import { getClassInEnterState, openClassIn } from '../features/teacher/utils/classin';
 import { formatDateTime, formatTime } from '../features/teacher/utils/format';
 import type { ScheduleDto } from '@qhxh/types';
@@ -27,6 +28,8 @@ function EnterClassroomButton({ schedule }: { schedule: ScheduleDto }) {
 export default function DashboardPage() {
   const navigate = useNavigate();
   const { data, isLoading, isError, refetch } = useDashboard();
+  const { data: inbox } = useTeacherInbox();
+  const inboxCount = inbox?.count ?? 0;
 
   if (isLoading) return <Thinking variant="page" />;
 
@@ -174,6 +177,12 @@ export default function DashboardPage() {
               icon={<TrendingUp size={16} />}
               variant="secondary"
               onClick={() => navigate('/progress')}
+            />
+            <Button
+              label={`雅思待看${inboxCount > 0 ? `（${inboxCount}）` : ''}`}
+              icon={<Inbox size={16} />}
+              variant="secondary"
+              onClick={() => navigate('/ielts-inbox')}
             />
           </Stack>
         </Stack>
