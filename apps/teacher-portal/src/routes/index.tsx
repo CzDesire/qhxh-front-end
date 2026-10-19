@@ -30,6 +30,7 @@ const ProgressPage = lazyWithRetry(() => import('../pages/progress/ProgressPage'
 const InboxPage = lazyWithRetry(() => import('../pages/ielts/InboxPage'));
 const StudentIeltsPage = lazyWithRetry(() => import('../pages/ielts/StudentIeltsPage'));
 const AttemptDetailPage = lazyWithRetry(() => import('../pages/ielts/AttemptDetailPage'));
+const SetDistributionPage = lazyWithRetry(() => import('../pages/ielts/SetDistributionPage'));
 const NotesPage = lazyWithRetry(() => import('../pages/notes/NotesPage'));
 const SprintListPage = lazyWithRetry(() => import('../pages/sprint/SprintListPage'));
 const SprintDetailPage = lazyWithRetry(() => import('../pages/sprint/SprintDetailPage'));
@@ -239,6 +240,22 @@ export function AppRouter() {
                           element: (
                             <SuspensePage>
                               <InboxPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/ielts-distribution',
+                          element: (
+                            <SuspensePage>
+                              <SetDistributionPage />
+                            </SuspensePage>
+                          ),
+                        },
+                        {
+                          path: '/ielts-distribution/:setId',
+                          element: (
+                            <SuspensePage>
+                              <SetDistributionPage />
                             </SuspensePage>
                           ),
                         },

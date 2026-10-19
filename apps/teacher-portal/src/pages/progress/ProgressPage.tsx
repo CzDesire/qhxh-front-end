@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Selector, Stack, TextInput } from '@qhxh/ui';
+import { useNavigate } from 'react-router-dom';
+import { Button, Selector, Stack, TextInput } from '@qhxh/ui';
 import { Search } from 'lucide-react';
 import { PageHeader } from '../../features/teacher/components/PageHeader';
 import { StudentProgressTable } from '../../features/teacher/components/StudentProgressTable';
@@ -18,6 +19,7 @@ const TIME_LABEL: Record<string, (typeof TIME_LABELS)[number]> = {
 };
 
 export default function ProgressPage() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [timeRange, setTimeRange] = useState('30d');
   const { data, isLoading } = useStudentProgress(timeRange);
@@ -31,6 +33,14 @@ export default function ProgressPage() {
       <PageHeader
         title="学生进度"
         description="名下学员练习概况，定位需关注学员"
+        extra={
+          <Button
+            label="雅思班级对照"
+            size="sm"
+            variant="secondary"
+            onClick={() => navigate('/ielts-distribution')}
+          />
+        }
       />
 
       <Stack direction="horizontal" gap={3} vAlign="center" wrap="wrap">
@@ -48,9 +58,7 @@ export default function ProgressPage() {
           isLabelHidden
           options={[...TIME_LABELS]}
           value={TIME_LABEL[timeRange] || '近 30 天'}
-          onChange={(label) =>
-            setTimeRange(TIME_VALUE[label as keyof typeof TIME_VALUE] || '30d')
-          }
+          onChange={(label) => setTimeRange(TIME_VALUE[label as keyof typeof TIME_VALUE] || '30d')}
         />
       </Stack>
 

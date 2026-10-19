@@ -15,6 +15,7 @@ import {
   Rocket,
   FileText,
   FolderOpen,
+  BarChart3,
 } from 'lucide-react';
 import { RouterLink } from '../components/RouterLink';
 import { useDashboard } from '../features/teacher/hooks/useDashboard';
@@ -30,6 +31,7 @@ const MENU_ITEMS = [
   { path: '/sprint', title: '满绩冲刺', icon: Rocket, badgeKey: 'sprint' as const },
   { path: '/grading', title: '批改', icon: ClipboardCheck, badgeKey: 'pending' as const },
   { path: '/ielts-inbox', title: '雅思待看', icon: Inbox, badgeKey: 'inbox' as const },
+  { path: '/ielts-distribution', title: '班级对照', icon: BarChart3 },
   { path: '/progress', title: '学生进度', icon: TrendingUp },
   { path: '/classroom', title: '课堂', icon: Presentation },
   { path: '/notes', title: '笔记', icon: StickyNote },

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   calendarDayEpoch,
+  distributionBandText,
+  ieltsSkillLabel,
   inboxReasonLabel,
   isValidTeacherBand,
   teacherBandError,
@@ -61,5 +63,24 @@ describe('teacherScoreValue', () => {
     expect(teacherScoreValue({ band: null })).toBeNull();
     expect(teacherScoreValue(undefined)).toBeNull();
     expect(teacherScoreValue('6.5')).toBeNull();
+  });
+});
+
+describe('distribution labels', () => {
+  it('maps the four skills and keeps unknown values', () => {
+    expect(ieltsSkillLabel('listening')).toBe('听力');
+    expect(ieltsSkillLabel('reading')).toBe('阅读');
+    expect(ieltsSkillLabel('writing')).toBe('写作');
+    expect(ieltsSkillLabel('speaking')).toBe('口语');
+    expect(ieltsSkillLabel('other')).toBe('other');
+    expect(ieltsSkillLabel(null)).toBe('-');
+  });
+
+  it('shows a dash for missing bands instead of zero', () => {
+    expect(distributionBandText(6.5)).toBe('6.5');
+    expect(distributionBandText(6)).toBe('6');
+    expect(distributionBandText(null)).toBe('—');
+    expect(distributionBandText(undefined)).toBe('—');
+    expect(distributionBandText(Number.NaN)).toBe('—');
   });
 });

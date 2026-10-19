@@ -62,6 +62,24 @@ export function examTypeLabel(examType: string | null | undefined): string | nul
   return null;
 }
 
+const SKILL_LABEL: Record<string, string> = {
+  listening: '听力',
+  reading: '阅读',
+  writing: '写作',
+  speaking: '口语',
+};
+
+export function ieltsSkillLabel(skill: string | null | undefined): string {
+  if (!skill) return '-';
+  return SKILL_LABEL[skill] ?? skill;
+}
+
+/** 服务端 mean/band 为 null 时显示破折号，不补 0；数值原样展示。 */
+export function distributionBandText(value: number | null | undefined): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  return String(value);
+}
+
 /** epoch 毫秒；无效值显示 '-'。不做字符串日期解析。 */
 export function formatEpochMs(ms: number | null | undefined): string {
   if (typeof ms !== 'number' || !Number.isFinite(ms)) return '-';

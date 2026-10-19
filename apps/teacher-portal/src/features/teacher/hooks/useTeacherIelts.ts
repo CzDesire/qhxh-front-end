@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BusinessError } from '@qhxh/api';
 import {
   fetchAvailableExamSets,
+  fetchIeltsDistribution,
   fetchTeacherAttempt,
   fetchTeacherAttempts,
   fetchTeacherInbox,
@@ -47,6 +48,15 @@ export function useAvailableExamSets() {
     queryKey: ['teacher', 'ielts', 'sets', 'available'],
     queryFn: fetchAvailableExamSets,
     staleTime: 60_000,
+    retry: (failureCount, error) => !isBusinessError(error) && failureCount < 1,
+  });
+}
+
+export function useTeacherDistribution(setId: string | undefined) {
+  return useQuery({
+    queryKey: ['teacher', 'ielts', 'distribution', setId],
+    queryFn: () => fetchIeltsDistribution(setId as string),
+    enabled: Boolean(setId),
     retry: (failureCount, error) => !isBusinessError(error) && failureCount < 1,
   });
 }

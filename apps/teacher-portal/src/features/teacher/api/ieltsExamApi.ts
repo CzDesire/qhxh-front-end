@@ -191,6 +191,32 @@ export interface IeltsExamSetOption {
   examPublishStatus: string;
 }
 
+export interface TeacherDistributionMean {
+  listening: number | null;
+  reading: number | null;
+  writing: number | null;
+  speaking: number | null;
+}
+
+export interface TeacherDistributionNotSubmitted {
+  studentId: string;
+  studentName: string | null;
+}
+
+export interface TeacherDistributionBelow6 extends TeacherDistributionNotSubmitted {
+  skill: string;
+  band: number | null;
+}
+
+/** 班级分布只读聚合，字段严格对齐 GET /teacher/ielts/sets/{setId}/distribution。 */
+export interface TeacherSetDistribution {
+  setId: string;
+  studentCount: number;
+  mean: TeacherDistributionMean;
+  below6: TeacherDistributionBelow6[];
+  notSubmitted: TeacherDistributionNotSubmitted[];
+}
+
 function asRecord(raw: unknown): Record<string, unknown> {
   return raw != null && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
 }
@@ -434,6 +460,50 @@ function asDetail(raw: unknown): TeacherAttemptDetail {
   };
 }
 
+function asDistributionStudent(raw: unknown): TeacherDistributionNotSubmitted | null {
+  const row = asRecord(raw);
+  const studentId = asId(row.studentId);
+  if (!studentId) return null;
+  return { studentId, studentName: asText(row.studentName) };
+}
+
+function asDistributionBelow6(raw: unknown): TeacherDistributionBelow6 | null {
+  const student = asDistributionStudent(raw);
+  if (!student) return null;
+  const row = asRecord(raw);
+  if (typeof row.skill !== 'string' || !row.skill) return null;
+  return { ...student, skill: row.skill, band: asNumber(row.band) };
+}
+
+function asDistribution(raw: unknown, fallbackSetId: string): TeacherSetDistribution {
+  const row = asRecord(raw);
+  const mean = asRecord(row.mean);
+  const below6 = Array.isArray(row.below6)
+    ? row.below6.flatMap((item) => {
+        const mapped = asDistributionBelow6(item);
+        return mapped ? [mapped] : [];
+      })
+    : [];
+  const notSubmitted = Array.isArray(row.notSubmitted)
+    ? row.notSubmitted.flatMap((item) => {
+        const mapped = asDistributionStudent(item);
+        return mapped ? [mapped] : [];
+      })
+    : [];
+  return {
+    setId: asId(row.setId) || fallbackSetId,
+    studentCount: asNumber(row.studentCount) ?? 0,
+    mean: {
+      listening: asNumber(mean.listening),
+      reading: asNumber(mean.reading),
+      writing: asNumber(mean.writing),
+      speaking: asNumber(mean.speaking),
+    },
+    below6,
+    notSubmitted,
+  };
+}
+
 export async function fetchTeacherInbox(): Promise<TeacherInboxResult> {
   const data = await apiGet<unknown>(`${BASE}/inbox`);
   const row = asRecord(data);
@@ -477,6 +547,16 @@ export async function fetchTeacherAttempts(
 export async function fetchTeacherAttempt(attemptId: string): Promise<TeacherAttemptDetail> {
   const data = await apiGet<unknown>(`${BASE}/attempts/${encodeURIComponent(attemptId)}`);
   return asDetail(data);
+}
+
+/** 班级对照只读聚合；mean/band 全部由服务端计算，前端不重算。 */
+export async function fetchIeltsDistribution(setId: string): Promise<TeacherSetDistribution> {
+  const id = setId.trim();
+  if (!id) {
+    throw new Error('setId 必填');
+  }
+  const data = await apiGet<unknown>(`${BASE}/sets/${encodeURIComponent(id)}/distribution`);
+  return asDistribution(data, id);
 }
 
 export async function saveTeacherNote(
