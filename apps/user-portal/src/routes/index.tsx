@@ -20,6 +20,7 @@ const SetPracticePage = lazyWithRetry(() => import('../pages/ielts/SetPracticePa
 const ExamRoomPage = lazyWithRetry(() => import('../pages/ielts/ExamRoomPage'));
 const ExamRecordsPage = lazyWithRetry(() => import('../pages/ielts/ExamRecordsPage'));
 const ExamReportPage = lazyWithRetry(() => import('../pages/ielts/ExamReportPage'));
+const ExamPortraitPage = lazyWithRetry(() => import('../pages/ielts/ExamPortraitPage'));
 const PracticeReportPage = lazyWithRetry(() => import('../pages/ielts/PracticeReportPage'));
 const JijingListPage = lazyWithRetry(() => import('../pages/ielts/JijingListPage'));
 const JijingDetailPage = lazyWithRetry(() => import('../pages/ielts/JijingDetailPage'));
@@ -352,6 +353,14 @@ export function AppRouter() {
                       element: (
                         <Lazy>
                           <ExamRecordsPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/portrait',
+                      element: (
+                        <Lazy>
+                          <ExamPortraitPage />
                         </Lazy>
                       ),
                     },

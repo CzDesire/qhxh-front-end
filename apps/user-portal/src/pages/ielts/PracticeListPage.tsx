@@ -226,6 +226,10 @@ export default function PracticeListPage() {
               <Link to="/ielts/records" className="shell-link">
                 我的考试记录
               </Link>
+              {' · '}
+              <Link to="/ielts/portrait" className="shell-link">
+                阶段画像
+              </Link>
             </p>
           ) : null}
         </div>

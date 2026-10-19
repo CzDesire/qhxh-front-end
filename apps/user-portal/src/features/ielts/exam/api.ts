@@ -234,6 +234,52 @@ export interface ExamReportScores extends ExamRecordScores {
   writingState?: string | null;
 }
 
+export interface ExamWritingCriteria {
+  taskAchievement?: number | null;
+  taskResponse?: number | null;
+  coherenceCohesion?: number | null;
+  lexicalResource?: number | null;
+  grammaticalRange?: number | null;
+}
+
+export interface ExamWritingSuggestion {
+  quote?: string | null;
+  category?: string | null;
+}
+
+export interface ExamWritingTaskDetail {
+  criteria?: ExamWritingCriteria | null;
+  comment?: string | null;
+  suggestions?: ExamWritingSuggestion[] | null;
+}
+
+export interface ExamWritingDetail {
+  band?: number | null;
+  task1?: ExamWritingTaskDetail | null;
+  task2?: ExamWritingTaskDetail | null;
+}
+
+export type ExamTeacherBand =
+  number | { band?: number | null; criteria?: ExamWritingCriteria | null } | null;
+
+export interface ExamTeacherScore {
+  listening?: ExamTeacherBand;
+  reading?: ExamTeacherBand;
+  writing?: ExamTeacherBand;
+  speaking?: ExamTeacherBand;
+  updatedAt?: number | null;
+  teacherId?: string | null;
+}
+
+export interface ExamTeacherNote {
+  teacherName?: string | null;
+  authorName?: string | null;
+  name?: string | null;
+  body?: string | null;
+  createdAt?: number | null;
+  updatedAt?: number | null;
+}
+
 export interface ExamReportItem {
   questionId: string;
   qNo: number | null;
@@ -275,14 +321,79 @@ export interface ExamReport {
   voidReason: string | null;
   disclaimer: string | null;
   scores: ExamReportScores | null;
-  teacherScore: unknown;
+  teacherScore: ExamTeacherScore | null;
   writingNotice: string | null;
+  writingDetail?: ExamWritingDetail | null;
   items: ExamReportItem[] | null;
   essays: ExamReportEssay[] | null;
   audioReplay: ExamAudioReplay | null;
   notes: string;
   portrait: unknown;
-  notesFromTeachers: unknown[];
+  notesFromTeachers: ExamTeacherNote[];
+}
+
+export interface ExamPortraitCurrent {
+  listening: number | null;
+  reading: number | null;
+  writing: number | null;
+  speaking: number | null;
+  overall: number | null;
+  overallText?: string | null;
+}
+
+export interface ExamPortraitTrendPoint {
+  attemptId: string;
+  setId?: string | null;
+  submittedAt?: number | null;
+  listening?: number | null;
+  reading?: number | null;
+  writing?: number | null;
+  speaking?: number | null;
+  overall?: number | null;
+}
+
+export interface ExamPortraitErrorRow {
+  qType?: string;
+  label?: string;
+  wrong?: number;
+  answered?: number;
+}
+
+export interface ExamPortraitTarget {
+  band?: number | null;
+  examDate?: string | null;
+  gaps?: {
+    listening?: number | null;
+    reading?: number | null;
+    writing?: number | null;
+    speaking?: number | null;
+  } | null;
+}
+
+export interface ExamPortrait {
+  empty?: boolean;
+  generatedAt?: number;
+  sourceAttemptIds?: string[];
+  current?: ExamPortraitCurrent | null;
+  target?: ExamPortraitTarget | null;
+  trend?: ExamPortraitTrendPoint[] | null;
+  errorTypes?: { rows?: ExamPortraitErrorRow[]; notice?: string | null } | null;
+  narrative?: string | null;
+  nextStep?: string | null;
+}
+
+export interface ExamProfile {
+  targetBand: number | null;
+  targetExamDate: string | null;
+}
+
+export interface ExamPinResult {
+  setId: string | null;
+  attemptId: string;
+}
+
+export interface ExamRescoreResult {
+  accepted?: boolean;
 }
 
 export async function fetchExamRecords(query: ExamRecordQuery = {}): Promise<ExamRecordList> {
@@ -307,4 +418,32 @@ export async function fetchExamRecords(query: ExamRecordQuery = {}): Promise<Exa
 export async function fetchExamReport(attemptId: string): Promise<ExamReport> {
   const res = await apiClient.get(ieltsPath('exams', attemptId, 'report'));
   return unwrapApiData<ExamReport>(res);
+}
+
+export async function fetchExamPortrait(): Promise<ExamPortrait> {
+  const res = await apiClient.get(ieltsPath('exams', 'portrait'));
+  const data = unwrapApiData<ExamPortrait | null>(res);
+  if (!data || typeof data !== 'object') return { empty: true };
+  return data;
+}
+
+export async function saveExamProfile(body: {
+  targetBand: number | null;
+  targetExamDate: string | null;
+}): Promise<ExamProfile> {
+  const res = await apiClient.put(ieltsPath('exams', 'profile'), {
+    targetBand: body.targetBand,
+    targetExamDate: body.targetExamDate,
+  });
+  return unwrapApiData<ExamProfile>(res);
+}
+
+export async function pinExamPortrait(attemptId: string): Promise<ExamPinResult> {
+  const res = await apiClient.post(ieltsPath('exams', attemptId, 'portrait-pin'), { pinned: true });
+  return unwrapApiData<ExamPinResult>(res);
+}
+
+export async function rescoreExam(attemptId: string): Promise<ExamRescoreResult> {
+  const res = await apiClient.post(ieltsPath('exams', attemptId, 'rescore'), {});
+  return unwrapApiData<ExamRescoreResult>(res);
 }

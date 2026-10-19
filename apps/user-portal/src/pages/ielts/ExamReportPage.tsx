@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { BusinessError } from '@qhxh/api';
 import { AudioPlayer, Card, Grid, Heading, Stack, Text, Thinking } from '@qhxh/ui';
 import { IeltsPageShell } from '../../features/ielts/components/IeltsPageShell';
 import {
   fetchExamReport,
+  pinExamPortrait,
+  rescoreExam,
   type ExamReport,
   type ExamReportEssay,
   type ExamReportItem,
+  type ExamTeacherScore,
+  type ExamWritingDetail,
 } from '../../features/ielts/exam/api';
 import {
   EXAM_NO_SOURCE_NOTICE,
   EXAM_SCORE_DISCLAIMER,
-  EXAM_WRITING_SAVED_NOTICE,
+  examActionErrorMessage,
   examAttemptStatusLabel,
   examKindLabel,
   examScoreEntries,
@@ -21,6 +25,13 @@ import {
   formatDurationMs,
   formatEpochMs,
   formatExamAnswer,
+  teacherEstimateBySkill,
+  teacherNoteViews,
+  teacherWritingCriteria,
+  writingBandText,
+  writingCriterionLines,
+  writingNoticeText,
+  writingSuggestions,
 } from '../../features/ielts/exam/display';
 import '../../features/ielts/exam.css';
 
@@ -45,17 +56,6 @@ function textOrNull(value: unknown): string | null {
 
 function disclaimerText(report: ExamReport): string {
   return textOrNull(report.disclaimer) ?? EXAM_SCORE_DISCLAIMER;
-}
-
-function writingNoticeText(report: ExamReport): string | null {
-  if (typeof report.writingNotice === 'string' && report.writingNotice.trim()) {
-    return report.writingNotice;
-  }
-  const essays = Array.isArray(report.essays) ? report.essays : [];
-  if (essays.length === 0 || report.scores?.writing != null) return null;
-  const state = report.scores?.writingState;
-  if (state && state !== 'deferred') return null;
-  return EXAM_WRITING_SAVED_NOTICE;
 }
 
 function modelEssayText(essay: ExamReportEssay): string | null {
@@ -118,6 +118,186 @@ function ReportItems({ items }: { items: ExamReportItem[] }) {
         })}
       </Stack>
     </Card>
+  );
+}
+
+function WritingTasks({ detail }: { detail: ExamWritingDetail | null | undefined }) {
+  if (!detail) return null;
+  const tasks = [
+    { title: 'Task 1', taskNo: 1 as const, task: detail.task1 },
+    { title: 'Task 2', taskNo: 2 as const, task: detail.task2 },
+  ];
+  const blocks = tasks.flatMap((item) => {
+    const lines = writingCriterionLines(item.task?.criteria, item.taskNo);
+    const comment = textOrNull(item.task?.comment);
+    const suggestions = writingSuggestions(item.task?.suggestions);
+    if (!lines && !comment && suggestions.length === 0) return [];
+    return [{ ...item, lines, comment, suggestions }];
+  });
+  const band = writingBandText(detail);
+  if (band == null && blocks.length === 0) return null;
+  return (
+    <Stack gap={3}>
+      <Heading level={4}>写作小分</Heading>
+      {band != null ? <Text type="body">写作 {band}</Text> : null}
+      {blocks.map((item) => (
+        <Card key={item.title} padding={4}>
+          <Stack gap={2}>
+            <Heading level={4}>{item.title}</Heading>
+            {item.lines ? (
+              <Stack gap={1}>
+                {item.lines.map((line) => (
+                  <Text key={line.key} type="body">
+                    {line.label} {line.value}
+                  </Text>
+                ))}
+              </Stack>
+            ) : null}
+            {item.comment ? <Text type="body">{item.comment}</Text> : null}
+            {item.suggestions.length > 0 ? (
+              <Stack gap={1}>
+                {item.suggestions.map((suggestion, index) => (
+                  <Text key={`${suggestion.category ?? 'note'}-${index}`} type="supporting">
+                    {[suggestion.category, suggestion.quote].filter(Boolean).join('：')}
+                  </Text>
+                ))}
+              </Stack>
+            ) : null}
+          </Stack>
+        </Card>
+      ))}
+    </Stack>
+  );
+}
+
+function TeacherWritingEstimate({ teacherScore }: { teacherScore: ExamTeacherScore | null }) {
+  const rows = teacherWritingCriteria(teacherScore?.writing);
+  if (rows.length === 0) return null;
+  const band = teacherEstimateBySkill(teacherScore).writing;
+  return (
+    <Card padding={4}>
+      <Stack gap={2}>
+        <Heading level={4}>教师估分</Heading>
+        {band ? <Text type="body">写作 {band}</Text> : null}
+        <Stack gap={1}>
+          {rows.map((row) => (
+            <Text key={row.key} type="body">
+              {row.label} {row.value}
+            </Text>
+          ))}
+        </Stack>
+      </Stack>
+    </Card>
+  );
+}
+
+function TeacherNotes({ notes }: { notes: unknown }) {
+  const views = teacherNoteViews(notes);
+  if (views.length === 0) return null;
+  return (
+    <Stack gap={3}>
+      <Heading level={4}>教师旁注</Heading>
+      {views.map((note, index) => (
+        <Card key={`${note.name}-${note.time ?? index}`} padding={4}>
+          <Stack gap={1}>
+            <Text type="label">
+              {note.name}
+              {note.time ? ` · ${note.time}` : ''}
+            </Text>
+            {note.body ? (
+              <Text type="body" style={{ whiteSpace: 'pre-wrap' }}>
+                {note.body}
+              </Text>
+            ) : null}
+          </Stack>
+        </Card>
+      ))}
+    </Stack>
+  );
+}
+
+function ReportActions({
+  attemptId,
+  status,
+  onChanged,
+}: {
+  attemptId: string;
+  status: string;
+  onChanged: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const pinInflight = useRef(false);
+  const rescoreInflight = useRef(false);
+  const [pinPending, setPinPending] = useState(false);
+  const [rescorePending, setRescorePending] = useState(false);
+  const [rescoreLocked, setRescoreLocked] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const pin = () => {
+    if (pinInflight.current) return;
+    pinInflight.current = true;
+    setPinPending(true);
+    setMessage(null);
+    void pinExamPortrait(attemptId)
+      .then(() => {
+        setMessage('已标记计入水平');
+        onChanged();
+        void queryClient.invalidateQueries({ queryKey: ['ielts', 'exam-portrait'] });
+      })
+      .catch((error: unknown) => {
+        setMessage(examActionErrorMessage(error) ?? '没有完成');
+      })
+      .finally(() => {
+        pinInflight.current = false;
+        setPinPending(false);
+      });
+  };
+
+  const rescore = () => {
+    if (rescoreInflight.current || rescoreLocked) return;
+    rescoreInflight.current = true;
+    setRescorePending(true);
+    setMessage(null);
+    void rescoreExam(attemptId)
+      .then(() => {
+        setRescoreLocked(true);
+        setMessage('已提交重新判分');
+        onChanged();
+      })
+      .catch((error: unknown) => {
+        if (error instanceof BusinessError && error.code === 42901) setRescoreLocked(true);
+        setMessage(examActionErrorMessage(error) ?? '没有完成');
+      })
+      .finally(() => {
+        rescoreInflight.current = false;
+        setRescorePending(false);
+      });
+  };
+
+  return (
+    <Stack gap={2}>
+      <Stack direction="horizontal" gap={2} wrap="wrap">
+        <button
+          type="button"
+          className="shell-cta shell-cta-sm shell-cta-ghost"
+          disabled={pinPending}
+          onClick={pin}
+        >
+          标为计入水平
+        </button>
+        {status === 'score_failed' ? (
+          <button
+            type="button"
+            className="shell-cta shell-cta-sm"
+            disabled={rescorePending || rescoreLocked}
+            onClick={rescore}
+          >
+            重新判分
+          </button>
+        ) : null}
+      </Stack>
+      {message ? <p className="ielts-exam-banner">{message}</p> : null}
+    </Stack>
   );
 }
 
@@ -268,6 +448,24 @@ export default function ExamReportPage() {
   }
 
   const scores = examScoreEntries(data.scores);
+  const teacher = teacherEstimateBySkill(data.teacherScore);
+  const teacherByLabel: Record<string, string | undefined> = {
+    听力: teacher.listening,
+    阅读: teacher.reading,
+    写作: teacher.writing,
+    口语: teacher.speaking,
+  };
+  const shownLabels = new Set(scores.map((entry) => entry.label));
+  const teacherOnly = (
+    [
+      ['listening', '听力'],
+      ['reading', '阅读'],
+      ['writing', '写作'],
+      ['speaking', '口语'],
+    ] as const
+  )
+    .filter(([key, label]) => teacher[key] && !shownLabels.has(label))
+    .map(([, label]) => ({ label, value: teacherByLabel[label] ?? '' }));
   const items = Array.isArray(data.items) ? data.items : [];
   const essays = Array.isArray(data.essays) ? data.essays : [];
   const notice = writingNoticeText(data);
@@ -289,7 +487,10 @@ export default function ExamReportPage() {
           <Link to="/ielts/records" className="shell-link">
             考试记录
           </Link>
-          {' / 报告'}
+          {' / 报告 · '}
+          <Link to="/ielts/portrait" className="shell-link">
+            阶段画像
+          </Link>
         </Text>
         <Heading level={1} className="shell-display">
           考试报告
@@ -312,15 +513,35 @@ export default function ExamReportPage() {
         </Text>
       </Stack>
 
-      {scores.length > 0 ? (
+      <ReportActions
+        attemptId={data.attemptId}
+        status={data.status}
+        onChanged={() => void refetch()}
+      />
+
+      {scores.length > 0 || teacherOnly.length > 0 ? (
         <Grid columns={{ minWidth: 140, max: 4 }} gap={3}>
-          {scores.map((entry) => (
-            <Card key={entry.label} padding={4}>
+          {scores.map((entry) => {
+            const estimate = teacherByLabel[entry.label];
+            return (
+              <Card key={entry.label} padding={4}>
+                <Stack gap={1}>
+                  <Text type="label" color="secondary">
+                    {entry.label}
+                  </Text>
+                  <Heading level={2}>{entry.value}</Heading>
+                  {estimate ? <Text type="supporting">教师估分 {estimate}</Text> : null}
+                </Stack>
+              </Card>
+            );
+          })}
+          {teacherOnly.map((entry) => (
+            <Card key={`teacher-${entry.label}`} padding={4}>
               <Stack gap={1}>
                 <Text type="label" color="secondary">
                   {entry.label}
                 </Text>
-                <Heading level={2}>{entry.value}</Heading>
+                <Text type="body">教师估分 {entry.value}</Text>
               </Stack>
             </Card>
           ))}
@@ -347,6 +568,8 @@ export default function ExamReportPage() {
 
       {showMissingSource ? <p className="ielts-exam-banner">{EXAM_NO_SOURCE_NOTICE}</p> : null}
       {items.length > 0 ? <ReportItems items={items} /> : null}
+      <WritingTasks detail={data.writingDetail} />
+      <TeacherWritingEstimate teacherScore={data.teacherScore} />
       {essays.length > 0 || notice ? <ReportEssays essays={essays} notice={notice} /> : null}
       {studentNotes ? (
         <Card padding={4}>
@@ -358,6 +581,7 @@ export default function ExamReportPage() {
           </Stack>
         </Card>
       ) : null}
+      <TeacherNotes notes={data.notesFromTeachers} />
     </IeltsPageShell>
   );
 }

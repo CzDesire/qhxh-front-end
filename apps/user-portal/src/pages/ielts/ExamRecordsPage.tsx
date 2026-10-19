@@ -164,7 +164,10 @@ export default function ExamRecordsPage() {
           我的考试记录
         </Heading>
         <Text type="supporting">
-          这里是模拟考试记录。进行中的场次可以继续，已交卷的场次查看报告。
+          这里是模拟考试记录。进行中的场次可以继续，已交卷的场次查看报告。{' '}
+          <Link to="/ielts/portrait" className="shell-link">
+            阶段画像
+          </Link>
         </Text>
       </Stack>
 
