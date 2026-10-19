@@ -7,6 +7,7 @@ import {
   getAudioBlob,
   isSealedConflict,
   isTakenOverError,
+  nextClientSeq,
   putAudioBlob,
   useExamSession,
   type ExamClock,
@@ -38,6 +39,7 @@ import {
   openExamSessionOnce,
   readExamClientId,
   reportExamAudioPosition,
+  saveExamAnswers,
   speakingEvent,
   startSpeakingExam,
   type ExamRecord,
@@ -60,6 +62,9 @@ import {
   speakingQuestionForSection,
   speakingRemainMs,
   speakingSectionLabel,
+  speakingSetupReady,
+  speakingStartChoice,
+  SPEAKING_UNLINKED,
 } from '../../features/ielts/exam/speaking';
 import { useSpeakingRecorder } from '../../features/ielts/exam/useSpeakingRecorder';
 import { useSpeakingUploadQueue } from '../../features/ielts/exam/useSpeakingUploadQueue';
@@ -67,12 +72,13 @@ import { examAttemptStatusLabel, formatEpochMs } from '../../features/ielts/exam
 import '../../features/ielts/exam.css';
 
 const LEAVE_MESSAGE = '时钟仍在走，时限内可以回来。';
-const UNLINKED = '__unlinked__';
 const RETRY_SYNC_MS = 2_000;
+const NOTES_SAVE_DEBOUNCE_MS = 2_000;
 
 type Mode = 'loading' | 'setup' | 'pending' | 'live' | 'closing' | 'terminal';
 type ExaminerState = 'none' | 'loading' | 'playing' | 'ended' | 'blocked' | 'error';
 type TestState = 'idle' | 'recording' | 'ready';
+type NotesSaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
 
 function releaseAudio(audio: HTMLAudioElement | null) {
   if (!audio) return;
@@ -176,6 +182,7 @@ export default function SpeakingRoomPage() {
   const [recordedFor, setRecordedFor] = useState<string | null>(null);
   const [recordedCheckKey, setRecordedCheckKey] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
+  const [notesSaveState, setNotesSaveState] = useState<NotesSaveState>('idle');
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [earlyStopOpen, setEarlyStopOpen] = useState(false);
   const [advanceNoRecordingOpen, setAdvanceNoRecordingOpen] = useState(false);
@@ -215,6 +222,15 @@ export default function SpeakingRoomPage() {
   const recordedEverRef = useRef<Set<string>>(new Set());
   const testTimerRef = useRef<number | null>(null);
   const queueKickRef = useRef<() => void>(() => {});
+  const notesRef = useRef('');
+  const notesDirtyRef = useRef(false);
+  const notesHydratedRef = useRef(false);
+  const notesInflightRef = useRef(false);
+  const notesSaveTimerRef = useRef<number | null>(null);
+  const notesRetryTimerRef = useRef<number | null>(null);
+  const notesFlushRef = useRef<() => Promise<void>>(async () => {});
+  const notesSectionRef = useRef<ExamSection | null | undefined>(undefined);
+  const clientSeqRef = useRef(0);
 
   const recorder = useSpeakingRecorder(attemptId);
   const {
@@ -266,6 +282,8 @@ export default function SpeakingRoomPage() {
 
   const goReport = useCallback(() => {
     allowLeaveRef.current = true;
+    // Best effort: the section transition flush usually already finished.
+    void notesFlushRef.current();
     navigate(`/ielts/records/${attemptId}`, { replace: true });
   }, [attemptId, navigate]);
 
@@ -309,6 +327,113 @@ export default function SpeakingRoomPage() {
     [goSealed, takeOver],
   );
 
+  const flushNotes = useCallback(async () => {
+    if (!attemptId || disposedRef.current || sealedRef.current) return;
+    if (!notesDirtyRef.current || notesInflightRef.current) return;
+    const epoch = sessionEpochRef.current;
+    const currentClock = clockRef.current;
+    const currentMode = modeRef.current;
+    if (epoch == null || !currentClock) return;
+    if (currentClock.status !== 'in_progress' || currentClock.sealed) return;
+    if (currentMode === 'loading' || currentMode === 'setup' || currentMode === 'terminal') return;
+    notesInflightRef.current = true;
+    setNotesSaveState('saving');
+    const sentNotes = notesRef.current;
+    let resave = false;
+    try {
+      // Reserve the seq in IndexedDB first: a reload continues above the
+      // server's last stored seq instead of sending an ignored value.
+      const storedSeq = await nextClientSeq(attemptId);
+      const clientSeq = Math.max(storedSeq, clientSeqRef.current + 1);
+      clientSeqRef.current = clientSeq;
+      const result = await saveExamAnswers(attemptId, {
+        sessionEpoch: epoch,
+        clientSeq,
+        answers: {},
+        highlights: [],
+        notes: '',
+        flags: {},
+        part2Notes: notesRef.current,
+      });
+      if (disposedRef.current) return;
+      if (result.ignored) {
+        setNotesSaveState('error');
+        if (notesRetryTimerRef.current == null) {
+          notesRetryTimerRef.current = window.setTimeout(() => {
+            notesRetryTimerRef.current = null;
+            void notesFlushRef.current();
+          }, RETRY_SYNC_MS);
+        }
+        return;
+      }
+      if (notesRef.current === sentNotes) {
+        notesDirtyRef.current = false;
+        setNotesSaveState('saved');
+      } else {
+        notesDirtyRef.current = true;
+        setNotesSaveState('pending');
+        resave = true;
+      }
+    } catch (error) {
+      if (disposedRef.current) return;
+      if (isTakenOverError(error)) {
+        takeOver();
+        return;
+      }
+      if (isSealedConflict(error)) {
+        goSealed();
+        return;
+      }
+      const stillLive =
+        clockRef.current?.status === 'in_progress' && clockRef.current.sealed === false;
+      if (!stillLive) {
+        notesDirtyRef.current = false;
+        setNotesSaveState('error');
+        return;
+      }
+      setNotesSaveState('error');
+      if (notesRetryTimerRef.current == null) {
+        notesRetryTimerRef.current = window.setTimeout(() => {
+          notesRetryTimerRef.current = null;
+          void notesFlushRef.current();
+        }, RETRY_SYNC_MS);
+      }
+    } finally {
+      notesInflightRef.current = false;
+      if (resave && !disposedRef.current && notesDirtyRef.current) {
+        if (notesSaveTimerRef.current == null) {
+          notesSaveTimerRef.current = window.setTimeout(() => {
+            notesSaveTimerRef.current = null;
+            void notesFlushRef.current();
+          }, 0);
+        }
+      }
+    }
+  }, [attemptId, goSealed, takeOver]);
+  notesFlushRef.current = flushNotes;
+
+  const flushNotesNow = useCallback(() => {
+    if (notesSaveTimerRef.current != null) {
+      window.clearTimeout(notesSaveTimerRef.current);
+      notesSaveTimerRef.current = null;
+    }
+    void notesFlushRef.current();
+  }, []);
+
+  const handleNotesChange = useCallback((value: string) => {
+    notesRef.current = value;
+    notesDirtyRef.current = true;
+    setNotes(value);
+    setNotesSaveState('pending');
+    if (notesSaveTimerRef.current != null) {
+      window.clearTimeout(notesSaveTimerRef.current);
+    }
+    notesSaveTimerRef.current = window.setTimeout(() => {
+      notesSaveTimerRef.current = null;
+      void notesFlushRef.current();
+    }, NOTES_SAVE_DEBOUNCE_MS);
+  }, []);
+
   const applyPaper = useCallback(
     (nextPaper: ExamSpeakingPaper, clockOverride?: ExamClock) => {
       if (disposedRef.current) return;
@@ -319,6 +444,13 @@ export default function SpeakingRoomPage() {
         return;
       }
       setPaper(nextPaper);
+      if (!notesHydratedRef.current && !notesDirtyRef.current) {
+        const serverNotes = typeof nextPaper.part2Notes === 'string' ? nextPaper.part2Notes : '';
+        notesHydratedRef.current = true;
+        notesRef.current = serverNotes;
+        setNotes(serverNotes);
+        if (serverNotes) setNotesSaveState('saved');
+      }
       lastClockKeyRef.current = clockKey(nextClock);
       refreshForClockRef.current = null;
       suppressUntilSyncRef.current = false;
@@ -534,6 +666,21 @@ export default function SpeakingRoomPage() {
     setRecordedFor(null);
     setRecordedCheckKey(null);
     setNotes('');
+    setNotesSaveState('idle');
+    notesRef.current = '';
+    notesDirtyRef.current = false;
+    notesHydratedRef.current = false;
+    notesInflightRef.current = false;
+    notesSectionRef.current = undefined;
+    clientSeqRef.current = 0;
+    if (notesSaveTimerRef.current != null) {
+      window.clearTimeout(notesSaveTimerRef.current);
+      notesSaveTimerRef.current = null;
+    }
+    if (notesRetryTimerRef.current != null) {
+      window.clearTimeout(notesRetryTimerRef.current);
+      notesRetryTimerRef.current = null;
+    }
     setLeaveOpen(false);
     setEarlyStopOpen(false);
     setAdvanceNoRecordingOpen(false);
@@ -663,12 +810,44 @@ export default function SpeakingRoomPage() {
   // Unmount cleanup.
   useEffect(() => {
     return () => {
+      if (notesSaveTimerRef.current != null) {
+        window.clearTimeout(notesSaveTimerRef.current);
+        notesSaveTimerRef.current = null;
+      }
+      if (notesRetryTimerRef.current != null) {
+        window.clearTimeout(notesRetryTimerRef.current);
+        notesRetryTimerRef.current = null;
+      }
+      // Fire before marking the page disposed; the response is ignored after.
+      void notesFlushRef.current();
       disposedRef.current = true;
       if (testTimerRef.current != null) window.clearTimeout(testTimerRef.current);
       if (ackRetryRef.current != null) window.clearTimeout(ackRetryRef.current);
       if (refreshTimerRef.current != null) window.clearTimeout(refreshTimerRef.current);
     };
   }, []);
+
+  // Leaving Part 2 prep (advance or deadline) saves the notes once.
+  useEffect(() => {
+    const previous = notesSectionRef.current;
+    const next = clock?.section;
+    notesSectionRef.current = next;
+    if (previous === 'part2_prep' && next !== 'part2_prep') flushNotesNow();
+  }, [clock?.section, flushNotesNow]);
+
+  // Tab hide / page close is the last chance before the debounce expires.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushNotesNow();
+    };
+    const onPageHide = () => flushNotesNow();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [flushNotesNow]);
 
   useEffect(() => {
     if (!testBlobUrl) return;
@@ -1125,11 +1304,12 @@ export default function SpeakingRoomPage() {
 
   const confirmLeave = useCallback(() => {
     allowLeaveRef.current = true;
+    flushNotesNow();
     releaseAudio(audioRef.current);
     audioRef.current = null;
     setLeaveOpen(false);
     if (blocker.state === 'blocked') blocker.proceed();
-  }, [blocker]);
+  }, [blocker, flushNotesNow]);
 
   const playExaminer = useCallback(() => {
     const audio = audioRef.current;
@@ -1346,18 +1526,27 @@ export default function SpeakingRoomPage() {
     }, 3_000);
   }, [startTest, stopTest, testState]);
 
+  const setupReady = speakingSetupReady({
+    consentAccepted,
+    pairingChoice,
+    testConfirmed,
+    supported: recorder.supported,
+    candidatesLoaded: candidates != null,
+    starting,
+  });
+
   const startExam = useCallback(async () => {
-    if (starting) return;
-    if (!setupSetId || !consentAccepted || !pairingChoice || !testConfirmed) return;
+    if (starting || !setupReady || !setupSetId) return;
     setStarting(true);
     setSetupError(null);
     setActiveAttempt(null);
     try {
-      const linked = pairingChoice === UNLINKED ? null : pairingChoice;
+      const choice = speakingStartChoice(pairingChoice);
+      if (!choice) return;
       const result = await startSpeakingExam({
         setId: setupSetId,
-        linkedLrwAttemptId: linked,
-        confirmUnlinked: linked == null ? true : undefined,
+        linkedLrwAttemptId: choice.linkedLrwAttemptId,
+        confirmUnlinked: choice.confirmUnlinked,
         consent: true,
       });
       allowLeaveRef.current = true;
@@ -1392,15 +1581,14 @@ export default function SpeakingRoomPage() {
       setStarting(false);
     }
   }, [
-    consentAccepted,
     loadSetupData,
     navigate,
     pairingChoice,
+    setupReady,
     setupRouteRecord,
     setupSetId,
     starting,
     takeOver,
-    testConfirmed,
   ]);
 
   const topLabel =
@@ -1449,6 +1637,16 @@ export default function SpeakingRoomPage() {
 
   const cueCard = cueCardOf(paper);
   const section = clock?.section ?? null;
+  const notesSaveHint =
+    notesSaveState === 'saving'
+      ? '正在保存笔记…'
+      : notesSaveState === 'saved'
+        ? '笔记已保存'
+        : notesSaveState === 'error'
+          ? '笔记暂未保存，将自动重试'
+          : notesSaveState === 'pending'
+            ? '笔记将在 2 秒内自动保存'
+            : null;
 
   const renderCueCard = () =>
     cueCard ? (
@@ -1613,7 +1811,7 @@ export default function SpeakingRoomPage() {
                         label={candidateTitle(row)}
                       />
                     ))}
-                    <RadioListItem value={UNLINKED} label="不计入总分（不关联笔试）" />
+                    <RadioListItem value={SPEAKING_UNLINKED} label="不计入总分（不关联笔试）" />
                   </RadioList>
                 )}
                 {candidates != null &&
@@ -1705,14 +1903,7 @@ export default function SpeakingRoomPage() {
                 label="开始口语考试"
                 variant="primary"
                 size="lg"
-                isDisabled={
-                  !consentAccepted ||
-                  !pairingChoice ||
-                  !testConfirmed ||
-                  starting ||
-                  !recorder.supported ||
-                  candidates == null
-                }
+                isDisabled={!setupReady}
                 isLoading={starting}
                 onClick={() => void startExam()}
               />
@@ -1760,12 +1951,18 @@ export default function SpeakingRoomPage() {
                 <Text type="body">你有 60 秒准备时间。准备结束后自动进入陈述；此阶段不录音。</Text>
                 {renderCueCard()}
                 <TextArea
-                  label="准备笔记（仅本页可见）"
+                  label="准备笔记（自动保存）"
                   value={notes}
-                  onChange={setNotes}
+                  onChange={handleNotesChange}
+                  onBlur={flushNotesNow}
                   rows={6}
                   placeholder="可以在这里记录关键词…"
                 />
+                {notesSaveHint ? (
+                  <Text type="supporting" role="status">
+                    {notesSaveHint}
+                  </Text>
+                ) : null}
                 <Text type="body" hasTabularNumbers>
                   准备剩余：{remain != null ? formatRemain(remain) : '同步中'}
                 </Text>

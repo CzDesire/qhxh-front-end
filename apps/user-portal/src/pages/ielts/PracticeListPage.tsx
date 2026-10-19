@@ -182,6 +182,10 @@ export default function PracticeListPage() {
     guardNavigate(set, `${destinationOf(set)}#records`);
   };
 
+  const handleSpeaking = (set: IeltsSetListItem) => {
+    guardNavigate(set, `/ielts/exam/speaking/setup/${set.setId}`);
+  };
+
   const handleContinue = (set: IeltsSetListItem) => {
     const attemptId = set.activeAttempt?.attemptId;
     if (!attemptId) {
@@ -209,6 +213,7 @@ export default function PracticeListPage() {
       onStart={handleStart}
       onContinue={handleContinue}
       onRecords={handleRecords}
+      onSpeaking={handleSpeaking}
     />
   );
 
@@ -220,7 +225,7 @@ export default function PracticeListPage() {
             <i /> 真题库
           </div>
           <h1 className="shell-display">雅思真题</h1>
-          <p className="ielts-lede">听力、阅读、写作连续一场。口语另行，当前未开放。</p>
+          <p className="ielts-lede">听力、阅读、写作连续一场。口语在套题开放时另行入场。</p>
           {isAuthenticated ? (
             <p className="ielts-lede">
               <Link to="/ielts/records" className="shell-link">

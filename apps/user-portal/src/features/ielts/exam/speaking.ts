@@ -25,6 +25,49 @@ export const SPEAKING_PAIRING_STATUSES = [
 
 export type SpeakingPairingStatus = (typeof SPEAKING_PAIRING_STATUSES)[number];
 
+/** Radio value for a speaking attempt that is not linked to an LRW attempt. */
+export const SPEAKING_UNLINKED = '__unlinked__';
+
+export interface SpeakingStartChoice {
+  linkedLrwAttemptId: string | null;
+  confirmUnlinked?: true;
+}
+
+/**
+ * Request fields for `POST /exams` from the setup radio.
+ * The server requires exactly one of linkedLrwAttemptId / confirmUnlinked.
+ */
+export function speakingStartChoice(pairingChoice: string): SpeakingStartChoice | null {
+  const choice = pairingChoice.trim();
+  if (!choice) return null;
+  if (choice === SPEAKING_UNLINKED) {
+    return { linkedLrwAttemptId: null, confirmUnlinked: true };
+  }
+  return { linkedLrwAttemptId: choice };
+}
+
+/** Setup state shared by the in-room and direct speaking entries. */
+export interface SpeakingSetupGate {
+  consentAccepted: boolean;
+  pairingChoice: string;
+  testConfirmed: boolean;
+  supported: boolean;
+  candidatesLoaded: boolean;
+  starting: boolean;
+}
+
+/** Consent, pairing, mic test, support, and candidate load are all required. */
+export function speakingSetupReady(gate: SpeakingSetupGate): boolean {
+  return (
+    gate.consentAccepted &&
+    gate.pairingChoice.trim().length > 0 &&
+    gate.testConfirmed &&
+    gate.supported &&
+    gate.candidatesLoaded &&
+    !gate.starting
+  );
+}
+
 /** Structural subset of ExamRecord, so this module stays free of the API layer. */
 export interface SpeakingPairingCandidate {
   attemptId: string;

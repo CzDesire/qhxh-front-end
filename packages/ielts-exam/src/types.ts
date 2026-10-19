@@ -177,6 +177,8 @@ export interface ExamSpeakingPaper {
   sessionEpoch: number;
   clock: ExamClock;
   speaking: ExamSpeakingState;
+  /** Part 2 notes saved with the attempt. Optional for older BE builds. */
+  part2Notes?: string | null;
   parts: ExamSpeakingPart[];
 }
 

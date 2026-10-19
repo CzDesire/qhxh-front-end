@@ -227,8 +227,7 @@ export default function SetPracticePage() {
     setNotice(err.message || '请求失败');
   };
 
-  const guardStart = () => {
-    const dest = `/ielts/practice/${setId}`;
+  const guardEntry = (dest: string) => {
     if (!isAuthenticated) {
       if (detail?.isFree) {
         navigate(loginPath(dest));
@@ -246,6 +245,12 @@ export default function SetPracticePage() {
     return true;
   };
 
+  const openSpeaking = () => {
+    if (detail?.speakingAvailable !== true) return;
+    const dest = `/ielts/exam/speaking/setup/${setId}`;
+    if (guardEntry(dest)) navigate(dest);
+  };
+
   const startExam = async () => {
     const width = window.innerWidth;
     if (typeof width !== 'number' || !Number.isFinite(width) || width < 1024) {
@@ -253,7 +258,7 @@ export default function SetPracticePage() {
       return;
     }
     if (detail?.activeAttempt?.attemptId) return;
-    if (!guardStart()) return;
+    if (!guardEntry(`/ielts/practice/${setId}`)) return;
     if (soundState !== 'ready' || !played || !heard || playbackFailed) return;
     setStarting(true);
     setNotice(null);
@@ -348,7 +353,9 @@ export default function SetPracticePage() {
           {typeof detail.attemptCount === 'number' ? ` · 本套已考 ${detail.attemptCount} 次` : ''}
         </Text>
         {due ? <Text type="body">作业截止 {due}</Text> : null}
-        <Text type="supporting">口语未开放</Text>
+        <Text type="supporting">
+          {detail.speakingAvailable ? '口语可另行开考，入场时确认是否关联本场笔试。' : '口语未开放'}
+        </Text>
       </Stack>
 
       {activeAttempt ? (
@@ -388,9 +395,24 @@ export default function SetPracticePage() {
         <Stack gap={2}>
           <Heading level={3}>笔试说明</Heading>
           <Text type="body">听力、阅读、写作连续进行，约 2 小时 32 分钟，中间不休息。</Text>
-          <Text type="body">口语另行，本场不开放口语开考。</Text>
+          <Text type="body">
+            {detail.speakingAvailable
+              ? '口语另行开考，可在本套页面进入口语入场准备。'
+              : '口语另行，本场不开放口语开考。'}
+          </Text>
           <Text type="body">这是机考：听力只能听一遍，检查 2 分钟，没有 10 分钟誊写。</Text>
           <Text type="body">时钟不暂停。</Text>
+          {detail.speakingAvailable ? (
+            <div className="ielts-confirm-actions">
+              <button
+                type="button"
+                className="shell-cta shell-cta-sm shell-cta-ghost"
+                onClick={openSpeaking}
+              >
+                口语考试
+              </button>
+            </div>
+          ) : null}
         </Stack>
       </Card>
 

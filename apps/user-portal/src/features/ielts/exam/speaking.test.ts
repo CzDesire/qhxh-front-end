@@ -27,6 +27,9 @@ import {
   speakingPart2Present,
   speakingQuestionForSection,
   speakingRemainMs,
+  speakingSetupReady,
+  speakingStartChoice,
+  SPEAKING_UNLINKED,
   type SpeakingPairingCandidate,
 } from './speaking';
 
@@ -422,5 +425,37 @@ describe('speakingAudioFileName', () => {
     expect(speakingAudioFileName('', 'audio/ogg;codecs=opus')).toBe('speaking-q.ogg');
     expect(speakingAudioFileName('9', 'audio/mpeg')).toBe('speaking-9.mp3');
     expect(speakingAudioFileName('9', '')).toBe('speaking-9.webm');
+  });
+});
+
+describe('speakingSetupReady', () => {
+  const ready = {
+    consentAccepted: true,
+    pairingChoice: '__unlinked__',
+    testConfirmed: true,
+    supported: true,
+    candidatesLoaded: true,
+    starting: false,
+  };
+
+  it('requires consent, pairing, test, support, and loaded candidates', () => {
+    expect(speakingSetupReady(ready)).toBe(true);
+    expect(speakingSetupReady({ ...ready, consentAccepted: false })).toBe(false);
+    expect(speakingSetupReady({ ...ready, pairingChoice: '   ' })).toBe(false);
+    expect(speakingSetupReady({ ...ready, testConfirmed: false })).toBe(false);
+    expect(speakingSetupReady({ ...ready, supported: false })).toBe(false);
+    expect(speakingSetupReady({ ...ready, candidatesLoaded: false })).toBe(false);
+    expect(speakingSetupReady({ ...ready, starting: true })).toBe(false);
+  });
+});
+
+describe('speakingStartChoice', () => {
+  it('sends confirmUnlinked for the no-LRW path and a link otherwise', () => {
+    expect(speakingStartChoice(SPEAKING_UNLINKED)).toEqual({
+      linkedLrwAttemptId: null,
+      confirmUnlinked: true,
+    });
+    expect(speakingStartChoice(' lrw-1 ')).toEqual({ linkedLrwAttemptId: 'lrw-1' });
+    expect(speakingStartChoice('   ')).toBeNull();
   });
 });

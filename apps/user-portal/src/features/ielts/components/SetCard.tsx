@@ -15,6 +15,8 @@ interface SetCardProps {
   onStart: (set: IeltsSetListItem) => void;
   onContinue: (set: IeltsSetListItem) => void;
   onRecords: (set: IeltsSetListItem) => void;
+  /** Only rendered when the set has an open speaking exam. */
+  onSpeaking?: (set: IeltsSetListItem) => void;
   variant?: 'row' | 'card';
 }
 
@@ -69,15 +71,27 @@ function SetFacts({ set }: { set: IeltsSetListItem }) {
   );
 }
 
-export function SetCard({ set, onStart, onContinue, onRecords, variant = 'row' }: SetCardProps) {
+export function SetCard({
+  set,
+  onStart,
+  onContinue,
+  onRecords,
+  onSpeaking,
+  variant = 'row',
+}: SetCardProps) {
   const action = examCardAction(set);
   const heading = examDateTitle(set);
   const statusText = cardStatusLabel(set.cardStatus);
+  const speakingOpen = set.speakingAvailable === true && onSpeaking != null;
   const run = (e?: MouseEvent) => {
     e?.stopPropagation();
     if (action.kind === 'continue') onContinue(set);
     else if (action.kind === 'records') onRecords(set);
     else onStart(set);
+  };
+  const runSpeaking = (e: MouseEvent) => {
+    e.stopPropagation();
+    onSpeaking?.(set);
   };
 
   const button = (
@@ -93,6 +107,18 @@ export function SetCard({ set, onStart, onContinue, onRecords, variant = 'row' }
       {action.label}
     </button>
   );
+
+  const speakingButton = speakingOpen ? (
+    <button
+      type="button"
+      className="shell-cta shell-cta-sm shell-cta-ghost"
+      onClick={runSpeaking}
+      // Keep Enter/Space from also triggering the whole-card main action.
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      口语考试
+    </button>
+  ) : null;
 
   if (variant === 'card') {
     return (
@@ -125,7 +151,11 @@ export function SetCard({ set, onStart, onContinue, onRecords, variant = 'row' }
             <span className={`ielts-status-mark is-${set.cardStatus ?? 'not_started'}`}>
               {statusText}
             </span>
-            <span className="ielts-speaking-closed">口语未开放</span>
+            {speakingOpen ? (
+              speakingButton
+            ) : (
+              <span className="ielts-speaking-closed">口语未开放</span>
+            )}
           </div>
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- isolate button from card click */}
           <div onClick={(e) => e.stopPropagation()}>{button}</div>
@@ -162,10 +192,17 @@ export function SetCard({ set, onStart, onContinue, onRecords, variant = 'row' }
         <span className={`ielts-status-mark is-${set.cardStatus ?? 'not_started'}`}>
           {statusText}
         </span>
-        <span className="ielts-speaking-closed">口语未开放</span>
+        {speakingOpen ? (
+          <span className="ielts-speaking-open">口语可考</span>
+        ) : (
+          <span className="ielts-speaking-closed">口语未开放</span>
+        )}
       </div>
 
-      <div className="ielts-set-actions">{button}</div>
+      <div className="ielts-set-actions">
+        {speakingButton}
+        {button}
+      </div>
     </div>
   );
 }

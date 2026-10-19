@@ -16,6 +16,13 @@ import {
   portraitCurrentLines,
   portraitHasScores,
   portraitTargetView,
+  speakingBandText,
+  speakingCriterionLines,
+  speakingMetricLines,
+  speakingPartLabel,
+  speakingRecordings,
+  speakingVoiceByPartLines,
+  speakingVoiceText,
   teacherEstimateBySkill,
   teacherNoteViews,
   teacherWritingCriteria,
@@ -366,5 +373,88 @@ describe('epoch notes and action errors', () => {
     expect(report.includes('localStorage')).toBe(false);
     expect(portrait.includes('localStorage')).toBe(false);
     expect(report.includes('hideSeek')).toBe(false);
+  });
+});
+
+describe('speaking report display', () => {
+  it('maps the four criteria and omits missing or zero values', () => {
+    expect(
+      speakingCriterionLines({
+        fluencyCoherence: 6.5,
+        lexicalResource: 7,
+        grammaticalRange: null,
+        pronunciation: 0,
+      }),
+    ).toEqual([
+      { key: 'fluencyCoherence', label: '流利与连贯', value: '6.5' },
+      { key: 'lexicalResource', label: '词汇资源', value: '7' },
+    ]);
+    expect(speakingCriterionLines(null)).toEqual([]);
+  });
+
+  it('uses only the server band and does not show zero', () => {
+    expect(speakingBandText({ band: 6.5 })).toBe('6.5');
+    expect(speakingBandText({ band: '7.0' })).toBe('7.0');
+    expect(speakingBandText({ band: 0 })).toBeNull();
+    expect(speakingBandText({ band: null })).toBeNull();
+    expect(speakingBandText(null)).toBeNull();
+  });
+
+  it('formats metrics only when the server sent them', () => {
+    expect(
+      speakingMetricLines({
+        wordsPerMinute: 132,
+        maxPauseMs: 2400,
+        fillerCount: 5,
+      }),
+    ).toEqual([
+      { key: 'wordsPerMinute', label: '语速', value: '132 词/分钟' },
+      { key: 'maxPauseMs', label: '最长停顿', value: '2.4 秒' },
+      { key: 'fillerCount', label: '填充词', value: '5 次' },
+    ]);
+    expect(speakingMetricLines({ wordsPerMinute: null, maxPauseMs: 0 })).toEqual([]);
+    expect(speakingMetricLines(undefined)).toEqual([]);
+  });
+
+  it('formats total and per-part voice without zero placeholders', () => {
+    expect(speakingVoiceText(125_000)).toBe('2分5秒');
+    expect(speakingVoiceText(0)).toBeNull();
+    expect(speakingVoiceText(null)).toBeNull();
+    expect(speakingVoiceByPartLines({ 1: 40_000, 2: 120_000, 3: 0 })).toEqual([
+      { key: '1', label: 'Part 1', value: '0分40秒' },
+      { key: '2', label: 'Part 2', value: '2分0秒' },
+    ]);
+    expect(speakingPartLabel('part2')).toBe('Part 2');
+    expect(speakingPartLabel('3')).toBe('Part 3');
+    expect(speakingPartLabel('warmup')).toBe('warmup');
+  });
+
+  it('keeps only recorded segments with a signed url', () => {
+    expect(
+      speakingRecordings([
+        {
+          questionId: '101',
+          part: 1,
+          qNo: 2,
+          url: 'https://oss.example/a.mp3?Signature=x',
+          durationMs: 30_000,
+          voiceMs: 28_000,
+          transcript: 'My hometown is...',
+        },
+        { questionId: '102', part: 1, qNo: 3, url: '', durationMs: 10_000 },
+        null,
+      ]),
+    ).toEqual([
+      {
+        questionId: '101',
+        part: 1,
+        qNo: 2,
+        url: 'https://oss.example/a.mp3?Signature=x',
+        durationMs: 30_000,
+        voiceMs: 28_000,
+        transcript: 'My hometown is...',
+      },
+    ]);
+    expect(speakingRecordings(undefined)).toEqual([]);
   });
 });

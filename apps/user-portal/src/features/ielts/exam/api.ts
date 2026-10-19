@@ -467,6 +467,8 @@ export interface ExamReport {
   essays: ExamReportEssay[] | null;
   audioReplay: ExamAudioReplay | null;
   notes: string;
+  /** Speaking Part 2 notes. Shown read-only on the report. */
+  part2Notes?: string | null;
   portrait: unknown;
   notesFromTeachers: ExamTeacherNote[];
 }

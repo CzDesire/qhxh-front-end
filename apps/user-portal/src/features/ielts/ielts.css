@@ -1036,6 +1036,17 @@
   margin-top: 0;
 }
 
+.ielts-speaking-open {
+  font-size: 12px;
+  color: var(--color-link, #006bff);
+}
+
+/* The card's main action is full width; the foot action is a compact secondary. */
+.ielts-set-card .ielts-set-card-foot .shell-cta {
+  width: auto;
+  flex: 0 0 auto;
+}
+
 .ielts-confirm-actions {
   display: flex;
   flex-wrap: wrap;

@@ -7,10 +7,12 @@ import {
   EXAM_OUTBOX_STORE,
   clearAudio,
   deleteAudioBlob,
+  enqueueAnswer,
   getAudioBlob,
   hasWarn10,
   listAudioBlobs,
   listPending,
+  nextClientSeq,
   openExamDb,
   putAudioBlob,
   warn10Key,
@@ -141,5 +143,23 @@ describe('audio store', () => {
     await clearAudio('clear');
     expect(await listAudioBlobs('clear')).toEqual([]);
     expect(await listAudioBlobs('keep')).toHaveLength(1);
+  });
+});
+
+describe('nextClientSeq', () => {
+  it('keeps incrementing across calls and shares the outbox sequence', async () => {
+    expect(await nextClientSeq('seq-attempt')).toBe(1);
+    expect(await nextClientSeq('seq-attempt')).toBe(2);
+
+    const record = await enqueueAnswer('seq-attempt', 4, {
+      answers: { q1: 'A' },
+      highlights: [],
+      notes: '',
+      flags: {},
+      part2Notes: 'idea',
+    });
+    expect(record.clientSeq).toBe(3);
+    expect(await nextClientSeq('seq-attempt')).toBe(4);
+    expect(await nextClientSeq('other-seq-attempt')).toBe(1);
   });
 });

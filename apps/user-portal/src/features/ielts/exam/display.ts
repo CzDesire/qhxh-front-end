@@ -319,6 +319,130 @@ export function writingSuggestions(raw: unknown): WritingSuggestionView[] {
   return views;
 }
 
+const SPEAKING_CRITERIA = [
+  ['fluencyCoherence', '流利与连贯'],
+  ['lexicalResource', '词汇资源'],
+  ['grammaticalRange', '语法'],
+  ['pronunciation', '发音'],
+] as const;
+
+/** 口语四项只展示服务端给了的，缺项不补 0，不在前端计算或平均。 */
+export function speakingCriterionLines(criteria: unknown): LabeledScore[] {
+  if (!criteria || typeof criteria !== 'object') return [];
+  const source = criteria as Record<string, unknown>;
+  const lines: LabeledScore[] = [];
+  for (const [key, label] of SPEAKING_CRITERIA) {
+    const value = nonzeroServerScore(source[key]);
+    if (value != null) lines.push({ key, label, value });
+  }
+  return lines;
+}
+
+/** 口语服务端 band。缺失和 0 不占位。 */
+export function speakingBandText(detail: unknown): string | null {
+  if (!detail || typeof detail !== 'object') return null;
+  return nonzeroServerScore((detail as Record<string, unknown>).band);
+}
+
+export interface SpeakingMetricView {
+  key: string;
+  label: string;
+  value: string;
+}
+
+/** 只映射契约里的三个指标；没有值就不占位。 */
+export function speakingMetricLines(metrics: unknown): SpeakingMetricView[] {
+  if (!metrics || typeof metrics !== 'object') return [];
+  const source = metrics as Record<string, unknown>;
+  const rows: SpeakingMetricView[] = [];
+  const numberAt = (key: string): number | null => {
+    const value = source[key];
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  };
+  const wordsPerMinute = numberAt('wordsPerMinute');
+  if (wordsPerMinute != null && wordsPerMinute > 0) {
+    rows.push({
+      key: 'wordsPerMinute',
+      label: '语速',
+      value: `${wordsPerMinute} 词/分钟`,
+    });
+  }
+  const maxPauseMs = numberAt('maxPauseMs');
+  if (maxPauseMs != null && maxPauseMs > 0) {
+    rows.push({
+      key: 'maxPauseMs',
+      label: '最长停顿',
+      value: `${(maxPauseMs / 1000).toFixed(1)} 秒`,
+    });
+  }
+  const fillerCount = numberAt('fillerCount');
+  if (fillerCount != null && fillerCount > 0) {
+    rows.push({ key: 'fillerCount', label: '填充词', value: `${fillerCount} 次` });
+  }
+  return rows;
+}
+
+/** 有效语音总时长。0 和缺失都不显示。 */
+export function speakingVoiceText(voiceMs: unknown): string | null {
+  if (typeof voiceMs !== 'number' || !Number.isFinite(voiceMs) || voiceMs <= 0) return null;
+  return formatDurationMs(voiceMs);
+}
+
+export function speakingPartLabel(key: string): string {
+  const match = /^(?:part\s*)?([123])$/i.exec(key.trim());
+  return match ? `Part ${match[1]}` : key;
+}
+
+/** Part 1/2/3 的有效语音。只读服务端，0 和缺失不占位。 */
+export function speakingVoiceByPartLines(raw: unknown): LabeledScore[] {
+  if (!raw || typeof raw !== 'object') return [];
+  const rows: LabeledScore[] = [];
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) continue;
+    const text = formatDurationMs(value);
+    if (text) rows.push({ key, label: speakingPartLabel(key), value: text });
+  }
+  return rows;
+}
+
+export interface SpeakingRecordingView {
+  questionId: string;
+  part: number;
+  qNo: number;
+  url: string;
+  durationMs: number | null;
+  voiceMs: number | null;
+  transcript: string | null;
+}
+
+/** 分段录音。没有签名 URL 的行不渲染，不留空播放器。 */
+export function speakingRecordings(raw: unknown): SpeakingRecordingView[] {
+  if (!Array.isArray(raw)) return [];
+  const rows: SpeakingRecordingView[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as Record<string, unknown>;
+    const url = typeof row.url === 'string' ? row.url.trim() : '';
+    if (!url) continue;
+    const part = typeof row.part === 'number' && Number.isFinite(row.part) ? row.part : 0;
+    const qNo = typeof row.qNo === 'number' && Number.isFinite(row.qNo) ? row.qNo : 0;
+    const questionId = typeof row.questionId === 'string' ? row.questionId.trim() : '';
+    rows.push({
+      questionId: questionId || `${rows.length + 1}`,
+      part,
+      qNo,
+      url,
+      durationMs:
+        typeof row.durationMs === 'number' && Number.isFinite(row.durationMs)
+          ? row.durationMs
+          : null,
+      voiceMs: typeof row.voiceMs === 'number' && Number.isFinite(row.voiceMs) ? row.voiceMs : null,
+      transcript: serverText(row.transcript),
+    });
+  }
+  return rows;
+}
+
 function skillBandValue(value: unknown): unknown {
   if (value && typeof value === 'object' && 'band' in value) {
     return (value as { band?: unknown }).band;

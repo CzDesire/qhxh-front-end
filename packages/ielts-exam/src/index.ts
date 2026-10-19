@@ -71,6 +71,7 @@ export {
   listAudioBlobs,
   listPending,
   markWarn10,
+  nextClientSeq,
   putAudioBlob,
   warn10Key,
 } from './outbox';

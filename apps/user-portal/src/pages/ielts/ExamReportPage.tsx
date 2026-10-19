@@ -11,6 +11,7 @@ import {
   type ExamReport,
   type ExamReportEssay,
   type ExamReportItem,
+  type ExamSpeakingDetail,
   type ExamTeacherScore,
   type ExamWritingDetail,
 } from '../../features/ielts/exam/api';
@@ -25,6 +26,13 @@ import {
   formatDurationMs,
   formatEpochMs,
   formatExamAnswer,
+  serverText,
+  speakingBandText,
+  speakingCriterionLines,
+  speakingMetricLines,
+  speakingRecordings,
+  speakingVoiceByPartLines,
+  speakingVoiceText,
   teacherEstimateBySkill,
   teacherNoteViews,
   teacherWritingCriteria,
@@ -166,6 +174,158 @@ function WritingTasks({ detail }: { detail: ExamWritingDetail | null | undefined
           </Stack>
         </Card>
       ))}
+    </Stack>
+  );
+}
+
+function SpeakingDetail({
+  detail,
+  showBand,
+  onExpired,
+}: {
+  detail: ExamSpeakingDetail | null | undefined;
+  showBand: boolean;
+  onExpired: (url: string) => void;
+}) {
+  if (!detail) return null;
+  const band = showBand ? speakingBandText(detail) : null;
+  const criteria = speakingCriterionLines(detail.criteria);
+  const comment = serverText(detail.comment);
+  const suggestions = writingSuggestions(detail.suggestions);
+  const transcript = serverText(detail.transcript);
+  const metrics = speakingMetricLines(detail.metrics);
+  const voice = speakingVoiceText(detail.voiceMs);
+  const voiceParts = speakingVoiceByPartLines(detail.voiceMsByPart);
+  const recordings = speakingRecordings(detail.recordings);
+  const failure = serverText(detail.notice) ?? serverText(detail.failureReason);
+  const recordingNotice = serverText(detail.recordingNotice);
+  const hasBody =
+    band != null ||
+    criteria.length > 0 ||
+    comment != null ||
+    suggestions.length > 0 ||
+    transcript != null ||
+    metrics.length > 0 ||
+    voice != null ||
+    voiceParts.length > 0 ||
+    recordings.length > 0 ||
+    failure != null ||
+    recordingNotice != null;
+  if (!hasBody) return null;
+  return (
+    <Stack gap={3}>
+      <Heading level={4}>口语小分</Heading>
+      {band != null ? <Text type="body">口语 {band}</Text> : null}
+      {failure ? <p className="ielts-exam-banner">{failure}</p> : null}
+      {recordingNotice ? <p className="ielts-exam-banner">{recordingNotice}</p> : null}
+      {criteria.length > 0 ? (
+        <Card padding={4}>
+          <Stack gap={1}>
+            {criteria.map((line) => (
+              <Text key={line.key} type="body">
+                {line.label} {line.value}
+              </Text>
+            ))}
+          </Stack>
+        </Card>
+      ) : null}
+      {comment ? (
+        <Card padding={4}>
+          <Text type="body" style={{ whiteSpace: 'pre-wrap' }}>
+            {comment}
+          </Text>
+        </Card>
+      ) : null}
+      {suggestions.length > 0 ? (
+        <Stack gap={1}>
+          {suggestions.map((suggestion, index) => (
+            <Text key={`${suggestion.category ?? 'note'}-${index}`} type="supporting">
+              {[suggestion.category, suggestion.quote].filter(Boolean).join('：')}
+            </Text>
+          ))}
+        </Stack>
+      ) : null}
+      {voice != null || voiceParts.length > 0 || metrics.length > 0 ? (
+        <Card padding={4}>
+          <Stack gap={1}>
+            {voice != null ? (
+              <Text type="body" hasTabularNumbers>
+                有效语音 {voice}
+              </Text>
+            ) : null}
+            {voiceParts.map((line) => (
+              <Text key={line.key} type="supporting" hasTabularNumbers>
+                {line.label} 有效语音 {line.value}
+              </Text>
+            ))}
+            {metrics.map((line) => (
+              <Text key={line.key} type="body" hasTabularNumbers>
+                {line.label} {line.value}
+              </Text>
+            ))}
+          </Stack>
+        </Card>
+      ) : null}
+      {transcript ? (
+        <Card padding={4}>
+          <Stack gap={2}>
+            <Heading level={4}>口语转写</Heading>
+            <Text type="body" style={{ whiteSpace: 'pre-wrap' }}>
+              {transcript}
+            </Text>
+          </Stack>
+        </Card>
+      ) : null}
+      {recordings.length > 0 ? (
+        <Stack gap={3}>
+          <Heading level={4}>分段录音</Heading>
+          {recordings.map((recording) => {
+            const partLabel =
+              recording.part === 1 || recording.part === 2 || recording.part === 3
+                ? `Part ${recording.part}`
+                : '口语';
+            const duration =
+              recording.durationMs != null && recording.durationMs > 0
+                ? formatDurationMs(recording.durationMs)
+                : null;
+            const recordedVoice =
+              recording.voiceMs != null && recording.voiceMs > 0
+                ? formatDurationMs(recording.voiceMs)
+                : null;
+            return (
+              <Card key={`${recording.questionId}-${recording.url}`} padding={4}>
+                <Stack gap={2}>
+                  <Text type="label">
+                    {partLabel}
+                    {recording.qNo > 0 ? ` · 第 ${recording.qNo} 题` : ''}
+                  </Text>
+                  {duration || recordedVoice ? (
+                    <Text type="supporting" hasTabularNumbers>
+                      {[
+                        duration ? `录音 ${duration}` : null,
+                        recordedVoice ? `有效语音 ${recordedVoice}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                  ) : null}
+                  {recording.transcript ? (
+                    <Text type="body" style={{ whiteSpace: 'pre-wrap' }}>
+                      {recording.transcript}
+                    </Text>
+                  ) : null}
+                  {/* 完整 URL 作 key：签名过期后必须换一个播放器实例。 */}
+                  <AudioPlayer
+                    key={recording.url}
+                    src={recording.url}
+                    onError={() => onExpired(recording.url)}
+                  />
+                </Stack>
+              </Card>
+            );
+          })}
+        </Stack>
+      ) : null}
     </Stack>
   );
 }
@@ -344,7 +504,9 @@ function ReportEssays({ essays, notice }: { essays: ExamReportEssay[]; notice: s
 export default function ExamReportPage() {
   const { attemptId = '' } = useParams();
   const triedReplay = useRef(new Set<string>());
+  const triedSpeakingRecordings = useRef(new Set<string>());
   const [replayNeedsManual, setReplayNeedsManual] = useState(false);
+  const [speakingNeedsManual, setSpeakingNeedsManual] = useState(false);
   const { data, error, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({
     queryKey: ['ielts', 'exam-report', attemptId],
     enabled: Boolean(attemptId),
@@ -388,6 +550,30 @@ export default function ExamReportPage() {
     const timer = window.setTimeout(() => refreshReplay(false), delay);
     return () => window.clearTimeout(timer);
   }, [replayUrl, expiresInSec, dataUpdatedAt, refreshReplay]);
+
+  const refreshSpeakingRecording = useCallback(
+    (url: string) => {
+      if (!url) return;
+      if (triedSpeakingRecordings.current.has(url) || triedSpeakingRecordings.current.size >= 3) {
+        setSpeakingNeedsManual(true);
+        return;
+      }
+      triedSpeakingRecordings.current.add(url);
+      void refetch();
+    },
+    [refetch],
+  );
+
+  const refreshSpeakingNow = useCallback(() => {
+    triedSpeakingRecordings.current.clear();
+    setSpeakingNeedsManual(false);
+    void refetch();
+  }, [refetch]);
+
+  useEffect(() => {
+    triedSpeakingRecordings.current.clear();
+    setSpeakingNeedsManual(false);
+  }, [attemptId]);
 
   if (isLoading) return <Thinking variant="page" />;
 
@@ -479,6 +665,7 @@ export default function ExamReportPage() {
   const showMissingSource =
     items.length > 0 && items.every((item) => !hasReviewText(item)) && !replayUrl;
   const studentNotes = textOrNull(data.notes);
+  const part2Notes = textOrNull(data.part2Notes);
 
   return (
     <IeltsPageShell>
@@ -569,6 +756,21 @@ export default function ExamReportPage() {
       {showMissingSource ? <p className="ielts-exam-banner">{EXAM_NO_SOURCE_NOTICE}</p> : null}
       {items.length > 0 ? <ReportItems items={items} /> : null}
       <WritingTasks detail={data.writingDetail} />
+      <SpeakingDetail
+        detail={data.speakingDetail}
+        showBand={!shownLabels.has('口语')}
+        onExpired={refreshSpeakingRecording}
+      />
+      {speakingNeedsManual ? (
+        <button
+          type="button"
+          className="shell-cta shell-cta-sm shell-cta-ghost"
+          disabled={isFetching}
+          onClick={refreshSpeakingNow}
+        >
+          重新获取口语录音
+        </button>
+      ) : null}
       <TeacherWritingEstimate teacherScore={data.teacherScore} />
       {essays.length > 0 || notice ? <ReportEssays essays={essays} notice={notice} /> : null}
       {studentNotes ? (
@@ -577,6 +779,16 @@ export default function ExamReportPage() {
             <Heading level={4}>考场笔记</Heading>
             <Text type="body" style={{ whiteSpace: 'pre-wrap' }}>
               {data.notes}
+            </Text>
+          </Stack>
+        </Card>
+      ) : null}
+      {part2Notes ? (
+        <Card padding={4}>
+          <Stack gap={2}>
+            <Heading level={4}>Part 2 准备笔记</Heading>
+            <Text type="body" style={{ whiteSpace: 'pre-wrap' }}>
+              {part2Notes}
             </Text>
           </Stack>
         </Card>

@@ -118,6 +118,27 @@ export async function enqueueAnswer(
   return record;
 }
 
+/**
+ * Next monotonic `clientSeq` for a direct save (speaking Part 2 notes).
+ * Uses the same persisted meta key as the answer outbox, so a page reload
+ * continues above the server's stored seq instead of sending an ignored value.
+ */
+export async function nextClientSeq(attemptId: string): Promise<number> {
+  const database = await openExamDb();
+  let clientSeq = 0;
+  const tx = database.transaction(META_STORE, 'readwrite');
+  const meta = tx.objectStore(META_STORE);
+  const get = meta.get(seqKey(attemptId));
+  get.onsuccess = () => {
+    const prev = typeof get.result?.value === 'number' ? get.result.value : 0;
+    clientSeq = prev + 1;
+    meta.put({ id: seqKey(attemptId), value: clientSeq } satisfies MetaRecord);
+  };
+  await txDone(tx);
+  if (clientSeq <= 0) throw new Error('client seq failed');
+  return clientSeq;
+}
+
 export async function putAnswer(record: OutboxRecord): Promise<void> {
   const database = await openExamDb();
   const tx = database.transaction([EXAM_OUTBOX_STORE, META_STORE], 'readwrite');
