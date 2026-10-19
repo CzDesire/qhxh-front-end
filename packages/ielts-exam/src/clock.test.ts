@@ -63,6 +63,16 @@ describe('remainMs', () => {
     expect(remainMs(sample, 100000)).toBe(30000);
   });
 
+  it('uses uploadDeadline during upload_wait instead of sectionDeadline', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(100000);
+    const sample = clock({
+      section: 'upload_wait',
+      sectionDeadline: 999999,
+      uploadDeadline: 130000,
+    });
+    expect(remainMs(sample, 100000)).toBe(30000);
+  });
+
   it('returns 0 when pending_playback has no numeric deadlines', () => {
     vi.spyOn(Date, 'now').mockReturnValue(100000);
     const sample = clock({

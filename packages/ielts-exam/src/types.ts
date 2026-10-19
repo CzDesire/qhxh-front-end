@@ -113,6 +113,73 @@ export interface ExamReadingPart extends ExamPartBase {
 
 export type ExamPart = ExamListeningPart | ExamReadingPart;
 
+/**
+ * Speaking paper types are kept separate from `ExamPart`.
+ * The LRW groups carry fields (from/to/maxWords/optionUseOnce/help) that a
+ * speaking group does not. Widening `ExamPart` would force every LRW widget
+ * (QuestionNav, CheckPage, partsForSkill) to narrow these fields again.
+ */
+export interface ExamSpeakingQuestion {
+  questionId: string;
+  qNo: number;
+  qType: 'speaking';
+  /** The server sends an empty stem in the exam. Never show it for Part 1/3. */
+  stem: string;
+  /** Per-question cap. The UI takes min(this, sectionDeadline). */
+  maxSeconds: number;
+  /** Examiner audio. Part 2 long turn has none. */
+  audio: ExamAudio | null;
+}
+
+export interface ExamSpeakingQuestionGroup {
+  groupKey: string;
+  from: number | null;
+  to: number | null;
+  qType: 'speaking';
+  instruction: string | null;
+  options: ExamOption[];
+  questions: ExamSpeakingQuestion[];
+}
+
+export interface ExamSpeakingCueCard {
+  topic: string;
+  prompts: string[];
+}
+
+export interface ExamSpeakingPart {
+  partKey: string;
+  skill: 'speaking';
+  part: 1 | 2 | 3;
+  title: string;
+  /** Part 2 only. */
+  cueCard?: ExamSpeakingCueCard | null;
+  /** Part 2 only. 60 in the contract. */
+  prepSeconds?: number;
+  /** Part 2 only. 120 in the contract. */
+  speakMaxSeconds?: number;
+  groups: ExamSpeakingQuestionGroup[];
+}
+
+/** Server-owned speaking stage. Times are epoch milliseconds. */
+export interface ExamSpeakingState {
+  section: ExamSection | null;
+  sectionEnteredAt: number | null;
+  currentQuestionId: string | null;
+  prepSeconds: number;
+  speakMaxSeconds: number;
+}
+
+/** `GET /exams/{id}` data for `kind=speaking`. No answers or writing. */
+export interface ExamSpeakingPaper {
+  attemptId: string;
+  kind: 'speaking';
+  staff: boolean;
+  sessionEpoch: number;
+  clock: ExamClock;
+  speaking: ExamSpeakingState;
+  parts: ExamSpeakingPart[];
+}
+
 export interface ExamWritingTask {
   questionId: string;
   taskNo: number;
@@ -160,6 +227,8 @@ export interface ExamPaper {
   staff: boolean;
   sessionEpoch: number;
   clock: ExamClock;
+  /** Present only on a speaking paper. Use `ExamSpeakingPaper` for its parts. */
+  speaking?: ExamSpeakingState | null;
   audio: ExamAudio | null;
   answers: ExamAnswerMap;
   highlights: ExamHighlight[];

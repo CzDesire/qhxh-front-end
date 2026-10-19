@@ -5,11 +5,13 @@ import type {
   ExamClock,
   ExamPaper,
   ExamSection,
+  ExamSpeakingPaper,
   HeartbeatRequest,
 } from '@qhxh/ielts-exam';
 import { ieltsPath } from '@qhxh/config';
 import { apiClient } from '../../../lib/api';
 import { unwrapApiData } from '../utils/apiResult';
+import { speakingAudioFileName } from './speaking';
 
 /** GET /exams/soundcheck。不是任何套题的正式音频。 */
 export interface ExamSoundcheck {
@@ -74,6 +76,46 @@ export async function startLrwExam(setId: string, viewportWidth: number): Promis
   return unwrapApiData<ExamStartResult>(res);
 }
 
+export interface StartSpeakingExamInput {
+  setId: string;
+  /** 对应笔试场次。与 confirmUnlinked 二选一。 */
+  linkedLrwAttemptId?: string | null;
+  /** 学生确认本场不计入总分、单独成记录。 */
+  confirmUnlinked?: boolean;
+  consent: true;
+}
+
+/**
+ * 口语开考。后端要求 consent=true，且 linkedLrwAttemptId / confirmUnlinked 恰好一个。
+ * 录音同意必须来自学生本人在场点击。
+ */
+export async function startSpeakingExam(input: StartSpeakingExamInput): Promise<ExamStartResult> {
+  const body: Record<string, unknown> = {
+    setId: input.setId,
+    kind: 'speaking',
+    consent: true,
+  };
+  if (input.linkedLrwAttemptId) body.linkedLrwAttemptId = input.linkedLrwAttemptId;
+  if (input.confirmUnlinked) body.confirmUnlinked = true;
+  const res = await apiClient.post(ieltsPath('exams'), body);
+  return unwrapApiData<ExamStartResult>(res);
+}
+
+export interface SpeakingConsent {
+  text: string;
+  retentionDays: number;
+}
+
+/** GET /exams/speaking-consent。文案和保留期由服务端给。 */
+export async function fetchSpeakingConsent(): Promise<SpeakingConsent> {
+  const res = await apiClient.get(ieltsPath('exams', 'speaking-consent'));
+  const data = unwrapApiData<Partial<SpeakingConsent> | null>(res);
+  return {
+    text: typeof data?.text === 'string' ? data.text : '',
+    retentionDays: typeof data?.retentionDays === 'number' ? data.retentionDays : 0,
+  };
+}
+
 export async function openExamSession(
   attemptId: string,
   clientId: string,
@@ -99,9 +141,15 @@ export function openExamSessionOnce(
   return pending;
 }
 
-export async function fetchExamPaper(attemptId: string): Promise<ExamPaper> {
+/**
+ * GET /exams/{id}. LRW callers keep the default `ExamPaper`; the speaking room
+ * asks for `ExamSpeakingPaper` so its parts/groups keep their own shape.
+ */
+export async function fetchExamPaper<T extends ExamPaper | ExamSpeakingPaper = ExamPaper>(
+  attemptId: string,
+): Promise<T> {
   const res = await apiClient.get(ieltsPath('exams', attemptId));
-  return unwrapApiData<ExamPaper>(res);
+  return unwrapApiData<T>(res);
 }
 
 export async function fetchExamClock(attemptId: string): Promise<ExamClock> {
@@ -115,6 +163,54 @@ export async function ackExamPlayback(
 ): Promise<ExamClock> {
   const res = await apiClient.post(ieltsPath('exams', attemptId, 'playback-ack'), body);
   return unwrapApiData<ExamClock>(res);
+}
+
+export type SpeakingEventType = 'part_advance' | 'undo' | 'early_stop';
+
+export interface SpeakingEventResult {
+  section: ExamSection | null;
+  sectionEnteredAt: number | null;
+}
+
+/**
+ * POST /exams/{id}/speaking/events.
+ * No timestamp is sent: the server reads its own clock.
+ * `part_advance` / `undo` carry the current questionId; `early_stop` carries "0".
+ */
+export async function speakingEvent(
+  attemptId: string,
+  body: { sessionEpoch: number; type: SpeakingEventType; questionId?: string | null },
+): Promise<SpeakingEventResult> {
+  const payload: Record<string, unknown> = {
+    sessionEpoch: body.sessionEpoch,
+    type: body.type,
+  };
+  if (body.questionId != null) payload.questionId = body.questionId;
+  const res = await apiClient.post(ieltsPath('exams', attemptId, 'speaking', 'events'), payload);
+  return unwrapApiData<SpeakingEventResult>(res);
+}
+
+export interface SpeakingAssetResult {
+  questionId: string;
+  uploadStatus: 'stored';
+}
+
+/**
+ * POST /exams/{id}/speaking/assets (multipart)。
+ * 只走考试接口，不碰 /resource/oss/upload，也不保存签名 URL。
+ */
+export async function uploadSpeakingAsset(
+  attemptId: string,
+  questionId: string,
+  durationMs: number,
+  blob: Blob,
+): Promise<SpeakingAssetResult> {
+  const form = new FormData();
+  form.append('questionId', questionId);
+  form.append('durationMs', String(Math.max(0, Math.round(durationMs))));
+  form.append('file', blob, speakingAudioFileName(questionId, blob.type));
+  const res = await apiClient.post(ieltsPath('exams', attemptId, 'speaking', 'assets'), form);
+  return unwrapApiData<SpeakingAssetResult>(res);
 }
 
 export async function heartbeatExam(attemptId: string, body: HeartbeatRequest): Promise<ExamClock> {
@@ -309,6 +405,48 @@ export interface ExamAudioReplay {
   expiresInSec: number;
 }
 
+export interface ExamSpeakingCriteria {
+  fluencyCoherence?: number | null;
+  lexicalResource?: number | null;
+  grammaticalRange?: number | null;
+  pronunciation?: number | null;
+}
+
+export interface ExamSpeakingSuggestion {
+  quote?: string | null;
+  category?: string | null;
+}
+
+/** One stored recording. Signed playback URL, never persisted. */
+export interface ExamSpeakingRecording {
+  questionId: string;
+  part: number;
+  qNo: number;
+  url: string;
+  expiresInSec: number;
+  durationMs: number | null;
+  voiceMs: number | null;
+  transcript: string | null;
+}
+
+/** `report.speakingDetail`. Only a scored speaking attempt has criteria/recordings. */
+export interface ExamSpeakingDetail {
+  band?: number | null;
+  state?: string | null;
+  criteria?: ExamSpeakingCriteria | null;
+  comment?: string | null;
+  suggestions?: ExamSpeakingSuggestion[] | null;
+  transcript?: string | null;
+  voiceMsByPart?: Record<string, number> | null;
+  voiceMs?: number | null;
+  metrics?: Record<string, unknown> | null;
+  failureReason?: string | null;
+  notice?: string | null;
+  recordingDeleted?: boolean;
+  recordingNotice?: string | null;
+  recordings?: ExamSpeakingRecording[] | null;
+}
+
 export interface ExamReport {
   attemptId: string;
   kind: string;
@@ -324,6 +462,7 @@ export interface ExamReport {
   teacherScore: ExamTeacherScore | null;
   writingNotice: string | null;
   writingDetail?: ExamWritingDetail | null;
+  speakingDetail?: ExamSpeakingDetail | null;
   items: ExamReportItem[] | null;
   essays: ExamReportEssay[] | null;
   audioReplay: ExamAudioReplay | null;

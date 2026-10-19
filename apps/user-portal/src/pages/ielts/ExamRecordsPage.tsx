@@ -15,6 +15,7 @@ import {
   isOngoingExamStatus,
   recordScoreLines,
 } from '../../features/ielts/exam/display';
+import { filterPairingCandidates } from '../../features/ielts/exam/speaking';
 import '../../features/ielts/exam.css';
 
 const PAGE_SIZE = 20;
@@ -59,6 +60,18 @@ function RecordCard({ record }: { record: ExamRecord }) {
     typeLabel,
     voided ? '不计入成绩' : record.countsForPortrait ? '计入水平' : null,
   ].filter((item): item is string => Boolean(item));
+  const ongoingPath =
+    record.kind === 'speaking'
+      ? `/ielts/exam/${record.attemptId}/speaking`
+      : `/ielts/exam/${record.attemptId}`;
+  // Only existing fields decide whether to offer a speaking link. The server
+  // re-checks the 7-day pairing window and whether this LRW already has one.
+  const canStartSpeaking =
+    !ongoing &&
+    record.kind === 'lrw' &&
+    !voided &&
+    record.scores?.speaking == null &&
+    filterPairingCandidates([record], record.setId, Date.now()).length > 0;
 
   return (
     <Card padding={4}>
@@ -93,14 +106,24 @@ function RecordCard({ record }: { record: ExamRecord }) {
             <button
               type="button"
               className="shell-cta shell-cta-sm"
-              onClick={() => navigate(`/ielts/exam/${record.attemptId}`)}
+              onClick={() => navigate(ongoingPath)}
             >
-              继续考试
+              {record.kind === 'speaking' ? '继续口语' : '继续考试'}
             </button>
           ) : (
-            <Link to={`/ielts/records/${record.attemptId}`} className="shell-cta shell-cta-sm">
-              查看报告
-            </Link>
+            <Stack gap={2} vAlign="end">
+              {canStartSpeaking ? (
+                <Link
+                  to={`/ielts/exam/${record.attemptId}/speaking?setId=${encodeURIComponent(record.setId)}`}
+                  className="shell-cta shell-cta-sm shell-cta-ghost"
+                >
+                  口语考试
+                </Link>
+              ) : null}
+              <Link to={`/ielts/records/${record.attemptId}`} className="shell-cta shell-cta-sm">
+                查看报告
+              </Link>
+            </Stack>
           )}
         </Stack>
       </Stack>

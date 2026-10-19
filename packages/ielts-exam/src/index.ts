@@ -22,6 +22,12 @@ export type {
   ExamReadingPart,
   ExamSaveState,
   ExamSection,
+  ExamSpeakingCueCard,
+  ExamSpeakingPaper,
+  ExamSpeakingPart,
+  ExamSpeakingQuestion,
+  ExamSpeakingQuestionGroup,
+  ExamSpeakingState,
   ExamStatus,
   ExamSubmitReason,
   ExamTaskKind,
@@ -38,7 +44,7 @@ export type { ExamSessionOptions, ExamSessionTransport } from './useExamSession'
 export type { ExamTopBarProps } from './ExamTopBar';
 export type { SoundcheckProps } from './Soundcheck';
 export type { TransitionScreenProps } from './TransitionScreen';
-export type { OutboxRecord } from './outbox';
+export type { AudioBlobRecord, OutboxRecord } from './outbox';
 export type { CheckPageProps } from './CheckPage';
 export type { ListeningStageProps } from './ListeningStage';
 export type { QuestionNavProps } from './QuestionNav';
@@ -52,14 +58,20 @@ export { examCopyClass } from './examCopy';
 export { heartbeatBody } from './heartbeat';
 export { businessCode, isSealedConflict, isTakenOverError } from './takenOver';
 export {
+  EXAM_AUDIO_STORE,
   EXAM_DB_NAME,
   EXAM_DB_VERSION,
   EXAM_OUTBOX_STORE,
   clearAttemptQueue,
+  clearAudio,
+  deleteAudioBlob,
   enqueueAnswer,
+  getAudioBlob,
   hasWarn10,
+  listAudioBlobs,
   listPending,
   markWarn10,
+  putAudioBlob,
   warn10Key,
 } from './outbox';
 export {

@@ -1,8 +1,10 @@
 import type { AnswerSnapshot } from './answerSnapshot';
 
 export const EXAM_DB_NAME = 'qhxh-ielts-exam';
-export const EXAM_DB_VERSION = 1;
+/** v2 adds the speaking `audio` store. outbox/meta keep their v1 records. */
+export const EXAM_DB_VERSION = 2;
 export const EXAM_OUTBOX_STORE = 'outbox';
+export const EXAM_AUDIO_STORE = 'audio';
 const META_STORE = 'meta';
 
 export type { AnswerSnapshot };
@@ -11,6 +13,15 @@ export interface OutboxRecord extends AnswerSnapshot {
   attemptId: string;
   clientSeq: number;
   sessionEpoch: number;
+}
+
+/** One recording per question. The blob stays in IndexedDB until upload is stored. */
+export interface AudioBlobRecord {
+  attemptId: string;
+  questionId: string;
+  blob: Blob;
+  durationMs: number;
+  createdAt: number;
 }
 
 interface MetaRecord {
@@ -32,6 +43,11 @@ function attemptRange(attemptId: string): IDBKeyRange {
   return IDBKeyRange.bound([attemptId, 0], [attemptId, Number.MAX_SAFE_INTEGER]);
 }
 
+/** Audio keys are [attemptId, questionId]; strings sort after numbers. */
+function audioRange(attemptId: string): IDBKeyRange {
+  return IDBKeyRange.bound([attemptId, 0], [attemptId, []]);
+}
+
 export function openExamDb(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') {
     return Promise.reject(new Error('indexedDB unavailable'));
@@ -46,6 +62,11 @@ export function openExamDb(): Promise<IDBDatabase> {
         }
         if (!database.objectStoreNames.contains(META_STORE)) {
           database.createObjectStore(META_STORE, { keyPath: 'id' });
+        }
+        if (!database.objectStoreNames.contains(EXAM_AUDIO_STORE)) {
+          database.createObjectStore(EXAM_AUDIO_STORE, {
+            keyPath: ['attemptId', 'questionId'],
+          });
         }
       };
       request.onsuccess = () => resolve(request.result);
@@ -172,5 +193,61 @@ export async function markWarn10(attemptId: string, section: string): Promise<vo
     id: warn10Key(attemptId, section),
     value: true,
   } satisfies MetaRecord);
+  await txDone(tx);
+}
+
+/** Store a recording. A re-record for the same question replaces the old blob. */
+export async function putAudioBlob(record: AudioBlobRecord): Promise<void> {
+  const database = await openExamDb();
+  const tx = database.transaction(EXAM_AUDIO_STORE, 'readwrite');
+  tx.objectStore(EXAM_AUDIO_STORE).put(record);
+  await txDone(tx);
+}
+
+export async function getAudioBlob(
+  attemptId: string,
+  questionId: string,
+): Promise<AudioBlobRecord | undefined> {
+  const database = await openExamDb();
+  const tx = database.transaction(EXAM_AUDIO_STORE, 'readonly');
+  const request = tx.objectStore(EXAM_AUDIO_STORE).get([attemptId, questionId]);
+  const row = await new Promise<AudioBlobRecord | undefined>((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result as AudioBlobRecord | undefined);
+    request.onerror = () => reject(request.error);
+  });
+  await txDone(tx);
+  return row;
+}
+
+export async function listAudioBlobs(attemptId: string): Promise<AudioBlobRecord[]> {
+  const database = await openExamDb();
+  const tx = database.transaction(EXAM_AUDIO_STORE, 'readonly');
+  const request = tx.objectStore(EXAM_AUDIO_STORE).getAll(audioRange(attemptId));
+  const rows = await new Promise<AudioBlobRecord[]>((resolve, reject) => {
+    request.onsuccess = () => resolve((request.result ?? []) as AudioBlobRecord[]);
+    request.onerror = () => reject(request.error);
+  });
+  await txDone(tx);
+  return rows.sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export async function deleteAudioBlob(attemptId: string, questionId: string): Promise<void> {
+  const database = await openExamDb();
+  const tx = database.transaction(EXAM_AUDIO_STORE, 'readwrite');
+  tx.objectStore(EXAM_AUDIO_STORE).delete([attemptId, questionId]);
+  await txDone(tx);
+}
+
+export async function clearAudio(attemptId: string): Promise<void> {
+  const database = await openExamDb();
+  const tx = database.transaction(EXAM_AUDIO_STORE, 'readwrite');
+  const store = tx.objectStore(EXAM_AUDIO_STORE);
+  const cursorReq = store.openCursor(audioRange(attemptId));
+  cursorReq.onsuccess = () => {
+    const cursor = cursorReq.result;
+    if (!cursor) return;
+    cursor.delete();
+    cursor.continue();
+  };
   await txDone(tx);
 }

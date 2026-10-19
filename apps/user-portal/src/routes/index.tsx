@@ -18,6 +18,7 @@ const ToolsPage = lazyWithRetry(() => import('../pages/ielts/ToolsPage'));
 const PracticeListPage = lazyWithRetry(() => import('../pages/ielts/PracticeListPage'));
 const SetPracticePage = lazyWithRetry(() => import('../pages/ielts/SetPracticePage'));
 const ExamRoomPage = lazyWithRetry(() => import('../pages/ielts/ExamRoomPage'));
+const SpeakingRoomPage = lazyWithRetry(() => import('../pages/ielts/SpeakingRoomPage'));
 const ExamRecordsPage = lazyWithRetry(() => import('../pages/ielts/ExamRecordsPage'));
 const ExamReportPage = lazyWithRetry(() => import('../pages/ielts/ExamReportPage'));
 const ExamPortraitPage = lazyWithRetry(() => import('../pages/ielts/ExamPortraitPage'));
@@ -160,6 +161,14 @@ export function AppRouter() {
                   element: (
                     <Lazy>
                       <ExamRoomPage />
+                    </Lazy>
+                  ),
+                },
+                {
+                  path: '/ielts/exam/:attemptId/speaking',
+                  element: (
+                    <Lazy>
+                      <SpeakingRoomPage />
                     </Lazy>
                   ),
                 },

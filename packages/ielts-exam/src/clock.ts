@@ -10,7 +10,11 @@ export function remainMs(clock: ExamClock, fetchedAt: number): number {
     throw new Error('clock timestamps must be epoch ms');
   }
   const deadline =
-    clock.section === 'transition' ? clock.transitionDeadline : clock.sectionDeadline;
+    clock.section === 'transition'
+      ? clock.transitionDeadline
+      : clock.section === 'upload_wait'
+        ? clock.uploadDeadline
+        : clock.sectionDeadline;
   if (typeof deadline !== 'number') return 0;
   const offsetMs = clock.serverNow - fetchedAt;
   return deadline - (Date.now() + offsetMs);
