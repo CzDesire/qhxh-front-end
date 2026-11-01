@@ -79,6 +79,7 @@ export function CrudTable<T extends { id: number }>({
 
   return (
     <div
+      className="qhxh-table-frame"
       style={{
         border: '1px solid var(--color-border)',
         borderRadius: 'var(--radius-md)',

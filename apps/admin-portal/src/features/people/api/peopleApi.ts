@@ -4,6 +4,9 @@ import type {
   StudentAdminDto,
   StudentCreatePayload,
   TeacherAdminDto,
+  TeacherApplicationApproveResult,
+  TeacherApplicationDto,
+  TeacherApplicationUpdatePayload,
   TeacherAvailPreviewDto,
   TeacherCreatePayload,
   TeacherStudentBindingDto,
@@ -184,4 +187,41 @@ export async function updateBindingStatus(id: number, status: 'active' | 'paused
   return (await apiClient.put(adminPath('teacher-students', id, 'status'), {
     status,
   })) as TeacherStudentBindingDto;
+}
+
+export async function fetchTeacherApplications(params?: {
+  status?: string;
+  keyword?: string;
+  pageNum?: number;
+  pageSize?: number;
+}) {
+  const res = await apiClient.get(adminPath('teacher-applications'), {
+    params: { pageNum: 1, pageSize: 10, ...params },
+  });
+  return unwrapPage<TeacherApplicationDto>(res);
+}
+
+export async function fetchTeacherApplication(id: number) {
+  return (await apiClient.get(adminPath('teacher-applications', id))) as TeacherApplicationDto;
+}
+
+export async function updateTeacherApplication(
+  id: number,
+  payload: TeacherApplicationUpdatePayload,
+) {
+  return (await apiClient.put(
+    adminPath('teacher-applications', id),
+    payload,
+  )) as TeacherApplicationDto;
+}
+
+export async function approveTeacherApplication(id: number) {
+  return (await apiClient.post(
+    adminPath('teacher-applications', id, 'approve'),
+    {},
+  )) as TeacherApplicationApproveResult;
+}
+
+export async function rejectTeacherApplication(id: number, reason: string) {
+  return apiClient.post(adminPath('teacher-applications', id, 'reject'), { reason });
 }

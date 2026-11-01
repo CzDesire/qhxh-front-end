@@ -11,7 +11,8 @@ import {
 } from '@astryxdesign/core';
 import { readTextAnswer, rememberExamWritingClip } from './answerEdit';
 import { examCopyClass } from './examCopy';
-import { QuestionNav, scrollToQuestion } from './QuestionNav';
+import { ExamFooter } from './ExamFooter';
+import { scrollToQuestion } from './QuestionNav';
 import type { ExamAnswerMap, ExamFont, ExamHighlight, ExamWriting, ExamWritingTask } from './types';
 import { countWords } from './wordCount';
 import {
@@ -184,21 +185,21 @@ export function WritingStage({
           </LayoutPanel>
         }
         footer={
-          <Stack gap={3}>
-            <QuestionNav
-              mode="writing"
-              parts={[]}
-              tasks={tasks}
-              answers={answers}
-              flags={flags}
-              currentId={active?.questionId ?? null}
-              onSelect={(questionId) => {
-                setActiveId(questionId);
-                onFocus(questionId);
-              }}
-            />
-            {canCheck ? <Button label="检查" variant="primary" onClick={onOpenCheck} /> : null}
-          </Stack>
+          <ExamFooter
+            mode="writing"
+            parts={[]}
+            tasks={tasks}
+            answers={answers}
+            flags={flags}
+            currentId={active?.questionId ?? null}
+            onSelect={(questionId) => {
+              setActiveId(questionId);
+              onFocus(questionId);
+            }}
+            canCheck={canCheck}
+            onOpenCheck={onOpenCheck}
+            checkLabel="检查"
+          />
         }
       >
         <LayoutPanel isScrollable label="作文">

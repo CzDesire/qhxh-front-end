@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'node:path';
 
+// 本地联调可指向另一个后端实例（例如 mock 口语后端 8093），默认行为不变。
+const proxyTarget = process.env.VITE_PROXY_TARGET || 'http://localhost:8080';
+
 export default defineConfig({
   plugins: [
     react(),
@@ -65,12 +68,12 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      '/api': { target: 'http://localhost:8080', changeOrigin: true },
+      '/api': { target: proxyTarget, changeOrigin: true, ws: true },
       // 直连 Plus/AuthCompat 根路径（VITE_API_BASE_URL 为空路径或同源时）
-      '/captchaImage': { target: 'http://localhost:8080', changeOrigin: true },
+      '/captchaImage': { target: proxyTarget, changeOrigin: true },
       // POST /login 走后端；GET /login、/login/wechat/callback 必须给 SPA（微信扫码整页跳回）
       '/login': {
-        target: 'http://localhost:8080',
+        target: proxyTarget,
         changeOrigin: true,
         bypass(req) {
           if (req.method === 'GET' || req.method === 'HEAD') {
@@ -78,10 +81,10 @@ export default defineConfig({
           }
         },
       },
-      '/getInfo': { target: 'http://localhost:8080', changeOrigin: true },
-      '/getRouters': { target: 'http://localhost:8080', changeOrigin: true },
-      '/logout': { target: 'http://localhost:8080', changeOrigin: true },
-      '/auth': { target: 'http://localhost:8080', changeOrigin: true },
+      '/getInfo': { target: proxyTarget, changeOrigin: true },
+      '/getRouters': { target: proxyTarget, changeOrigin: true },
+      '/logout': { target: proxyTarget, changeOrigin: true },
+      '/auth': { target: proxyTarget, changeOrigin: true },
     },
   },
   build: {

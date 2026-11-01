@@ -40,5 +40,16 @@ export default tseslint.config(
     files: ['**/src/index.ts'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
+  {
+    // AudioWorklet scripts run in AudioWorkletGlobalScope, not the window scope.
+    files: ['**/public/*-worklet.js'],
+    languageOptions: {
+      globals: {
+        AudioWorkletProcessor: 'readonly',
+        registerProcessor: 'readonly',
+        sampleRate: 'readonly',
+      },
+    },
+  },
   prettier,
 );

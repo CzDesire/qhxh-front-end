@@ -247,7 +247,7 @@ export default function SetPracticePage() {
 
   const openSpeaking = () => {
     if (detail?.speakingAvailable !== true) return;
-    const dest = `/ielts/exam/speaking/setup/${setId}`;
+    const dest = `/ielts/speaking?setId=${encodeURIComponent(setId)}`;
     if (guardEntry(dest)) navigate(dest);
   };
 
@@ -332,6 +332,24 @@ export default function SetPracticePage() {
   const due = typeof detail.homeworkDueAt === 'number' ? formatEpochMs(detail.homeworkDueAt) : null;
   const portrait = portraitLines(detail.portraitScore);
   const records = detail.records ?? [];
+  const speakingSubject = detail.subjects?.find((subject) => subject.subject === 'speaking');
+  const speakingParts =
+    speakingSubject?.parts && speakingSubject.parts.length > 0
+      ? speakingSubject.parts.map((part) => `Part ${part}`).join(' · ')
+      : 'Part 1 · Part 2 · Part 3';
+  const lastSpeakingBand =
+    records
+      .filter(
+        (record) =>
+          record.kind === 'speaking' &&
+          typeof record.scores?.speaking === 'number' &&
+          record.scores.speaking > 0,
+      )
+      .sort((left, right) => (right.submittedAt ?? 0) - (left.submittedAt ?? 0))[0]?.scores
+      ?.speaking ??
+    (typeof detail.portraitScore?.speaking === 'number' && detail.portraitScore.speaking > 0
+      ? detail.portraitScore.speaking
+      : null);
   const soundReady = soundState === 'ready' && !playbackFailed;
   const canStart = widthOk && soundReady && played && heard && !starting && !activeAttempt;
 
@@ -354,7 +372,7 @@ export default function SetPracticePage() {
         </Text>
         {due ? <Text type="body">作业截止 {due}</Text> : null}
         <Text type="supporting">
-          {detail.speakingAvailable ? '口语可另行开考，入场时确认是否关联本场笔试。' : '口语未开放'}
+          {detail.speakingAvailable ? '口语单独开考；出分后可关联本场笔试计算总分。' : '口语未开放'}
         </Text>
       </Stack>
 
@@ -397,22 +415,36 @@ export default function SetPracticePage() {
           <Text type="body">听力、阅读、写作连续进行，约 2 小时 32 分钟，中间不休息。</Text>
           <Text type="body">
             {detail.speakingAvailable
-              ? '口语另行开考，可在本套页面进入口语入场准备。'
-              : '口语另行，本场不开放口语开考。'}
+              ? '口语单独开考，约 12–14 分钟；出分后可在口语报告页关联本套笔试。'
+              : '本套不开放口语开考。'}
           </Text>
           <Text type="body">这是机考：听力只能听一遍，检查 2 分钟，没有 10 分钟誊写。</Text>
           <Text type="body">时钟不暂停。</Text>
-          {detail.speakingAvailable ? (
-            <div className="ielts-confirm-actions">
-              <button
-                type="button"
-                className="shell-cta shell-cta-sm shell-cta-ghost"
-                onClick={openSpeaking}
-              >
-                口语考试
-              </button>
-            </div>
-          ) : null}
+        </Stack>
+      </Card>
+
+      <Card padding={5}>
+        <Stack gap={2}>
+          <Heading level={3}>本套口语</Heading>
+          <Text type="body">{speakingParts}</Text>
+          <Text type="supporting" hasTabularNumbers>
+            {lastSpeakingBand != null ? `上次口语 ${lastSpeakingBand}` : '还没有口语成绩'}
+          </Text>
+          <Text type="body">
+            {detail.speakingAvailable
+              ? 'AI 考官实时对话，Part 1–3 一次考完；出分后给四项小分和原句证据。'
+              : '本套口语暂未开放，开放后可在这里开考。'}
+          </Text>
+          <div className="ielts-confirm-actions">
+            <button
+              type="button"
+              className="shell-cta shell-cta-sm"
+              disabled={!detail.speakingAvailable}
+              onClick={openSpeaking}
+            >
+              {detail.speakingAvailable ? '去考口语' : '口语未开放'}
+            </button>
+          </div>
         </Stack>
       </Card>
 

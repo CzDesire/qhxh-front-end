@@ -680,7 +680,9 @@
   flex-direction: column;
   justify-content: center;
   gap: 8px;
-  width: 220vw;
+  /* 必须 <= 视口宽：220vw 会让文档横向溢出，移动端（iOS/Chrome）随之扩大
+     布局视口，整页被撑到 ~1.6 倍宽、内容挤在左侧且 fixed 导航错位。 */
+  width: 100vw;
   height: 109px;
   pointer-events: none;
   transform: translate(-50%, -50%);
@@ -1308,6 +1310,194 @@
   .services-item-inner {
     filter: none;
     opacity: 1;
+  }
+}
+
+/* ---------- 预约咨询弹窗（底部 CTA） ---------- */
+
+button.cta {
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.consult-dialog {
+  position: fixed;
+  inset: 0;
+  /* 落地页的 `* { margin: 0 }` 会清掉 dialog 默认的 margin:auto，必须显式写回 */
+  margin: auto;
+  height: fit-content;
+  width: min(448px, calc(100vw - 32px));
+  max-width: min(448px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow:
+    0 1px 1px rgba(20, 20, 20, 0.03),
+    0 24px 60px -18px rgba(20, 20, 20, 0.3);
+  overflow: hidden;
+}
+
+.consult-dialog::backdrop {
+  background: rgba(20, 20, 20, 0.44);
+  backdrop-filter: blur(6px);
+}
+
+.consult-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 40px 32px;
+  text-align: center;
+  background: var(--bg);
+}
+
+.consult-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(20, 20, 20, 0.1);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.consult-close:hover {
+  background: rgba(20, 20, 20, 0.06);
+  color: var(--ink);
+}
+
+.consult-modal > .pill {
+  margin-bottom: 16px;
+}
+
+.consult-title {
+  font-family: var(--serif);
+  font-weight: 350;
+  font-size: clamp(26px, 5vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.consult-desc {
+  margin-top: 10px;
+  max-width: 320px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.consult-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.consult-qr img {
+  display: block;
+  width: min(240px, 60vw);
+  height: auto;
+  aspect-ratio: 1;
+  padding: 12px;
+  border: 1px solid rgba(20, 20, 20, 0.08);
+  border-radius: 18px;
+  background: #ffffff;
+  object-fit: contain;
+  box-shadow: 0 12px 30px -18px rgba(20, 20, 20, 0.35);
+}
+
+.consult-qr figcaption {
+  font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.consult-qr-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: min(240px, 60vw);
+  aspect-ratio: 1;
+  border: 1px dashed rgba(20, 20, 20, 0.18);
+  border-radius: 18px;
+  background: rgba(20, 20, 20, 0.02);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.consult-qr-empty-hint {
+  font-size: 11px;
+  color: var(--muted-2);
+}
+
+.consult-wechat {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 8px 14px;
+  border: 1px solid rgba(20, 20, 20, 0.1);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s var(--ease);
+}
+
+.consult-wechat:hover {
+  background: rgba(20, 20, 20, 0.04);
+}
+
+.consult-wechat-label {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.consult-wechat-id {
+  font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+
+.consult-wechat-action {
+  font-size: 11px;
+  color: var(--accent);
+}
+
+@media (max-width: 520px) {
+  .consult-modal {
+    padding: 34px 22px 26px;
+  }
+
+  .consult-desc {
+    max-width: 100%;
   }
 }
 }

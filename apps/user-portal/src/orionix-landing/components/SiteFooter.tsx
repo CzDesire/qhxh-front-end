@@ -1,10 +1,19 @@
+import { useState } from 'react';
+import { BrandLogo } from '@qhxh/ui';
 import { asset } from '../media';
 import { SOCIALS } from '../content';
+import type { LandingConsult } from '../useLandingContent';
+import { ConsultModal } from './ConsultModal';
 import { Cta } from './Cta';
-import { Daisy } from './Daisy';
 import { Pill } from './Pill';
 
-export function SiteFooter() {
+type SiteFooterProps = {
+  consult: LandingConsult;
+};
+
+export function SiteFooter({ consult }: SiteFooterProps) {
+  const [consultOpen, setConsultOpen] = useState(false);
+
   return (
     <footer className="site-footer" id="book">
       <div className="footer-cta">
@@ -15,7 +24,9 @@ export function SiteFooter() {
             <br />
             预约顾问一对一沟通
           </h2>
-          <Cta href="mailto:hello@orionix.com">预约咨询</Cta>
+          <Cta onClick={() => setConsultOpen(true)} ariaHasPopup="dialog">
+            预约咨询
+          </Cta>
         </div>
         <div className="footer-cta-media" data-reveal>
           <video
@@ -32,7 +43,7 @@ export function SiteFooter() {
 
       <div className="footer-bar">
         <a className="brand" href="#hero" aria-label="回到首页">
-          <Daisy />
+          <BrandLogo size={32} />
         </a>
         <nav className="footer-socials" aria-label="Social">
           {SOCIALS.map((item) => (
@@ -42,6 +53,8 @@ export function SiteFooter() {
           ))}
         </nav>
       </div>
+
+      <ConsultModal open={consultOpen} onOpenChange={setConsultOpen} consult={consult} />
     </footer>
   );
 }

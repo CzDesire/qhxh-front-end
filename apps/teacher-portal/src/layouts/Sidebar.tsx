@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
-import { useAuth } from '@qhxh/auth';
-import { Badge, SideNav, Button } from '@qhxh/ui';
+import { useAuth, usePermissionStore } from '@qhxh/auth';
+import { Badge, BrandLogo, SideNav, Button } from '@qhxh/ui';
 import { SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core';
 import {
   Presentation,
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { RouterLink } from '../components/RouterLink';
 import { useDashboard } from '../features/teacher/hooks/useDashboard';
+import { inboxRowKey, useInboxSeenKeys } from '../features/teacher/hooks/useInboxSeen';
 import { useTeacherInbox } from '../features/teacher/hooks/useTeacherIelts';
 
 const MENU_ITEMS = [
@@ -47,13 +48,23 @@ export function Sidebar() {
   const location = useLocation();
   const { data } = useDashboard();
   const { data: inbox } = useTeacherInbox();
+  const user = usePermissionStore((state) => state.user);
+  const seenInbox = useInboxSeenKeys(user?.userId);
   const pending = data?.pendingGrading ?? 0;
   const pendingSprint = data?.pendingSprintTasks ?? 0;
-  const pendingIelts = inbox?.count ?? 0;
+  // 待看徽标只提示还没打开看过的行；打开列表页后即清零，新行/新原因会再次出现。
+  const pendingIelts = (inbox?.rows ?? []).filter((row) => !seenInbox.has(inboxRowKey(row))).length;
 
   return (
     <SideNav
-      header={<SideNavHeading heading="启汇曦和" headingHref="/" as={RouterLink} />}
+      header={
+        <SideNavHeading
+          icon={<BrandLogo size={24} />}
+          heading="启汇曦和"
+          headingHref="/"
+          as={RouterLink}
+        />
+      }
       footer={<Button label="退出登录" variant="ghost" size="sm" onClick={logout} />}
     >
       <SideNavSection title="Main" isHeaderHidden>

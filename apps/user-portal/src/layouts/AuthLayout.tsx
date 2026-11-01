@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Stack } from '@qhxh/ui';
-import { Daisy } from '../orionix-landing/components/Daisy';
+import { BrandLogo, Stack } from '@qhxh/ui';
 import { BRAND_NAME } from './navConfig';
 import '@fontsource-variable/fraunces/full.css';
 import '@fontsource/inter/400.css';
@@ -22,7 +21,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
     >
       <Stack gap={5} vAlign="center" style={{ width: '100%', maxWidth: 440 }}>
         <Link to="/" className="shell-brand" aria-label={BRAND_NAME}>
-          <Daisy size={22} />
+          <BrandLogo size={28} />
           <span className="shell-brand-name">{BRAND_NAME}</span>
         </Link>
         {children}

@@ -120,8 +120,14 @@ const EMPTY_DRAFT: Draft = {
   groups: [],
 };
 
-export function ListeningPartEditor({ setId }: { setId: number }) {
-  const [part, setPart] = useState(1);
+export function ListeningPartEditor({
+  setId,
+  initialSection,
+}: {
+  setId: number;
+  initialSection?: number;
+}) {
+  const [part, setPart] = useState(initialSection ?? 1);
   const { query, save, applyAudio } = useIeltsListeningPart(setId, part);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [snapshot, setSnapshot] = useState('');
@@ -130,6 +136,10 @@ export function ListeningPartEditor({ setId }: { setId: number }) {
   const [showFallback, setShowFallback] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPart(initialSection ?? 1);
+  }, [initialSection]);
 
   useEffect(() => {
     if (!query.data) return;

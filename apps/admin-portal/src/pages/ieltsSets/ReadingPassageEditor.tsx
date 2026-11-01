@@ -54,8 +54,14 @@ const EMPTY_DRAFT: Draft = {
   passages: [],
 };
 
-export function ReadingPassageEditor({ setId }: { setId: number }) {
-  const [passage, setPassage] = useState(1);
+export function ReadingPassageEditor({
+  setId,
+  initialSection,
+}: {
+  setId: number;
+  initialSection?: number;
+}) {
+  const [passage, setPassage] = useState(initialSection ?? 1);
   const { query, save } = useIeltsSkillSection<IeltsReadingPassageAdmin>(setId, 'reading', passage);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [snapshot, setSnapshot] = useState('');
@@ -63,6 +69,10 @@ export function ReadingPassageEditor({ setId }: { setId: number }) {
   const [showJson, setShowJson] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPassage(initialSection ?? 1);
+  }, [initialSection]);
 
   useEffect(() => {
     if (!query.data) return;

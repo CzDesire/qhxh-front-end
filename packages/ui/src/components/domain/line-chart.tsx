@@ -23,6 +23,8 @@ interface LineChartProps {
   color?: string;
   series?: SeriesConfig[];
   height?: number;
+  /** Y 轴范围；默认 0–9 适配雅思分数，计数类数据传 [0, 'auto'] */
+  yDomain?: [number | 'auto' | 'dataMin' | 'dataMax', number | 'auto' | 'dataMin' | 'dataMax'];
 }
 
 const SERIES_COLORS = [
@@ -39,6 +41,7 @@ export function LineChart({
   color = 'var(--color-accent)',
   series,
   height = 240,
+  yDomain = [0, 9],
 }: LineChartProps) {
   const lines = series && series.length > 0 ? series : [{ key: yKey, label: yKey, color }];
 
@@ -48,7 +51,7 @@ export function LineChart({
         <ReLineChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-gray-400)" />
           <XAxis dataKey={xKey} tick={{ fontSize: 12 }} />
-          <YAxis tick={{ fontSize: 12 }} domain={[0, 9]} />
+          <YAxis tick={{ fontSize: 12 }} domain={yDomain} />
           <Tooltip wrapperStyle={{ pointerEvents: 'none' }} />
           {lines.length > 1 && <Legend />}
           {lines.map((s, idx) => (

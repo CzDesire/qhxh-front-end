@@ -8,6 +8,7 @@ const LABEL_MAP: Record<string, string> = {
   content: '内容管理',
   home: '首页',
   hero: 'Hero 图',
+  consult: '预约咨询',
   carousel: '轮播图',
   teachers: '教师管理',
   people: '人员管理',

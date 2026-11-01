@@ -11,7 +11,7 @@
 真人从「想练题」到「登录 / 知道如何开通」不掉进死链或个人资料。
 
 1. `/login` 纸面：无 `demo / demo`、无 `admin123` 字样；主按钮墨色；支持 `?return_url=`。
-2. `/register` **存在于路由**：不能自助注册就说清楚「账号由学校或顾问开通」，并给去登录。首页 CTA 不再 404。
+2. `/register` **真实自助注册页**：手机号 + 短信验证码 + 密码；注册后自动登录。首页 CTA 不再 404。
 3. `/membership` 存在：说明开通完整练习；主按钮不是去 `/profile`。
 4. `UnlockDialog`：文案中文；主按钮去 `/membership`；未登录情境由调用方走登录（本组件不要再 `navigate('/profile')`）。
 5. `AuthLayout` 纸色底，不是 Geist `background-body` 临床白。
@@ -20,7 +20,7 @@
 
 ## 非目标
 
-- 不做微信支付、短信登录、真实下单
+- 不做微信支付、短信验证码登录 Tab、真实下单（短信注册已实现）
 - 不改 `enablePaidGate`
 - 不改 `useMembership` 的权限算法（除非发现它把免费套题也墙了，只修 **UnlockDialog 的跳转**；免费套题未登录走登录是 C 的 `guard*`）
 - 不改营销首页除「链接不再 404」以外的视觉
@@ -33,7 +33,7 @@
 | ----------------------------------------------------------------- | ----------------------------------------------------------- |
 | `apps/user-portal/src/layouts/AuthLayout.tsx`                     | 纸色底、可选 Daisy 小标                                     |
 | `apps/user-portal/src/pages/LoginPage.tsx`                        | 去演示账号；纸面表单；墨色提交                              |
-| `apps/user-portal/src/pages/RegisterPage.tsx`                     | 真实路由页，不再「即将上线」空壳当死链                      |
+| `apps/user-portal/src/pages/RegisterPage.tsx`                     | 手机号+短信验证码+密码自助注册页                            |
 | `apps/user-portal/src/pages/membership/MembershipPage.tsx`        | **新建** 说明页                                             |
 | `apps/user-portal/src/features/ielts/components/UnlockDialog.tsx` | 跳转与文案                                                  |
 | `apps/user-portal/src/routes/index.tsx`                           | **只增加** `/register`、`/membership` 两行。禁止改其它 path |
@@ -48,7 +48,7 @@
 
 1. 01 中 WS-B → `进行中`。
 2. `LoginPage`：删除演示账号文案。错误信息保留中文。`return_url` 已有则保持；没有则从 searchParams 读，默认 `/`。验证码逻辑不要拆。
-3. `RegisterPage`：标题「开通账号」；正文「学员账号由学校或课程顾问开通，不支持自助注册。」；按钮「去登录」→ `/login`。需要 `return_url` 就原样带上。
+3. `RegisterPage`：手机号 + 短信验证码 + 密码 + 协议；注册成功自动登录；保留 `/login` 和微信入口。需要 `return_url` 就原样带上。
 4. 路由：`/register` 用 `AuthLayout`；`/membership` 用 `MainLayout`（让用户看到产品壳）。
 5. `MembershipPage`（T4）：
    - kicker + 衬线 H1「开通完整练习」

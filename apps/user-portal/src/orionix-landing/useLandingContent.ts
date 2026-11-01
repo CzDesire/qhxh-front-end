@@ -10,6 +10,22 @@ export type LandingTeacher = {
   image: string;
 };
 
+/** /hero 底部「预约咨询」弹窗内容（后台「用户端 · 首页 / 预约咨询」可改） */
+export type LandingConsult = {
+  title: string;
+  description: string;
+  qrImageUrl: string;
+  wechatId: string;
+};
+
+const CONSULT_FALLBACK: LandingConsult = {
+  title: '扫码添加顾问微信',
+  description:
+    '长按识别二维码添加顾问微信，备注「年级 + 目标方向」，顾问会在 1 个工作日内与你联系。',
+  qrImageUrl: '',
+  wechatId: '',
+};
+
 const FALLBACK_HERO = `${import.meta.env.BASE_URL}hero-ripple.jpg`;
 
 function asArray<T>(data: unknown): T[] {
@@ -74,9 +90,25 @@ type HomePayload = {
   carousels?: unknown;
   carousel?: unknown;
   teachers?: unknown;
+  consult?: unknown;
 };
 
-export async function fetchLanding(): Promise<{ heroImage: string; teachers: LandingTeacher[] }> {
+function normalizeConsult(raw: unknown): LandingConsult {
+  if (!raw || typeof raw !== 'object') return { ...CONSULT_FALLBACK };
+  const row = raw as Record<string, unknown>;
+  return {
+    title: pickStr(row.title) || CONSULT_FALLBACK.title,
+    description: pickStr(row.description) || CONSULT_FALLBACK.description,
+    qrImageUrl: pickStr(row.qrImageUrl, row.qr_image_url),
+    wechatId: pickStr(row.wechatId, row.wechat_id),
+  };
+}
+
+export async function fetchLanding(): Promise<{
+  heroImage: string;
+  teachers: LandingTeacher[];
+  consult: LandingConsult;
+}> {
   try {
     const payload = ((await apiClient.get('/api/v1/home')) as HomePayload) ?? {};
     const carousels = asArray<Record<string, unknown>>(payload.carousels ?? payload.carousel)
@@ -109,9 +141,14 @@ export async function fetchLanding(): Promise<{ heroImage: string; teachers: Lan
     return {
       heroImage: pickStr(hero?.imageUrl, hero?.image_url) || FALLBACK_HERO,
       teachers: teachers.length ? teachers : fallbackTeachers(),
+      consult: normalizeConsult(payload.consult),
     };
   } catch {
-    return { heroImage: FALLBACK_HERO, teachers: fallbackTeachers() };
+    return {
+      heroImage: FALLBACK_HERO,
+      teachers: fallbackTeachers(),
+      consult: { ...CONSULT_FALLBACK },
+    };
   }
 }
 
@@ -130,6 +167,7 @@ export function useLandingContent() {
   return {
     heroImage: heroImageForView(query.data),
     teachers: query.data?.teachers?.length ? query.data.teachers : fallbackTeachers(),
+    consult: query.data?.consult ?? { ...CONSULT_FALLBACK },
     isLoading: query.isPending,
   };
 }

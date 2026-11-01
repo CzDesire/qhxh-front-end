@@ -122,6 +122,20 @@
   border-color: var(--color-border);
 }
 
+/*
+ * Astryx Table bleeds edge-to-edge by cancelling the layout container padding
+ * through negative margins. Our table frames are self-drawn bordered <div>s
+ * without that padding, so the inherited values would pull the table upward
+ * over the controls/text above it and outside the frame. Reset the variables
+ * on the frame so the table stays inside its box.
+ */
+.qhxh-table-frame {
+  --container-padding-inline-start: 0px;
+  --container-padding-inline-end: 0px;
+  --container-padding-block-start: 0px;
+  --container-padding-block-end: 0px;
+}
+
 html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Stack, Text } from '@astryxdesign/core';
-import { countdownVisible, formatRemain, remainMs } from './clock';
+import {
+  countdownVisible,
+  formatRemain,
+  remainMs,
+  sectionProgress,
+  urgentThresholdMs,
+} from './clock';
 import './exam.css';
 import { hasWarn10, markWarn10 } from './outbox';
+import { CheckCircleIcon, ClockIcon, ExitIcon, VolumeIcon } from './icons';
 import type { ExamClock, ExamFont, ExamSaveState } from './types';
 
 const TEN_MINUTES_MS = 600_000;
@@ -18,11 +24,31 @@ export interface ExamTopBarProps {
   onVolumeChange: (volume: number) => void;
   showVolume: boolean;
   narrowViewport: boolean;
+  /** Optional exam name, e.g. 剑桥雅思 18 Test 1. */
+  title?: string;
+  onExit?: () => void;
+}
+
+function sectionLabel(clock: ExamClock | null): string {
+  if (!clock) return '考试';
+  switch (clock.section) {
+    case 'listening':
+    case 'listening_review':
+      return '听力';
+    case 'reading':
+      return '阅读';
+    case 'writing':
+      return '写作';
+    case 'transition':
+      return '过渡';
+    default:
+      return '考试';
+  }
 }
 
 function saveLabel(saveState: ExamSaveState): string {
   if (saveState === 'sealed') return '已交卷';
-  if (saveState === 'pending') return '等待网络，答案暂存在本机';
+  if (saveState === 'pending') return '保存中…';
   return '已保存';
 }
 
@@ -42,6 +68,12 @@ function readRemain(clock: ExamClock | null, fetchedAt: number | null): number |
   }
 }
 
+function readPercent(clock: ExamClock | null, fetchedAt: number | null): number | null {
+  const progress = sectionProgress(clock, fetchedAt);
+  if (!progress) return null;
+  return Math.round(progress.percent * 10) / 10;
+}
+
 export function ExamTopBar({
   attemptId,
   clock,
@@ -53,6 +85,8 @@ export function ExamTopBar({
   onVolumeChange,
   showVolume,
   narrowViewport,
+  title = '雅思机考',
+  onExit,
 }: ExamTopBarProps) {
   const [tick, setTick] = useState(0);
   const [tenMinute, setTenMinute] = useState(false);
@@ -103,71 +137,135 @@ export function ExamTopBar({
   }, [armed, attemptId, clock, fetchedAt, section, tick]);
 
   const remain = readRemain(clock, fetchedAt);
-  const label = phaseLabel(clock);
   const urgent =
     remain != null && remain < TEN_MINUTES_MS && (section === 'reading' || section === 'writing');
-  const percent = Math.round(Math.min(1, Math.max(0, volume)) * 100);
+  const progressPercent = readPercent(clock, fetchedAt);
+  const threshold = urgentThresholdMs(clock);
+  const barUrgent = remain != null && threshold != null && remain < threshold;
+  const phase = phaseLabel(clock);
+  const label = sectionLabel(clock);
+  const volumePercent = Math.round(Math.min(1, Math.max(0, volume)) * 100);
+  const timeText = remain != null ? formatRemain(remain) : '—:—';
+  const saveStateClass =
+    saveState === 'pending'
+      ? 'ex-save-pill ex-save-pill--pending'
+      : saveState === 'sealed'
+        ? 'ex-save-pill ex-save-pill--sealed'
+        : 'ex-save-pill';
 
   return (
-    <Stack gap={3} padding={3} style={{ background: 'var(--color-background-surface)' }}>
-      <Stack direction="horizontal" gap={3} hAlign="between" vAlign="center" wrap="wrap">
-        <Stack direction="horizontal" gap={3} vAlign="center" wrap="wrap">
-          {label ? <Text type="label">{label}</Text> : null}
-          {remain != null ? (
-            <Text
-              type="body"
-              hasTabularNumbers
-              style={urgent ? { color: 'var(--color-warning)' } : undefined}
-            >
-              {formatRemain(remain)}
-            </Text>
+    <header className="ex-topbar">
+      <div className="ex-topbar-left">
+        <span className="ex-brand" aria-label="启汇曦和">
+          <img
+            className="ex-brand-mark"
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt=""
+            width={22}
+            height={22}
+            draggable={false}
+          />
+          <span className="ex-brand-word">QHXH</span>
+        </span>
+        <span className="ex-topbar-divider" aria-hidden="true" />
+        <span className="ex-topbar-title">{title}</span>
+        <span className="ex-topbar-tag">{label}</span>
+      </div>
+
+      <div className="ex-topbar-clock">
+        <div className="ex-clock-label">
+          <ClockIcon size={12} />
+          <span>{label}</span>
+          <span className="ex-clock-remain">剩余</span>
+          {phase ? <span className="ex-clock-phase">{phase}</span> : null}
+        </div>
+        <div
+          className={`ex-clock-time${urgent ? ' is-urgent' : ''}`}
+          role="timer"
+          aria-live="off"
+          aria-label={`${label}剩余 ${remain != null ? formatRemain(remain) : '未知'}`}
+        >
+          {timeText}
+        </div>
+        <div className="ex-clock-progress-row">
+          <div
+            className="ex-clock-progress"
+            role={progressPercent == null ? undefined : 'progressbar'}
+            aria-label={progressPercent == null ? undefined : `${label}用时进度`}
+            aria-valuemin={progressPercent == null ? undefined : 0}
+            aria-valuemax={progressPercent == null ? undefined : 100}
+            aria-valuenow={progressPercent ?? undefined}
+            aria-valuetext={progressPercent == null ? undefined : `已用 ${progressPercent}%`}
+          >
+            <span
+              className={`ex-clock-progress-fill${barUrgent ? ' is-urgent' : ''}`}
+              style={{ width: `${progressPercent ?? 0}%` }}
+            />
+          </div>
+          {progressPercent != null ? (
+            <span className={`ex-clock-percent${barUrgent ? ' is-urgent' : ''}`}>
+              {progressPercent}%
+            </span>
           ) : null}
-          <Text type="supporting" role="status">
-            {saveLabel(saveState)}
-          </Text>
-          {tenMinute ? (
-            <Text type="body" role="status">
-              还剩 10 分钟
-            </Text>
-          ) : null}
-          {narrowViewport ? <Text type="supporting">请使用电脑</Text> : null}
-        </Stack>
-        <Stack direction="horizontal" gap={2} vAlign="center" wrap="wrap">
-          <Button
-            label="标准字号"
-            variant={font === 'md' ? 'primary' : 'secondary'}
-            size="sm"
+        </div>
+        {tenMinute ? (
+          <span className="ex-clock-warning" role="status">
+            还剩 10 分钟
+          </span>
+        ) : null}
+      </div>
+
+      <div className="ex-topbar-right">
+        <span className={saveStateClass} role="status">
+          <CheckCircleIcon size={15} />
+          {saveLabel(saveState)}
+        </span>
+
+        <div className="ex-font-group" role="group" aria-label="字号">
+          <button
+            type="button"
+            className={`ex-font-btn${font === 'md' ? ' is-active' : ''}`}
+            aria-pressed={font === 'md'}
+            aria-label="标准字号"
             onClick={() => onFontChange('md')}
-          />
-          <Button
-            label="大字号"
-            variant={font === 'lg' ? 'primary' : 'secondary'}
-            size="sm"
+          >
+            <span className="ex-font-a">A</span>
+            <span>标准</span>
+          </button>
+          <button
+            type="button"
+            className={`ex-font-btn${font === 'lg' ? ' is-active' : ''}`}
+            aria-pressed={font === 'lg'}
+            aria-label="大字号"
             onClick={() => onFontChange('lg')}
-          />
-          {showVolume ? (
-            <Button
-              label="减小音量"
-              variant="secondary"
-              size="sm"
-              onClick={() => onVolumeChange(Math.max(0, volume - 0.1))}
+          >
+            <span className="ex-font-a ex-font-a-lg">A+</span>
+            <span>大</span>
+          </button>
+        </div>
+
+        {showVolume ? (
+          <div className="ex-volume">
+            <VolumeIcon size={17} />
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={volumePercent}
+              aria-label="音量"
+              onChange={(event) => onVolumeChange(Number(event.target.value) / 100)}
             />
-          ) : null}
-          {showVolume ? (
-            <Text type="supporting" hasTabularNumbers>
-              {`音量 ${percent}`}
-            </Text>
-          ) : null}
-          {showVolume ? (
-            <Button
-              label="增大音量"
-              variant="secondary"
-              size="sm"
-              onClick={() => onVolumeChange(Math.min(1, volume + 0.1))}
-            />
-          ) : null}
-        </Stack>
-      </Stack>
-    </Stack>
+          </div>
+        ) : null}
+
+        {narrowViewport ? <span className="ex-narrow-note">请使用电脑</span> : null}
+
+        <button type="button" className="ex-exit" onClick={onExit}>
+          <ExitIcon size={17} />
+          <span>退出考场</span>
+        </button>
+      </div>
+    </header>
   );
 }

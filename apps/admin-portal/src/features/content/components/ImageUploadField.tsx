@@ -14,8 +14,8 @@ export interface ImageUploadFieldProps {
   /** 展示用提示，如「建议 16:9」 */
   hint?: string;
   isRequired?: boolean;
-  /** 预览样式：方形头像 / 宽封面 */
-  variant?: 'avatar' | 'cover' | 'banner' | 'portrait';
+  /** 预览样式：方形头像 / 微信号二维码 / 宽封面 */
+  variant?: 'avatar' | 'cover' | 'banner' | 'portrait' | 'square';
   accept?: string;
   isDisabled?: boolean;
 }
@@ -210,6 +210,8 @@ function previewBoxStyle(variant: NonNullable<ImageUploadFieldProps['variant']>)
       return { width: 96, height: 96 };
     case 'portrait':
       return { width: 168, height: 224 };
+    case 'square':
+      return { width: 200, height: 200 };
     case 'banner':
       return { width: '100%', maxWidth: 480, height: 160, aspectRatio: '16 / 9' };
     case 'cover':

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Badge,
   Button,
@@ -26,6 +26,8 @@ import { ReadingPassageEditor } from './ReadingPassageEditor';
 import { WritingTaskEditor } from './WritingTaskEditor';
 import { SpeakingPartEditor } from './SpeakingPartEditor';
 import { ExamPublishPanel } from './ExamPublishPanel';
+import { IeltsPdfIngestPanel } from './IeltsPdfIngestPanel';
+import { clampIeltsPdfSection } from '../../features/content/api/ieltsPdfIngest';
 import { examTypeLabel, listeningExamDurationText } from './examLabels';
 import { contentPaths } from '../../routes/contentPaths';
 import { IELTS_BANK_OPTIONS, ieltsBankMeta, ieltsBankOf } from './ieltsBanks';
@@ -64,6 +66,35 @@ type IeltsSetForm = Partial<IeltsSetAdminMeta> & {
   examAudioDurationText?: string;
 };
 
+type DeepLinkSkill = 'listening' | 'reading' | 'writing' | 'speaking';
+
+const SECTION_PARAM_KEYS = ['section', 'part', 'passage', 'task'] as const;
+
+function readDeepLinkSkill(value: string | null): DeepLinkSkill | null {
+  if (value === 'listening' || value === 'reading' || value === 'writing' || value === 'speaking') {
+    return value;
+  }
+  return null;
+}
+
+/** 兼容 section/part/passage/task 四种别名，取第一个合法的正整数。 */
+function readDeepLinkSection(params: URLSearchParams): number | null {
+  for (const key of SECTION_PARAM_KEYS) {
+    const raw = params.get(key);
+    if (!raw) continue;
+    const parsed = Number(raw);
+    if (Number.isSafeInteger(parsed) && parsed > 0) return parsed;
+  }
+  return null;
+}
+
+function readDeepLinkQuestionNo(params: URLSearchParams): number | null {
+  const raw = params.get('q');
+  if (!raw) return null;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
 function asBool(v: unknown): boolean {
   return v === true || v === 1 || v === '1' || v === 'true';
 }
@@ -88,9 +119,13 @@ function tabsFor(bank: IeltsBankType) {
 export default function IeltsSetDetailPage() {
   const navigate = useNavigate();
   const { bank, setId } = useParams();
+  const [searchParams] = useSearchParams();
+  const deepLinkSkill = readDeepLinkSkill(searchParams.get('skill'));
+  const deepLinkSection = readDeepLinkSection(searchParams);
+  const deepLinkQuestionNo = readDeepLinkQuestionNo(searchParams);
   const isNew = setId === 'new' || !setId;
   const { list, create, update } = useContentCrud<SetExamMeta>('ielts-sets');
-  const [tab, setTab] = useState('meta');
+  const [tab, setTab] = useState<string>(deepLinkSkill ?? 'meta');
   const [audioPlayUrl, setAudioPlayUrl] = useState('');
   const [values, setValues] = useState<IeltsSetForm>({
     title: '',
@@ -161,8 +196,18 @@ export default function IeltsSetDetailPage() {
   const listPath = contentPaths.ieltsBank(bankType);
 
   useEffect(() => {
+    if (deepLinkSkill) setTab(deepLinkSkill);
+  }, [deepLinkSkill]);
+
+  useEffect(() => {
     if (!visibleTabs.some((t) => t.id === tab)) setTab('meta');
   }, [tab, visibleTabs]);
+
+  const initialSection =
+    deepLinkSkill !== null && deepLinkSkill === tab && deepLinkSection !== null
+      ? (clampIeltsPdfSection(deepLinkSkill, deepLinkSection) ?? 1)
+      : undefined;
+  const deepLinkQuestion = deepLinkSkill === tab ? deepLinkQuestionNo : null;
 
   if (!isNew && list.isLoading) return <Thinking variant="page" />;
 
@@ -256,11 +301,24 @@ export default function IeltsSetDetailPage() {
         />
       ) : null}
 
+      {existing?.id && bankType === 'set' ? (
+        <IeltsPdfIngestPanel
+          setId={existing.id}
+          onApplied={() => {
+            void list.refetch();
+          }}
+        />
+      ) : null}
+
       <TabList value={tab} onChange={setTab} hasDivider>
         {visibleTabs.map((t) => (
           <Tab key={t.id} value={t.id} label={t.label} />
         ))}
       </TabList>
+
+      {deepLinkQuestion !== null && tab !== 'meta' ? (
+        <Text type="supporting">{`深链定位：第 ${deepLinkQuestion} 题`}</Text>
+      ) : null}
 
       {tab === 'meta' ? (
         <Card padding={6}>
@@ -416,13 +474,13 @@ export default function IeltsSetDetailPage() {
           </Stack>
         </Card>
       ) : tab === 'listening' ? (
-        <ListeningPartEditor setId={existing.id} />
+        <ListeningPartEditor setId={existing.id} initialSection={initialSection} />
       ) : tab === 'reading' ? (
-        <ReadingPassageEditor setId={existing.id} />
+        <ReadingPassageEditor setId={existing.id} initialSection={initialSection} />
       ) : tab === 'writing' ? (
-        <WritingTaskEditor setId={existing.id} />
+        <WritingTaskEditor setId={existing.id} initialSection={initialSection} />
       ) : (
-        <SpeakingPartEditor setId={existing.id} />
+        <SpeakingPartEditor setId={existing.id} initialSection={initialSection} />
       )}
     </Stack>
   );

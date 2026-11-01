@@ -85,7 +85,7 @@ export default function LoginPage() {
   const [smsCode, setSmsCode] = useState('');
   const [smsHint, setSmsHint] = useState('');
   const [countdown, setCountdown] = useState(0);
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(searchParams.get('username') || '');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [uuid, setUuid] = useState('');
@@ -317,6 +317,7 @@ export default function LoginPage() {
           password,
           code: captchaEnabled ? code : '',
           uuid: captchaEnabled ? uuid : '',
+          portal: 'user',
         },
         rememberMe,
       );
@@ -442,9 +443,9 @@ export default function LoginPage() {
         <form onSubmit={onPasswordLogin}>
           <Stack gap={4} style={{ marginTop: 24 }}>
             <TextInput
-              label="用户名"
+              label="手机号 / 用户名"
               isLabelHidden
-              placeholder="用户名"
+              placeholder="手机号或用户名"
               value={username}
               onChange={(value: string) => setUsername(value)}
               isRequired
@@ -628,7 +629,7 @@ export default function LoginPage() {
           color: 'var(--shell-muted, #656565)',
         }}
       >
-        没有账号？扫码后验证手机即可开通。
+        没有账号？可用手机号验证码注册。
         <Link
           to={
             searchParams.get('return_url')
@@ -641,7 +642,7 @@ export default function LoginPage() {
             textDecoration: 'underline',
           }}
         >
-          了解说明
+          手机号注册
         </Link>
       </p>
     </div>

@@ -8,6 +8,8 @@ const INBOX_REASON_LABEL: Record<string, string> = {
   score_failed: '判分失败',
   voice_invalid: '录音无效',
   writing_below_6: '写作低于 6.0',
+  high_variance: '口语分差过大',
+  possible_proxy: '疑似代考',
 };
 
 export const INBOX_FILTER_OPTIONS = [
@@ -16,6 +18,8 @@ export const INBOX_FILTER_OPTIONS = [
   { value: 'score_failed', label: '判分失败' },
   { value: 'voice_invalid', label: '录音无效' },
   { value: 'writing_below_6', label: '写作低于 6.0' },
+  { value: 'high_variance', label: '口语分差过大' },
+  { value: 'possible_proxy', label: '疑似代考' },
 ] as const;
 
 export function inboxReasonLabel(reason: string | null | undefined): string {

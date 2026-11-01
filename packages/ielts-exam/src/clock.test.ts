@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { countdownVisible, remainMs } from './clock';
+import {
+  LISTENING_REVIEW_PAD_MS,
+  SECTION_MS,
+  TRANSITION_MS,
+  countdownVisible,
+  remainMs,
+  sectionProgress,
+  sectionTotalMs,
+  urgentThresholdMs,
+} from './clock';
 import type { ExamClock } from './types';
 
 function clock(overrides: Partial<ExamClock> = {}): ExamClock {
@@ -97,5 +106,120 @@ describe('countdownVisible', () => {
     );
     expect(countdownVisible(clock({ startedAt: 100000 }))).toBe(true);
     expect(countdownVisible(clock({ startedAt: 100000, sealed: true }))).toBe(false);
+  });
+});
+
+describe('sectionTotalMs', () => {
+  it('derives the listening total from startedAt and the section deadline', () => {
+    const sample = clock({
+      section: 'listening',
+      startedAt: 100000,
+      sectionDeadline: 100000 + 1_920_000,
+      audioDurationMs: 1_800_000,
+    });
+    expect(sectionTotalMs(sample)).toBe(1_920_000);
+  });
+
+  it('falls back to audioDurationMs plus the review pad', () => {
+    const sample = clock({
+      section: 'listening_review',
+      startedAt: null,
+      sectionDeadline: null,
+      audioDurationMs: 1_800_000,
+    });
+    expect(sectionTotalMs(sample)).toBe(1_800_000 + LISTENING_REVIEW_PAD_MS);
+  });
+
+  it('uses the fixed 60-minute length for reading and writing', () => {
+    expect(sectionTotalMs(clock({ section: 'reading' }))).toBe(SECTION_MS);
+    expect(sectionTotalMs(clock({ section: 'writing' }))).toBe(SECTION_MS);
+  });
+
+  it('uses the transition deadline length before the stale section deadline', () => {
+    const sample = clock({
+      section: 'transition',
+      transitionDeadline: 130000,
+      sectionDeadline: 999999,
+    });
+    expect(sectionTotalMs(sample)).toBe(TRANSITION_MS);
+  });
+
+  it('returns null when no total is knowable', () => {
+    expect(sectionTotalMs(null)).toBeNull();
+    expect(sectionTotalMs(clock({ section: null }))).toBeNull();
+    expect(sectionTotalMs(clock({ section: 'upload_wait' }))).toBeNull();
+    expect(
+      sectionTotalMs(
+        clock({
+          section: 'listening',
+          startedAt: null,
+          sectionDeadline: null,
+          audioDurationMs: null,
+        }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('sectionProgress', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('returns elapsed time and a clamped percentage', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(100000);
+    const sample = clock({
+      section: 'listening',
+      startedAt: 100000,
+      sectionDeadline: 820000,
+      serverNow: 100000,
+    });
+    const progress = sectionProgress(sample, 100000);
+    expect(progress).not.toBeNull();
+    expect(progress?.totalMs).toBe(720000);
+    expect(progress?.remainMs).toBe(720000);
+    expect(progress?.elapsedMs).toBe(0);
+    expect(progress?.percent).toBe(0);
+
+    vi.spyOn(Date, 'now').mockReturnValue(460000);
+    const halfway = sectionProgress(sample, 100000);
+    expect(halfway?.remainMs).toBe(360000);
+    expect(halfway?.percent).toBe(50);
+  });
+
+  it('clamps negative remaining time to 100 percent', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(900000);
+    const sample = clock({ section: 'reading', sectionDeadline: 160000, serverNow: 100000 });
+    expect(sectionProgress(sample, 100000)?.percent).toBe(100);
+  });
+
+  it('clamps remaining above the total to 0 percent', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(100000);
+    const sample = clock({
+      section: 'reading',
+      sectionDeadline: 100000 + SECTION_MS + 60_000,
+      serverNow: 100000,
+    });
+    expect(sectionProgress(sample, 100000)?.percent).toBe(0);
+  });
+
+  it('returns null for a sealed, hidden, or invalid clock', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(100000);
+    expect(sectionProgress(null, 100000)).toBeNull();
+    expect(sectionProgress(clock({ sealed: true }), 100000)).toBeNull();
+    expect(sectionProgress(clock({ startedAt: null }), 100000)).toBeNull();
+    expect(sectionProgress(clock(), null)).toBeNull();
+    expect(sectionProgress(clock({ serverNow: '100000' as unknown as number }), 100000)).toBeNull();
+  });
+});
+
+describe('urgentThresholdMs', () => {
+  it('uses the review tail, ten minutes, and five seconds per section', () => {
+    expect(urgentThresholdMs(clock({ section: 'listening' }))).toBe(120_000);
+    expect(urgentThresholdMs(clock({ section: 'listening_review' }))).toBe(120_000);
+    expect(urgentThresholdMs(clock({ section: 'reading' }))).toBe(600_000);
+    expect(urgentThresholdMs(clock({ section: 'writing' }))).toBe(600_000);
+    expect(urgentThresholdMs(clock({ section: 'transition' }))).toBe(5_000);
+    expect(urgentThresholdMs(clock({ section: null }))).toBeNull();
   });
 });

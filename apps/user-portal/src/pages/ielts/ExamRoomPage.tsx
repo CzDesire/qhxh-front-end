@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useBlocker, useBeforeUnload, useParams } from 'react-router-dom';
+import { useBlocker, useBeforeUnload, useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { BusinessError } from '@qhxh/api';
 import {
   CheckPage,
@@ -47,9 +48,9 @@ function ackPlaybackOnce(
 ): Promise<ExamClock> {
   const existing = playbackAckInflight.get(attemptId);
   if (existing) return existing;
-  const pending = ackExamPlayback(attemptId, body).catch((error: unknown) => {
-    playbackAckInflight.delete(attemptId);
-    throw error;
+  // 成功也要清缓存：留着已 resolve 的旧 ExamClock，后面的重试会拿旧 serverNow 覆盖当前时钟。
+  const pending = ackExamPlayback(attemptId, body).finally(() => {
+    if (playbackAckInflight.get(attemptId) === pending) playbackAckInflight.delete(attemptId);
   });
   playbackAckInflight.set(attemptId, pending);
   return pending;
@@ -72,6 +73,8 @@ const BLANK_SNAPSHOT: AnswerSnapshot = {
 
 export default function ExamRoomPage() {
   const { attemptId = '' } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [ui, setUi] = useState<ExamUi>({
     attemptId,
     clock: null,
@@ -97,6 +100,7 @@ export default function ExamRoomPage() {
   const [paper, setPaper] = useState<ExamPaper | null>(null);
   const [snapshot, setSnapshot] = useState<AnswerSnapshot | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [listenPartKey, setListenPartKey] = useState<string | null>(null);
   const [listenConfirmOpen, setListenConfirmOpen] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -105,17 +109,35 @@ export default function ExamRoomPage() {
   const positionRef = useRef<number | null>(null);
   const paperUrlRef = useRef<string | null>(null);
   const audioRefreshRef = useRef(false);
+  const paperLoadedRef = useRef(false);
   const allowLeaveRef = useRef(false);
   const advancingRef = useRef(false);
   const snapshotRef = useRef<AnswerSnapshot>(BLANK_SNAPSHOT);
   const noteChangeRef = useRef<(snapshot: AnswerSnapshot) => void>(() => {});
   const exampleIdsRef = useRef<Set<string>>(new Set());
+  const sealedRedirectRef = useRef(false);
 
   const handedIn = readOnly || ui.saveState === 'sealed' || ui.clock?.sealed === true;
   const cancelled = ui.clock?.status === 'cancelled';
   const live = Boolean(attemptId) && !ui.takenOver && !handedIn && !cancelled && !loadError;
   const guardRef = useRef(live);
   guardRef.current = live;
+
+  /**
+   * 封卷后考场没有可作答的表面。离开去单场报告（判分中也在那里刷新状态），
+   * 并让列表/套题详情重新取数，否则缓存的 activeAttempt 还会把人送回考场。
+   */
+  const goReport = useCallback(() => {
+    if (sealedRedirectRef.current || !attemptId) return;
+    sealedRedirectRef.current = true;
+    allowLeaveRef.current = true;
+    releaseAudio(audioRef.current);
+    audioRef.current = null;
+    setPlaying(false);
+    setLeaveOpen(false);
+    void queryClient.invalidateQueries({ queryKey: ['ielts'] });
+    navigate(`/ielts/records/${attemptId}`, { replace: true });
+  }, [attemptId, navigate, queryClient]);
 
   const takeOver = useCallback(() => {
     releaseAudio(audioRef.current);
@@ -147,7 +169,12 @@ export default function ExamRoomPage() {
       if (clock.status === 'cancelled') {
         setTerminalMessage('播放回执窗口已过，场次已取消');
       }
-      if (clock.playbackPhase === 'playing' && !paperUrlRef.current && !audioRefreshRef.current) {
+      if (
+        clock.playbackPhase === 'playing' &&
+        paperLoadedRef.current &&
+        !paperUrlRef.current &&
+        !audioRefreshRef.current
+      ) {
         audioRefreshRef.current = true;
         void fetchExamPaper(attemptId).then(
           (next) => {
@@ -179,7 +206,14 @@ export default function ExamRoomPage() {
 
   const onSealed = useCallback(() => {
     setUi((prev) => ({ ...prev, saveState: 'sealed', view: 'paper' }));
-  }, []);
+    goReport();
+  }, [goReport]);
+
+  // 到点自动封卷、或打开一场早已结束的场次时，时钟是唯一的封卷证据。
+  useEffect(() => {
+    if (ui.takenOver || ui.clock?.sealed !== true) return;
+    goReport();
+  }, [goReport, ui.clock?.sealed, ui.takenOver]);
 
   useEffect(() => {
     let cancelledLoad = false;
@@ -197,11 +231,14 @@ export default function ExamRoomPage() {
     setPaper(null);
     setSnapshot(null);
     setFocusId(null);
+    setListenPartKey(null);
     setListenConfirmOpen(false);
     snapshotRef.current = BLANK_SNAPSHOT;
     resetExamWritingClip();
     audioRefreshRef.current = false;
+    paperLoadedRef.current = false;
     allowLeaveRef.current = false;
+    sealedRedirectRef.current = false;
     setUi({
       attemptId,
       clock: null,
@@ -227,6 +264,7 @@ export default function ExamRoomPage() {
         }
         const next = await fetchExamPaper(attemptId);
         if (cancelledLoad) return;
+        paperLoadedRef.current = true;
         const url = next.audio?.url ?? null;
         paperUrlRef.current = url;
         setPaperAudioUrl(url);
@@ -380,7 +418,8 @@ export default function ExamRoomPage() {
     playbackPhase: ui.clock?.playbackPhase ?? null,
     autoplayBlocked,
     queuePending: answers.queuePending,
-    playing: playing && !ui.takenOver,
+    playing:
+      playing && !ui.takenOver && ui.clock?.status === 'in_progress' && ui.clock?.sealed !== true,
     getAudioPositionMs,
     transport: sessionTransport,
     onClock: applyClock,
@@ -608,11 +647,9 @@ export default function ExamRoomPage() {
     if (advancingRef.current || sessionEpoch == null || ui.takenOver || handedIn) return;
     advancingRef.current = true;
     void submitExam(attemptId, sessionEpoch, 'confirm')
-      .then(async () => {
+      .then(() => {
         setListenConfirmOpen(false);
         onSealed();
-        const clock = await fetchExamClock(attemptId);
-        applyClock(clock, Date.now());
       })
       .catch((error: unknown) => {
         if (isTakenOverError(error)) {
@@ -677,7 +714,7 @@ export default function ExamRoomPage() {
 
   const showVolume =
     Boolean(paperAudioUrl) && ui.clock?.playbackPhase === 'playing' && !ui.takenOver && !handedIn;
-  const showStart = autoplayBlocked && showVolume && !playing;
+  const showStart = autoplayBlocked && showVolume && !playing && ui.view === 'paper';
   const showPaper =
     !ui.takenOver && !handedIn && !cancelled && ui.view !== 'transition' && !loadError;
   const showTransition =
@@ -703,10 +740,12 @@ export default function ExamRoomPage() {
     showStage && (section == null || section === 'listening' || section === 'listening_review');
   const readingSurface = showStage && section === 'reading';
   const writingSurface = showStage && section === 'writing';
+  const fullBleedStage = showTransition || showCheck || (showStage && readingSurface);
 
   return (
     <Stack
       gap={0}
+      className="exam-room"
       style={{
         height: '100vh',
         minHeight: 0,
@@ -726,8 +765,18 @@ export default function ExamRoomPage() {
         onVolumeChange={setVolume}
         showVolume={showVolume}
         narrowViewport={narrow && live}
+        onExit={() => navigate('/ielts/practice')}
       />
-      <Stack gap={3} padding={4} style={{ flex: '1 1 auto', minHeight: 0 }}>
+      <Stack
+        gap={3}
+        style={{
+          flex: '1 1 auto',
+          minHeight: 0,
+          padding: fullBleedStage ? 0 : 'var(--spacing-4)',
+          overflowY: fullBleedStage ? 'hidden' : 'auto',
+          overflowX: 'hidden',
+        }}
+      >
         {booting && !ui.clock ? <Text type="body">正在进入考场</Text> : null}
         {loadError ? <Text type="body">{loadError}</Text> : null}
         {ui.takenOver ? <Heading level={1}>考试已在另一窗口继续</Heading> : null}
@@ -744,19 +793,30 @@ export default function ExamRoomPage() {
           />
         ) : null}
         {showStart ? (
-          <Button
-            label="开始播放"
-            variant="primary"
-            onClick={() => {
-              const audio = audioRef.current;
-              if (!audio) return;
-              void audio.play().catch(() => setAutoplayBlocked(true));
-            }}
-          />
+          <div className="ex-start-prompt" role="status">
+            <div className="ex-start-copy">
+              <strong>录音准备就绪</strong>
+              <span>浏览器阻止了自动播放，请点击开始。</span>
+            </div>
+            <button
+              type="button"
+              className="ex-start-btn"
+              onClick={() => {
+                const audio = audioRef.current;
+                if (!audio) return;
+                void audio.play().catch(() => setAutoplayBlocked(true));
+              }}
+            >
+              开始播放
+            </button>
+          </div>
         ) : null}
         {notice ? <Text type="supporting">{notice}</Text> : null}
         {showCheck || listeningSurface || readingSurface || writingSurface ? (
-          <Stack gap={4} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
+          <Stack
+            gap={fullBleedStage ? 0 : 4}
+            style={{ flex: '1 1 auto', minHeight: 0, height: fullBleedStage ? '100%' : undefined }}
+          >
             {showCheck && checkSection && paper && snapshot ? (
               <CheckPage
                 section={checkSection}
@@ -784,6 +844,8 @@ export default function ExamRoomPage() {
                 onNotes={changeNotes}
                 onOpenCheck={openCheck}
                 onFocus={setFocusId}
+                initialPartKey={listenPartKey}
+                onPartChange={setListenPartKey}
               />
             ) : null}
             {readingSurface && paper && snapshot ? (

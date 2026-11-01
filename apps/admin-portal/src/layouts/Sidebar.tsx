@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@qhxh/auth';
 import type { MenuItem as AuthMenuItem } from '@qhxh/auth';
-import { SideNav, Button } from '@qhxh/ui';
+import { BrandLogo, SideNav, Button } from '@qhxh/ui';
 import { SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core';
 import {
   LayoutDashboard,
@@ -22,6 +22,9 @@ import {
   ScrollText,
   Link2,
   UserCog,
+  QrCode,
+  Mic,
+  ClipboardCheck,
 } from 'lucide-react';
 import { RouterLink } from '../components/RouterLink';
 import { contentPaths } from '../routes/contentPaths';
@@ -30,15 +33,18 @@ import { matchingMenuPath } from './navSelection';
 const ICON_MAP: Record<string, React.ReactNode> = {
   dashboard: <LayoutDashboard size={16} />,
   carousel: <Image size={16} />,
+  consult: <QrCode size={16} />,
   courses: <Video size={16} />,
   materials: <FileText size={16} />,
   ieltsSets: <FileQuestion size={16} />,
+  ieltsSpeaking: <Mic size={16} />,
   alevelPapers: <GraduationCap size={16} />,
   jijing: <Newspaper size={16} />,
   wordBooks: <BookOpen size={16} />,
   aiTopics: <Sparkles size={16} />,
   users: <UserRound size={16} />,
   peopleTeachers: <GraduationCap size={16} />,
+  teacherApplications: <ClipboardCheck size={16} />,
   peopleStudents: <Users size={16} />,
   peopleBindings: <Link2 size={16} />,
   people: <UserCog size={16} />,
@@ -72,6 +78,11 @@ const MENU_GROUPS: MenuGroup[] = [
         meta: { title: '教师管理', icon: 'peopleTeachers' },
       },
       {
+        name: '教师注册审核',
+        path: '/people/teacher-applications',
+        meta: { title: '教师注册审核', icon: 'teacherApplications' },
+      },
+      {
         name: '学生管理',
         path: '/people/students',
         meta: { title: '学生管理', icon: 'peopleStudents' },
@@ -90,6 +101,11 @@ const MENU_GROUPS: MenuGroup[] = [
         name: 'Hero 图',
         path: contentPaths.homeHero,
         meta: { title: 'Hero 图', icon: 'carousel' },
+      },
+      {
+        name: '预约咨询',
+        path: contentPaths.homeConsult,
+        meta: { title: '预约咨询', icon: 'consult' },
       },
     ],
   },
@@ -115,6 +131,11 @@ const MENU_GROUPS: MenuGroup[] = [
         name: '真题库',
         path: contentPaths.ieltsSets,
         meta: { title: '真题库', icon: 'ieltsSets' },
+      },
+      {
+        name: '口语场次',
+        path: '/content/ielts-speaking',
+        meta: { title: '口语场次', icon: 'ieltsSpeaking' },
       },
     ],
   },
@@ -191,7 +212,14 @@ export function Sidebar() {
 
   return (
     <SideNav
-      header={<SideNavHeading heading="启汇曦和 · 管理后台" headingHref="/" as={RouterLink} />}
+      header={
+        <SideNavHeading
+          icon={<BrandLogo size={24} />}
+          heading="启汇曦和 · 管理后台"
+          headingHref="/"
+          as={RouterLink}
+        />
+      }
       footer={<Button label="退出登录" variant="ghost" size="sm" onClick={logout} />}
       style={{ flexShrink: 0 }}
     >

@@ -145,6 +145,19 @@ export interface CarouselDto {
   isEnabled: boolean;
 }
 
+/** 用户端 /hero 底部「预约咨询」弹窗（微信二维码 + 文案） */
+export interface ConsultDto {
+  id?: number | null;
+  title: string;
+  description: string;
+  /** 已签名可展示的图片地址（公开读取） */
+  qrImageUrl: string;
+  /** 管理端回填：OSS 稳定引用，保存时回传，避免把签名 URL 入库 */
+  qrImageUrlStable?: string;
+  wechatId: string;
+  updatedAt?: string | null;
+}
+
 export interface TeacherDto {
   id: number;
   name: string;

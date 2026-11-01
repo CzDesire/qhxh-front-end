@@ -24,6 +24,8 @@ export interface QuestionListEditorProps {
   /** 是否展示答案输入（essay/speaking 等主观题可关闭） */
   showAnswer?: boolean;
   examMode?: 'none' | 'objective' | 'speaking';
+  /** 口语 live 已不再使用考官音频；默认 true，只有口语编辑器传 false。 */
+  showExaminerAudio?: boolean;
 }
 
 /**
@@ -39,6 +41,7 @@ export function QuestionListEditor({
   emptyHint,
   showAnswer = true,
   examMode = 'none',
+  showExaminerAudio = true,
 }: QuestionListEditorProps) {
   const addQuestion = () => {
     const qType = defaultQType || qTypes[0]?.value || 'fill';
@@ -229,6 +232,7 @@ export function QuestionListEditor({
                   <ExamQuestionFieldInputs
                     mode={examMode}
                     value={q}
+                    showExaminerAudio={showExaminerAudio}
                     onChange={(partial) => updateQuestion(q.localId, partial)}
                   />
                 )}

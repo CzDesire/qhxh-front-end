@@ -68,6 +68,7 @@ export {
 export { Dialog } from './components/dialog';
 
 // Domain / brand components kept in @qhxh/ui.
+export * from './components/brand/brand-logo';
 export * from './components/brand/thinking';
 export * from './components/domain/empty-state';
 export * from './components/domain/data-chart';

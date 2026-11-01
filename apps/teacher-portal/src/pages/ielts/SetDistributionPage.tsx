@@ -153,6 +153,7 @@ export default function SetDistributionPage() {
               低于 6.0 的科目
             </Text>
             <div
+              className="qhxh-table-frame"
               style={{
                 border: '1px solid var(--color-border)',
                 borderRadius: 'var(--radius-md)',

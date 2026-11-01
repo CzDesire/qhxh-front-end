@@ -237,6 +237,7 @@ export default function StudentIeltsPage() {
       </Text>
 
       <div
+        className="qhxh-table-frame"
         style={{
           border: '1px solid var(--color-border)',
           borderRadius: 'var(--radius-md)',

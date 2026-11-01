@@ -45,16 +45,60 @@ export interface CaptchaResponse {
   captchaEnabled?: boolean;
 }
 
+export type LoginPortal = 'user' | 'teacher' | 'admin';
+
 export interface LoginPayload {
   username: string;
   password: string;
   code: string;
   uuid: string;
+  portal?: LoginPortal;
 }
 
 export interface LoginResponse {
   accessToken: string;
   expiresIn: number;
+}
+
+export interface UserRegisterPayload {
+  phone: string;
+  smsCode: string;
+  password: string;
+  nickname?: string;
+  agreement: boolean;
+}
+
+export interface TeacherApplyPayload {
+  phone: string;
+  smsCode: string;
+  password: string;
+  realName: string;
+  subjects: string[];
+  intro?: string;
+  agreement: boolean;
+}
+
+export interface TeacherApplySubmitResult {
+  applicationToken: string;
+  status: 'pending' | 'approved' | 'rejected';
+  submittedAt?: string;
+  existingUserAccount?: boolean;
+}
+
+export interface TeacherApplyStatus {
+  status: 'pending' | 'approved' | 'rejected';
+  rejectReason?: string;
+  reviewedAt?: string;
+  realName: string;
+  phone: string;
+  phoneMasked: string;
+  subjects: string[];
+  title?: string;
+  intro?: string;
+  submittedAt?: string;
+  existingUserAccount?: boolean;
+  canReapply?: boolean;
+  loginUsername?: string;
 }
 
 export interface WechatAuthConfig {
@@ -206,6 +250,73 @@ export const authService = {
           'tenant-id': '000000',
         },
       })
+      .then((res) => unwrapData(res));
+  },
+
+  sendRegisterSms: (payload: { phone: string }) => {
+    if (isDemoAuthEnabled()) {
+      return Promise.resolve<SmsSendResult>({
+        expireSeconds: 300,
+        intervalSeconds: 60,
+        devCode: '123456',
+      });
+    }
+    return http
+      .post<ApiResponse<SmsSendResult>>('/auth/self/register/sms/send', payload)
+      .then((res) => unwrapData(res));
+  },
+
+  register: (payload: UserRegisterPayload) => {
+    if (isDemoAuthEnabled()) {
+      return Promise.resolve<LoginResponse>({
+        accessToken: DEMO_TOKEN,
+        expiresIn: 9999999999,
+      });
+    }
+    return http
+      .post<ApiResponse<LoginResponse>>('/auth/self/register', payload)
+      .then((res) => unwrapData(res));
+  },
+
+  sendTeacherApplySms: (payload: { phone: string }) => {
+    if (isDemoAuthEnabled()) {
+      return Promise.resolve<SmsSendResult>({
+        expireSeconds: 300,
+        intervalSeconds: 60,
+        devCode: '123456',
+      });
+    }
+    return http
+      .post<ApiResponse<SmsSendResult>>('/auth/teacher/apply/sms/send', payload)
+      .then((res) => unwrapData(res));
+  },
+
+  submitTeacherApplication: (payload: TeacherApplyPayload) => {
+    if (isDemoAuthEnabled()) {
+      return Promise.resolve<TeacherApplySubmitResult>({
+        applicationToken: 'demo-teacher-apply',
+        status: 'pending',
+        existingUserAccount: false,
+      });
+    }
+    return http
+      .post<ApiResponse<TeacherApplySubmitResult>>('/auth/teacher/apply', payload)
+      .then((res) => unwrapData(res));
+  },
+
+  getTeacherApplicationStatus: (token: string) => {
+    if (isDemoAuthEnabled()) {
+      return Promise.resolve<TeacherApplyStatus>({
+        status: 'pending',
+        realName: '演示教师',
+        phone: '13800000000',
+        phoneMasked: '138****0000',
+        subjects: ['IELTS'],
+        canReapply: false,
+      });
+    }
+    return http
+      .get<ApiResponse<TeacherApplyStatus>>('/auth/teacher/apply/status', { params: { token } })
       .then((res) => unwrapData(res));
   },
 

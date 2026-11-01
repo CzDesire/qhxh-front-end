@@ -121,6 +121,47 @@ export async function publishExamSet(
   return asPublishResult(data);
 }
 
+export interface ExamImportResult {
+  setId: number;
+  setNo: string;
+  title: string;
+  created: boolean;
+  mode: string;
+  sections: number;
+  examPublishStatus: string;
+  contentRevision: number | null;
+  readiness: ExamPublishResult;
+  dryRun: boolean;
+  rolledBack: boolean;
+}
+
+/** 整套导入：body 是套题包 JSON。dryRun 会写一遍再回滚，用来先看 readiness。 */
+export async function importExamPackage(
+  pkg: unknown,
+  options: { mode?: string; dryRun?: boolean } = {},
+): Promise<ExamImportResult> {
+  const data = await apiClient.post(adminPath('ielts-sets', 'import'), pkg, {
+    params: {
+      mode: options.mode ?? 'upsert',
+      dryRun: options.dryRun ? 'true' : 'false',
+    },
+  });
+  const row = asRecord(data);
+  return {
+    setId: Number(row.setId),
+    setNo: typeof row.setNo === 'string' ? row.setNo : '',
+    title: typeof row.title === 'string' ? row.title : '',
+    created: row.created === true,
+    mode: typeof row.mode === 'string' ? row.mode : 'upsert',
+    sections: Number(row.sections ?? 0),
+    examPublishStatus: typeof row.examPublishStatus === 'string' ? row.examPublishStatus : 'draft',
+    contentRevision: typeof row.contentRevision === 'number' ? row.contentRevision : null,
+    readiness: asPublishResult(row.readiness),
+    dryRun: row.dryRun === true,
+    rolledBack: row.rolledBack === true,
+  };
+}
+
 /** 拦截器在 code===200 时已解开 data，axios 类型仍是 AxiosResponse。 */
 function unwrapped<T>(value: unknown): T {
   return value as unknown as T;

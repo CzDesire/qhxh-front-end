@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BusinessError } from '@qhxh/api';
+import { usePermissionStore } from '@qhxh/auth';
 import { Badge, Button, EmptyState, Selector, Stack, Table, Text, Thinking } from '@qhxh/ui';
 import type { TableColumn } from '@astryxdesign/core';
-import { proportional } from '@astryxdesign/core';
+import { pixel, proportional } from '@astryxdesign/core';
 import { PageHeader } from '../../features/teacher/components/PageHeader';
+import { markInboxRowsSeen } from '../../features/teacher/hooks/useInboxSeen';
 import { useTeacherInbox } from '../../features/teacher/hooks/useTeacherIelts';
 import {
   INBOX_FILTER_OPTIONS,
@@ -26,11 +28,14 @@ const REASON_VARIANT: Record<string, 'warning' | 'error' | 'info' | 'neutral'> =
   score_failed: 'error',
   voice_invalid: 'warning',
   writing_below_6: 'warning',
+  high_variance: 'warning',
+  possible_proxy: 'warning',
 };
 
 export default function InboxPage() {
   const navigate = useNavigate();
   const [reason, setReason] = useState('');
+  const user = usePermissionStore((state) => state.user);
   const { data, error, isLoading, isFetching, refetch } = useTeacherInbox();
 
   const rows = useMemo(
@@ -38,41 +43,46 @@ export default function InboxPage() {
     [data?.rows, reason],
   );
 
+  // 打开待看列表即视为看过当前展示的行，侧边栏徽标随之清零。
+  useEffect(() => {
+    markInboxRowsSeen(user?.userId, rows);
+  }, [user?.userId, rows]);
+
   const columns: TableColumn<Row>[] = [
     {
       key: 'studentName',
       header: '学员',
-      width: proportional(1),
+      width: proportional(1, { minWidth: 100 }),
       renderCell: (row) => row.studentName || row.studentId || '-',
     },
     {
       key: 'setTitle',
       header: '套题',
-      width: proportional(1.6),
+      width: proportional(1.6, { minWidth: 160 }),
       renderCell: (row) => row.setTitle || row.setId || '-',
     },
     {
       key: 'kind',
       header: '类型',
-      width: proportional(0.8),
+      width: proportional(0.7, { minWidth: 70 }),
       renderCell: (row) => attemptKindLabel(row.kind),
     },
     {
       key: 'status',
       header: '状态',
-      width: proportional(0.9),
+      width: proportional(0.8, { minWidth: 80 }),
       renderCell: (row) => attemptStatusLabel(row.status),
     },
     {
       key: 'submittedAt',
       header: '交卷时间',
-      width: proportional(1.4),
+      width: proportional(1.3, { minWidth: 150 }),
       renderCell: (row) => formatEpochMs(row.submittedAt),
     },
     {
       key: 'reason',
       header: '待看原因',
-      width: proportional(1.1),
+      width: proportional(1.1, { minWidth: 110 }),
       renderCell: (row) => (
         <Badge
           label={inboxReasonLabel(row.reason)}
@@ -83,7 +93,7 @@ export default function InboxPage() {
     {
       key: 'actions',
       header: '操作',
-      width: proportional(0.7),
+      width: pixel(90),
       renderCell: (row) => (
         <Button
           label="查看"
@@ -102,7 +112,7 @@ export default function InboxPage() {
       <Stack gap={4} padding={0}>
         <PageHeader
           title="雅思待看"
-          description="已绑定学员 24 小时内的新交卷、判分失败、录音无效和低分作文"
+          description="已绑定学员 24 小时内的新交卷、判分失败、录音无效、低分作文和口语复核信号"
         />
         <EmptyState title="加载失败" />
         <Text type="body">{error instanceof BusinessError ? error.message : '请稍后重试'}</Text>
@@ -115,7 +125,7 @@ export default function InboxPage() {
     <Stack gap={4} padding={0}>
       <PageHeader
         title="雅思待看"
-        description="已绑定学员 24 小时内的新交卷、判分失败、录音无效和低分作文"
+        description="已绑定学员 24 小时内的新交卷、判分失败、录音无效、低分作文和口语复核信号"
       />
 
       <Stack direction="horizontal" gap={3} vAlign="center" wrap="wrap">
@@ -142,6 +152,7 @@ export default function InboxPage() {
       </Stack>
 
       <div
+        className="qhxh-table-frame"
         style={{
           border: '1px solid var(--color-border)',
           borderRadius: 'var(--radius-md)',

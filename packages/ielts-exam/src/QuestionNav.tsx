@@ -1,4 +1,3 @@
-import { Button, Stack, Text } from '@astryxdesign/core';
 import { isFilled } from './answerEdit';
 import './exam.css';
 import type { ExamAnswerMap, ExamPart, ExamWritingTask } from './types';
@@ -33,14 +32,8 @@ function markOf(
   return 'unanswered';
 }
 
-export interface QuestionNavProps {
-  mode: 'parts' | 'writing';
-  parts: ExamPart[];
-  tasks: ExamWritingTask[];
-  answers: ExamAnswerMap;
-  flags: Record<string, boolean>;
-  currentId: string | null;
-  onSelect: (questionId: string) => void;
+function navPartLabel(title: string): string {
+  return title.replace(/^Reading\s+Passage\b/i, 'Passage');
 }
 
 function NavCell({
@@ -57,32 +50,31 @@ function NavCell({
   onSelect: (questionId: string) => void;
 }) {
   return (
-    <Button
-      label={label}
-      size="sm"
-      variant={current ? 'primary' : 'secondary'}
-      aria-current={current ? 'true' : undefined}
-      aria-label={`${label} ${MARK_LABEL[mark]}${current ? ' 当前' : ''}`}
+    <button
+      type="button"
+      className={`ex-jump-dot${current ? ' is-current' : ''}${label.length > 2 ? ' is-wide' : ''}`}
       data-state={mark}
       data-current={current ? 'true' : 'false'}
-      className="exam-nav-cell"
-      style={{
-        background:
-          mark === 'answered'
-            ? 'var(--color-success-muted)'
-            : mark === 'flagged'
-              ? 'var(--color-warning-muted)'
-              : 'var(--color-background-muted)',
-        boxShadow: current
-          ? '0 0 0 2px var(--color-background-surface), 0 0 0 4px var(--color-accent)'
-          : undefined,
-      }}
+      aria-current={current ? 'true' : undefined}
+      aria-label={`${label} ${MARK_LABEL[mark]}${current ? ' 当前' : ''}`}
       onClick={() => {
         onSelect(questionId);
         scrollToQuestion(questionId);
       }}
-    />
+    >
+      {label}
+    </button>
   );
+}
+
+export interface QuestionNavProps {
+  mode: 'parts' | 'writing';
+  parts: ExamPart[];
+  tasks: ExamWritingTask[];
+  answers: ExamAnswerMap;
+  flags: Record<string, boolean>;
+  currentId: string | null;
+  onSelect: (questionId: string) => void;
 }
 
 export function QuestionNav({
@@ -96,36 +88,49 @@ export function QuestionNav({
 }: QuestionNavProps) {
   if (mode === 'writing') {
     return (
-      <Stack direction="horizontal" gap={2} wrap="wrap" aria-label="写作题目">
-        {tasks.map((task) => {
-          const mark = markOf(task.questionId, answers, flags);
-          const current = currentId === task.questionId;
-          return (
-            <NavCell
-              key={task.questionId}
-              questionId={task.questionId}
-              label={`Task ${task.taskNo}`}
-              mark={mark}
-              current={current}
-              onSelect={onSelect}
-            />
-          );
-        })}
-      </Stack>
+      <div className="ex-jump-list" aria-label="写作题目">
+        <div className="ex-jump-group">
+          <span className="ex-jump-label">写作</span>
+          <div className="ex-jump-dots">
+            {tasks.map((task) => {
+              const mark = markOf(task.questionId, answers, flags);
+              return (
+                <NavCell
+                  key={task.questionId}
+                  questionId={task.questionId}
+                  label={`Task ${task.taskNo}`}
+                  mark={mark}
+                  current={currentId === task.questionId}
+                  onSelect={onSelect}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </div>
     );
   }
 
   return (
-    <Stack gap={3} aria-label="题号">
+    <div className="ex-jump-list" aria-label="题号">
       {parts.map((part) => {
         const questions = part.groups.flatMap((group) =>
           group.questions.filter((question) => !question.example),
         );
         if (questions.length === 0) return null;
+        const first = questions[0]?.qNo;
+        const last = questions[questions.length - 1]?.qNo;
         return (
-          <Stack key={part.partKey} gap={2}>
-            <Text type="label">{part.title}</Text>
-            <Stack direction="horizontal" gap={2} wrap="wrap">
+          <div key={part.partKey} className="ex-jump-group">
+            <span className="ex-jump-label">
+              {navPartLabel(part.title)}
+              {first != null && last != null ? (
+                <span className="ex-jump-range">
+                  （{first}–{last}）
+                </span>
+              ) : null}
+            </span>
+            <div className="ex-jump-dots">
               {questions.map((question) => (
                 <NavCell
                   key={question.questionId}
@@ -136,10 +141,10 @@ export function QuestionNav({
                   onSelect={onSelect}
                 />
               ))}
-            </Stack>
-          </Stack>
+            </div>
+          </div>
         );
       })}
-    </Stack>
+    </div>
   );
 }

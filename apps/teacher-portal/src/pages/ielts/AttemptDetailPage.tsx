@@ -166,6 +166,338 @@ function WritingDetail({ detail }: { detail: Record<string, unknown> | null }) {
   );
 }
 
+interface SpeakingTurn {
+  seq: number | null;
+  role: string;
+  part: number | null;
+  questionId: string | null;
+  text: string;
+  startMs: number | null;
+  endMs: number | null;
+}
+
+interface SpeakingSuggestion {
+  quote: string | null;
+  category: string | null;
+  text: string | null;
+  turnSeq: number | null;
+}
+
+interface SpeakingRecording {
+  questionId: string | null;
+  part: number | null;
+  qNo: number | null;
+  url: string;
+  durationMs: number | null;
+}
+
+interface SpeakingDetail {
+  mode: string | null;
+  state: string | null;
+  band: number | null;
+  criteria: Record<string, number> | null;
+  comment: string | null;
+  suggestions: SpeakingSuggestion[];
+  turns: SpeakingTurn[];
+  recordingUrl: string | null;
+  recordings: SpeakingRecording[];
+  failureReason: string | null;
+  confidence: number | null;
+  voiceMsByPart: Record<string, number> | null;
+}
+
+const SPEAKING_CRITERIA: Array<[string, string]> = [
+  ['fluencyCoherence', '流利与连贯'],
+  ['lexicalResource', '词汇资源'],
+  ['grammaticalRange', '语法多样性'],
+  ['pronunciation', '发音'],
+];
+
+function numberRecord(raw: unknown): Record<string, number> | null {
+  const row = recordOf(raw);
+  if (!row) return null;
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(row)) {
+    const number = numOf(value);
+    if (number != null) out[key] = number;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function asTurns(raw: unknown): SpeakingTurn[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    const row = recordOf(item);
+    const text = row ? textOf(row.text) : null;
+    if (!row || !text) return [];
+    return [
+      {
+        seq: numOf(row.seq),
+        role: typeof row.role === 'string' ? row.role : '',
+        part: numOf(row.part),
+        questionId: textOf(row.questionId),
+        text,
+        startMs: numOf(row.startMs),
+        endMs: numOf(row.endMs),
+      },
+    ];
+  });
+}
+
+function asSuggestions(raw: unknown): SpeakingSuggestion[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    const row = recordOf(item);
+    if (!row) return [];
+    const quote = textOf(row.quote);
+    const text = textOf(row.text);
+    if (!quote && !text) return [];
+    return [
+      {
+        quote,
+        category: textOf(row.category),
+        text,
+        turnSeq: numOf(row.turnSeq),
+      },
+    ];
+  });
+}
+
+function asRecordings(raw: unknown): SpeakingRecording[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    const row = recordOf(item);
+    const url = row ? textOf(row.url) : null;
+    if (!row || !url) return [];
+    return [
+      {
+        questionId: textOf(row.questionId),
+        part: numOf(row.part),
+        qNo: numOf(row.qNo),
+        url,
+        durationMs: numOf(row.durationMs),
+      },
+    ];
+  });
+}
+
+/** 口语明细在 TeacherAttemptDetail 类型之外（WP7 只在本页增量渲染）。 */
+function speakingDetailOf(data: TeacherAttemptDetail): SpeakingDetail | null {
+  const raw = recordOf((data as unknown as Record<string, unknown>).speakingDetail);
+  if (!raw) return null;
+  return {
+    mode: typeof raw.mode === 'string' ? raw.mode : null,
+    state: typeof raw.state === 'string' ? raw.state : null,
+    band: numOf(raw.band),
+    criteria: numberRecord(raw.criteria),
+    comment: textOf(raw.comment),
+    suggestions: asSuggestions(raw.suggestions),
+    turns: asTurns(raw.turns),
+    recordingUrl: textOf(raw.recordingUrl),
+    recordings: asRecordings(raw.recordings),
+    failureReason: textOf(raw.failureReason),
+    confidence: numOf(raw.confidence),
+    voiceMsByPart: numberRecord(raw.voiceMsByPart),
+  };
+}
+
+function turnPartLabel(part: number | null): string | null {
+  return part == null ? null : `Part ${part}`;
+}
+
+function turnRoleLabel(role: string): string {
+  return role === 'examiner' ? '考官' : '考生';
+}
+
+/** startMs/endMs 是会话内偏移，不是时间戳。 */
+function turnClock(ms: number | null): string {
+  if (ms == null || !Number.isFinite(ms) || ms < 0) return '--:--';
+  const total = Math.floor(ms / 1000);
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function SpeakingDetailSection({ detail }: { detail: SpeakingDetail | null }) {
+  const [highlightSeq, setHighlightSeq] = useState<number | null>(null);
+  if (!detail) return null;
+
+  const scored = detail.state === 'scored' && detail.band != null;
+  const failed = detail.state === 'failed' || (!scored && Boolean(detail.failureReason));
+  const voiceParts = detail.voiceMsByPart
+    ? Object.entries(detail.voiceMsByPart).filter(([, value]) => value > 0)
+    : [];
+
+  const locate = (turnSeq: number | null) => {
+    if (turnSeq == null) return;
+    setHighlightSeq(turnSeq);
+    document
+      .getElementById(`speaking-turn-${turnSeq}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  return (
+    <Card padding={4}>
+      <Stack gap={3}>
+        <Stack direction="horizontal" justify="between" vAlign="center" wrap="wrap">
+          <Heading level={4}>口语详情</Heading>
+          <Stack direction="horizontal" gap={2} wrap="wrap">
+            {detail.mode === 'live' ? <Badge label="实时口语" variant="info" /> : null}
+            {scored ? <Badge label={`Band ${detail.band}`} variant="success" /> : null}
+            {failed ? <Badge label="口语评分失败" variant="error" /> : null}
+          </Stack>
+        </Stack>
+
+        {failed && detail.failureReason ? (
+          <Text type="body" style={{ color: 'var(--color-error)' }}>
+            失败原因：{detail.failureReason}
+          </Text>
+        ) : null}
+        {detail.comment ? <Text type="body">{detail.comment}</Text> : null}
+        {detail.criteria ? (
+          <Stack direction="horizontal" gap={3} wrap="wrap">
+            {SPEAKING_CRITERIA.flatMap(([key, label]) => {
+              const value = detail.criteria?.[key];
+              return value == null ? [] : [[label, value] as const];
+            }).map(([label, value]) => (
+              <Text key={label} type="supporting">
+                {label} {value}
+              </Text>
+            ))}
+          </Stack>
+        ) : null}
+        {voiceParts.length > 0 ? (
+          <Text type="supporting" color="secondary">
+            {voiceParts.map(([part, value]) => `${part} ${Math.round(value / 1000)}s`).join(' · ')}
+          </Text>
+        ) : null}
+
+        {detail.turns.length > 0 ? (
+          <Stack gap={2}>
+            <Stack direction="horizontal" justify="between" vAlign="center">
+              <Text type="label">逐轮转写（{detail.turns.length} 轮）</Text>
+              <Text type="supporting" color="secondary">
+                点击右侧证据可定位到对应轮次
+              </Text>
+            </Stack>
+            <Stack gap={1}>
+              {detail.turns.map((turn, index) => {
+                const highlighted = highlightSeq != null && turn.seq === highlightSeq;
+                const meta = [turnRoleLabel(turn.role), turnPartLabel(turn.part)]
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <Stack
+                    key={`${turn.seq ?? 'turn'}-${index}`}
+                    id={turn.seq == null ? undefined : `speaking-turn-${turn.seq}`}
+                    gap={1}
+                    padding={2}
+                    style={{
+                      borderLeft: `3px solid ${
+                        highlighted ? 'var(--color-accent)' : 'var(--color-border)'
+                      }`,
+                      backgroundColor: highlighted ? 'var(--color-accent-muted)' : undefined,
+                      borderRadius: 'var(--radius-sm)',
+                    }}
+                  >
+                    <Stack direction="horizontal" gap={2} vAlign="center" wrap="wrap">
+                      <Badge
+                        label={turnRoleLabel(turn.role)}
+                        variant={turn.role === 'examiner' ? 'info' : 'neutral'}
+                      />
+                      <Text type="supporting" color="secondary">
+                        {meta}
+                        {` · ${turnClock(turn.startMs)}–${turnClock(turn.endMs)}`}
+                      </Text>
+                    </Stack>
+                    <Text type="body" style={{ whiteSpace: 'pre-wrap' }}>
+                      {turn.text}
+                    </Text>
+                  </Stack>
+                );
+              })}
+            </Stack>
+          </Stack>
+        ) : null}
+
+        {detail.suggestions.length > 0 ? (
+          <Stack gap={2}>
+            <Text type="label">证据与建议</Text>
+            {detail.suggestions.map((suggestion, index) => (
+              <Stack
+                key={`${suggestion.turnSeq ?? 's'}-${index}`}
+                gap={1}
+                padding={2}
+                style={{
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-sm)',
+                }}
+              >
+                {suggestion.quote ? <Text type="body">“{suggestion.quote}”</Text> : null}
+                {suggestion.text ? <Text type="supporting">{suggestion.text}</Text> : null}
+                <Stack direction="horizontal" gap={2} vAlign="center" wrap="wrap">
+                  {suggestion.category ? (
+                    <Badge label={suggestion.category} variant="neutral" />
+                  ) : null}
+                  {suggestion.turnSeq != null && detail.turns.length > 0 ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      label={`定位第 ${suggestion.turnSeq} 轮`}
+                      onClick={() => locate(suggestion.turnSeq)}
+                    />
+                  ) : null}
+                </Stack>
+              </Stack>
+            ))}
+          </Stack>
+        ) : null}
+
+        {detail.recordingUrl ? (
+          <Stack gap={2}>
+            <Text type="label">整场录音</Text>
+            <Text type="supporting" color="secondary">
+              签名链接仅在本页使用，不写入浏览器存储。
+            </Text>
+            <AudioPlayer key={detail.recordingUrl} src={detail.recordingUrl} />
+            <a href={detail.recordingUrl} target="_blank" rel="noreferrer">
+              在新窗口打开录音
+            </a>
+          </Stack>
+        ) : detail.recordings.length > 0 ? (
+          <Stack gap={2}>
+            <Text type="label">历史录音</Text>
+            {detail.recordings.map((recording) => (
+              <Stack
+                key={`${recording.questionId ?? recording.url}-${recording.part ?? ''}`}
+                gap={1}
+              >
+                <Text type="supporting" color="secondary">
+                  {[
+                    turnPartLabel(recording.part),
+                    recording.qNo == null ? null : `第 ${recording.qNo} 题`,
+                    formatDurationMs(recording.durationMs),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+                <a href={recording.url} target="_blank" rel="noreferrer">
+                  打开录音
+                </a>
+              </Stack>
+            ))}
+          </Stack>
+        ) : (
+          <Text type="supporting" color="secondary">
+            录音不可用（未上传或已过保留期）
+          </Text>
+        )}
+      </Stack>
+    </Card>
+  );
+}
+
 function ScoreCards({ data }: { data: TeacherAttemptDetail }) {
   const rows = [
     { key: 'listening', label: '听力' },
@@ -692,6 +1024,7 @@ export default function AttemptDetailPage() {
       {data.status !== 'voided' && data.status !== 'cancelled' ? (
         <>
           <ScoreCards data={data} />
+          <SpeakingDetailSection detail={speakingDetailOf(data)} />
           {data.audioReplay ? (
             <Stack gap={2}>
               <Heading level={4}>听力回放</Heading>

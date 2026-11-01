@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Daisy } from '../orionix-landing/components/Daisy';
+import { BrandLogo } from '@qhxh/ui';
 import { UserNavActions } from '../features/profile/components/UserNavActions';
 import { useCurrentUser } from '../features/profile/hooks/useCurrentUser';
 import { BRAND_NAME, isNavLinkActive, navLinksForSession } from './navConfig';
@@ -33,7 +33,7 @@ export function Header() {
     <>
       <header className="shell-header">
         <Link to="/" className="shell-brand" aria-label={BRAND_NAME}>
-          <Daisy size={22} />
+          <BrandLogo size={28} />
           <span className="shell-brand-name">{BRAND_NAME}</span>
         </Link>
 

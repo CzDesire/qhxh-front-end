@@ -109,3 +109,35 @@ export interface StudentCreatePayload {
   relationType?: 'primary' | 'assistant';
   remark?: string;
 }
+
+/** 管理端教师注册申请 */
+export interface TeacherApplicationDto {
+  id: number;
+  phone: string;
+  realName: string;
+  subjects: string[];
+  title?: string;
+  intro?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  rejectReason?: string;
+  submittedAt?: string;
+  reviewedAt?: string;
+  reviewedByName?: string;
+  approvedUserId?: string | null;
+  approvedUserName?: string | null;
+  existingUserAccount?: boolean;
+}
+
+export interface TeacherApplicationUpdatePayload {
+  realName?: string;
+  subjects?: string[];
+  title?: string;
+  intro?: string;
+}
+
+export interface TeacherApplicationApproveResult {
+  applicationId: number;
+  userId: string;
+  userName: string;
+  teacherProfileId?: number;
+}

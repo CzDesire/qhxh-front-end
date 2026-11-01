@@ -103,6 +103,34 @@ describe('fetchLanding', () => {
     expect(data.heroImage).toContain('hero-ripple.jpg');
     expect(data.teachers.length).toBeGreaterThan(0);
   });
+
+  it('maps the consult popup content from the home payload', async () => {
+    mockedGet.mockResolvedValue({
+      carousels: [],
+      teachers: [],
+      consult: {
+        title: '扫码添加课程顾问',
+        description: '备注「年级 + 目标方向」，1 个工作日内回复。',
+        qrImageUrl: 'https://oss.example/consult-qr.png',
+        wechatId: 'qhxh-edu',
+      },
+    });
+
+    const data = await fetchLanding();
+    expect(data.consult).toEqual({
+      title: '扫码添加课程顾问',
+      description: '备注「年级 + 目标方向」，1 个工作日内回复。',
+      qrImageUrl: 'https://oss.example/consult-qr.png',
+      wechatId: 'qhxh-edu',
+    });
+  });
+
+  it('uses default consult copy when the payload has no consult block', async () => {
+    mockedGet.mockResolvedValue({ carousels: [], teachers: [] });
+    const data = await fetchLanding();
+    expect(data.consult.title).toBe('扫码添加顾问微信');
+    expect(data.consult.qrImageUrl).toBe('');
+  });
 });
 
 describe('heroImageForView', () => {

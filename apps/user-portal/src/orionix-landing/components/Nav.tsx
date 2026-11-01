@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { BrandLogo } from '@qhxh/ui';
 import { Cta } from './Cta';
-import { Daisy } from './Daisy';
 import { UserNavActions } from '../../features/profile/components/UserNavActions';
 import { useCurrentUser } from '../../features/profile/hooks/useCurrentUser';
 import { BRAND_NAME, isNavLinkActive, navLinksForSession } from '../../layouts/navConfig';
@@ -20,7 +20,7 @@ export function Nav() {
     <>
       <header className={open ? 'nav is-open' : 'nav'}>
         <Link className="brand" to="/" aria-label={BRAND_NAME}>
-          <Daisy />
+          <BrandLogo size={28} />
           <span className="brand-name">{BRAND_NAME}</span>
         </Link>
 

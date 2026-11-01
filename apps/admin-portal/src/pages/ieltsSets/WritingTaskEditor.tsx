@@ -45,15 +45,25 @@ function emptyDraft(task: number): Draft {
   };
 }
 
-export function WritingTaskEditor({ setId }: { setId: number }) {
-  const [task, setTask] = useState(1);
+export function WritingTaskEditor({
+  setId,
+  initialSection,
+}: {
+  setId: number;
+  initialSection?: number;
+}) {
+  const [task, setTask] = useState(initialSection ?? 1);
   const { query, save } = useIeltsSkillSection<IeltsWritingTaskAdmin>(setId, 'writing', task);
-  const [draft, setDraft] = useState<Draft>(emptyDraft(1));
+  const [draft, setDraft] = useState<Draft>(emptyDraft(initialSection ?? 1));
   const [snapshot, setSnapshot] = useState('');
   const [jsonText, setJsonText] = useState('');
   const [showJson, setShowJson] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTask(initialSection ?? 1);
+  }, [initialSection]);
 
   useEffect(() => {
     if (!query.data) return;

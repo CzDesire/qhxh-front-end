@@ -180,10 +180,12 @@ function WritingTasks({ detail }: { detail: ExamWritingDetail | null | undefined
 
 function SpeakingDetail({
   detail,
+  attemptId,
   showBand,
   onExpired,
 }: {
   detail: ExamSpeakingDetail | null | undefined;
+  attemptId: string;
   showBand: boolean;
   onExpired: (url: string) => void;
 }) {
@@ -215,6 +217,11 @@ function SpeakingDetail({
   return (
     <Stack gap={3}>
       <Heading level={4}>口语小分</Heading>
+      {detail.mode === 'live' ? (
+        <Link to={`/ielts/speaking/report/${attemptId}`} className="shell-link">
+          查看单科口语报告 →
+        </Link>
+      ) : null}
       {band != null ? <Text type="body">口语 {band}</Text> : null}
       {failure ? <p className="ielts-exam-banner">{failure}</p> : null}
       {recordingNotice ? <p className="ielts-exam-banner">{recordingNotice}</p> : null}
@@ -758,6 +765,7 @@ export default function ExamReportPage() {
       <WritingTasks detail={data.writingDetail} />
       <SpeakingDetail
         detail={data.speakingDetail}
+        attemptId={data.attemptId}
         showBand={!shownLabels.has('口语')}
         onExpired={refreshSpeakingRecording}
       />

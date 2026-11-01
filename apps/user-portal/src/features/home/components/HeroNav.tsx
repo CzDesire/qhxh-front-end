@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import { LionIcon } from './LionIcon';
+import { BrandLogo } from '@qhxh/ui';
 import { UserNavActions } from '../../profile/components/UserNavActions';
 import { BRAND_NAME, isNavLinkActive, navLinksForSession } from '../../../layouts/navConfig';
 import { useCurrentUser } from '../../profile/hooks/useCurrentUser';
@@ -75,7 +75,7 @@ export function HeroNav({ visible = true, variant = 'dark' }: HeroNavProps) {
             letterSpacing: '-0.01em',
           }}
         >
-          <LionIcon size={22} color={brandColor} />
+          <BrandLogo size={30} />
           <span>{BRAND_NAME}</span>
         </Link>
 

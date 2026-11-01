@@ -1,5 +1,5 @@
 import { useAuth } from '@qhxh/auth';
-import { Button, TopNav } from '@qhxh/ui';
+import { BrandLogo, Button, TopNav } from '@qhxh/ui';
 import { TopNavHeading } from '@astryxdesign/core';
 import { LogOut } from 'lucide-react';
 import { RouterLink } from '../components/RouterLink';
@@ -11,7 +11,12 @@ export function Header() {
     <TopNav
       label="Admin header"
       heading={
-        <TopNavHeading heading="启汇曦和 · 管理后台" headingHref="/" as={RouterLink} />
+        <TopNavHeading
+          logo={<BrandLogo size={28} />}
+          heading="启汇曦和 · 管理后台"
+          headingHref="/"
+          as={RouterLink}
+        />
       }
       endContent={
         <Button

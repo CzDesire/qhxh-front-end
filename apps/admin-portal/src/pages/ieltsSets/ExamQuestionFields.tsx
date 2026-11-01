@@ -5,20 +5,25 @@ export function ExamQuestionFieldInputs({
   value,
   onChange,
   mode,
+  showExaminerAudio = true,
 }: {
   value: ExamQuestionFields;
   onChange: (partial: Partial<ExamQuestionFields>) => void;
   mode: 'objective' | 'speaking';
+  /** live 口语不再使用考官音频；默认 true 保持听力/阅读/历史数据的行为不变。 */
+  showExaminerAudio?: boolean;
 }) {
   if (mode === 'speaking') {
     return (
-      <Grid columns={2} gap={3}>
-        <TextInput
-          label="考官音频 examinerAudioKey"
-          value={value.examinerAudioKey}
-          onChange={(next) => onChange({ examinerAudioKey: next })}
-          placeholder="OSS object key，不要填签名 URL"
-        />
+      <Grid columns={showExaminerAudio ? 2 : 1} gap={3}>
+        {showExaminerAudio ? (
+          <TextInput
+            label="考官音频 examinerAudioKey"
+            value={value.examinerAudioKey}
+            onChange={(next) => onChange({ examinerAudioKey: next })}
+            placeholder="OSS object key，不要填签名 URL"
+          />
+        ) : null}
         <TextInput
           label="上限秒数 maxSeconds"
           value={value.maxSecondsText}

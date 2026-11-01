@@ -18,8 +18,6 @@ const ToolsPage = lazyWithRetry(() => import('../pages/ielts/ToolsPage'));
 const PracticeListPage = lazyWithRetry(() => import('../pages/ielts/PracticeListPage'));
 const SetPracticePage = lazyWithRetry(() => import('../pages/ielts/SetPracticePage'));
 const ExamRoomPage = lazyWithRetry(() => import('../pages/ielts/ExamRoomPage'));
-const SpeakingRoomPage = lazyWithRetry(() => import('../pages/ielts/SpeakingRoomPage'));
-const SpeakingSetupPage = lazyWithRetry(() => import('../pages/ielts/SpeakingSetupPage'));
 const ExamRecordsPage = lazyWithRetry(() => import('../pages/ielts/ExamRecordsPage'));
 const ExamReportPage = lazyWithRetry(() => import('../pages/ielts/ExamReportPage'));
 const ExamPortraitPage = lazyWithRetry(() => import('../pages/ielts/ExamPortraitPage'));
@@ -35,6 +33,14 @@ const AIReviewPage = lazyWithRetry(() => import('../pages/ielts/AIReviewPage'));
 const WrongQuestionsPage = lazyWithRetry(() => import('../pages/ielts/WrongQuestionsPage'));
 const WrongQuestionRetryPage = lazyWithRetry(() => import('../pages/ielts/WrongQuestionRetryPage'));
 const LearningReportPage = lazyWithRetry(() => import('../pages/ielts/LearningReportPage'));
+// 口语实时 AI（WP6：首页 / 考场 / 单科报告 / 历史）
+const SpeakingHomePage = lazyWithRetry(() => import('../pages/ielts/SpeakingHomePage'));
+const SpeakingHistoryPage = lazyWithRetry(() => import('../pages/ielts/SpeakingHistoryPage'));
+const SpeakingReportPage = lazyWithRetry(() => import('../pages/ielts/SpeakingReportPage'));
+const LiveSpeakingRoomPage = lazyWithRetry(() => import('../pages/ielts/LiveSpeakingRoomPage'));
+const SpeakingLegacyRoute = lazyWithRetry(
+  () => import('../features/ielts/speaking-live/SpeakingLegacyRoute'),
+);
 
 // 兼容旧词汇路由
 const VocabularyBookListPage = lazyWithRetry(() => import('../pages/vocabulary/WordBookListPage'));
@@ -89,6 +95,12 @@ const ClassroomHomeworkDetailPage = lazyWithRetry(
 function PracticeSkillRedirect() {
   const { setId = '' } = useParams();
   return <Navigate to={'/ielts/practice/' + setId} replace />;
+}
+
+/** 旧口语入场页：统一回到口语首页，并带上套题深链（§5.1）。 */
+function SpeakingSetupRedirect() {
+  const { setId = '' } = useParams();
+  return <Navigate to={'/ielts/speaking?setId=' + setId} replace />;
 }
 
 function Lazy({ children }: { children: React.ReactNode }) {
@@ -159,11 +171,7 @@ export function AppRouter() {
               children: [
                 {
                   path: '/ielts/exam/speaking/setup/:setId',
-                  element: (
-                    <Lazy>
-                      <SpeakingSetupPage />
-                    </Lazy>
-                  ),
+                  element: <SpeakingSetupRedirect />,
                 },
                 {
                   path: '/ielts/exam/:attemptId',
@@ -177,7 +185,7 @@ export function AppRouter() {
                   path: '/ielts/exam/:attemptId/speaking',
                   element: (
                     <Lazy>
-                      <SpeakingRoomPage />
+                      <SpeakingLegacyRoute />
                     </Lazy>
                   ),
                 },
@@ -387,6 +395,39 @@ export function AppRouter() {
                       element: (
                         <Lazy>
                           <ExamReportPage />
+                        </Lazy>
+                      ),
+                    },
+                    // —— 口语实时 AI：首页 / 考场 / 单科报告 / 历史 ——
+                    {
+                      path: '/ielts/speaking',
+                      element: (
+                        <Lazy>
+                          <SpeakingHomePage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/speaking/room/:attemptId',
+                      element: (
+                        <Lazy>
+                          <LiveSpeakingRoomPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/speaking/report/:attemptId',
+                      element: (
+                        <Lazy>
+                          <SpeakingReportPage />
+                        </Lazy>
+                      ),
+                    },
+                    {
+                      path: '/ielts/speaking/history',
+                      element: (
+                        <Lazy>
+                          <SpeakingHistoryPage />
                         </Lazy>
                       ),
                     },

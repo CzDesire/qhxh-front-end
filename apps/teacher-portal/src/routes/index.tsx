@@ -6,6 +6,7 @@ import { AuthLayout } from '../layouts/AuthLayout';
 import { TeacherLayout } from '../layouts/TeacherLayout';
 
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'));
+const RegisterPage = lazyWithRetry(() => import('../pages/RegisterPage'));
 const ForbiddenPage = lazyWithRetry(() => import('../pages/ForbiddenPage'));
 const DashboardPage = lazyWithRetry(() => import('../pages/DashboardPage'));
 const ClassroomPage = lazyWithRetry(() => import('../pages/classroom/ClassroomPage'));
@@ -52,6 +53,16 @@ export function AppRouter() {
                 <AuthLayout>
                   <SuspensePage>
                     <LoginPage />
+                  </SuspensePage>
+                </AuthLayout>
+              ),
+            },
+            {
+              path: '/register',
+              element: (
+                <AuthLayout>
+                  <SuspensePage>
+                    <RegisterPage />
                   </SuspensePage>
                 </AuthLayout>
               ),

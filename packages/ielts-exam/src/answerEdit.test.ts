@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   assignGroupedKey,
+  checkSheetForParts,
+  checkSheetForWriting,
   commitTextAnswer,
   optionTakenByOther,
   rememberExamWritingClip,
@@ -10,7 +12,47 @@ import {
   visibleHelp,
   writingPasteAllowed,
 } from './answerEdit';
-import type { ExamWritingTask } from './types';
+import type { ExamPart, ExamQuestion, ExamQuestionGroup, ExamWritingTask } from './types';
+
+function examQuestion(questionId: string, qNo: number, example = false): ExamQuestion {
+  return {
+    questionId,
+    qNo,
+    qType: 'fill',
+    stem: `Question ${qNo}`,
+    example,
+    maxSelect: null,
+    mapMode: null,
+    options: [],
+  };
+}
+
+function examGroup(questions: ExamQuestion[]): ExamQuestionGroup {
+  return {
+    groupKey: `group-${questions[0]?.qNo ?? 0}`,
+    from: questions[0]?.qNo ?? 0,
+    to: questions[questions.length - 1]?.qNo ?? 0,
+    qType: 'fill',
+    instruction: '',
+    maxWords: null,
+    wordLimitLabel: null,
+    optionUseOnce: false,
+    help: '',
+    options: [],
+    questions,
+  };
+}
+
+function examPart(
+  partKey: string,
+  skill: 'listening' | 'reading',
+  questions: ExamQuestion[],
+): ExamPart {
+  const base = { partKey, title: partKey, groups: [examGroup(questions)] };
+  return skill === 'reading'
+    ? { ...base, skill: 'reading', passages: [] }
+    : { ...base, skill: 'listening', passageHtml: null };
+}
 
 describe('toggleMultiSelect', () => {
   it('drops the earliest key when a new key would pass maxSelect', () => {
@@ -99,6 +141,75 @@ describe('help and writing checks', () => {
     const items = shortWritingItems(tasks, { '301': 'park' });
     expect(items).toEqual([{ questionId: '301', label: 'Task 1 未达字数' }]);
     expect(items[0]?.label).not.toContain('分');
+  });
+});
+
+describe('check sheet', () => {
+  it('groups listening questions, excludes examples, and keeps flags separate from answers', () => {
+    const parts = [
+      examPart('p1', 'listening', [
+        examQuestion('1', 1),
+        examQuestion('2', 2),
+        examQuestion('example', 3, true),
+      ]),
+      examPart('p2', 'listening', [examQuestion('3', 11), examQuestion('4', 12)]),
+    ];
+    const stats = checkSheetForParts(parts, { '1': 'park', '3': 'bus' }, { '2': true, '3': true });
+    expect(stats.total).toBe(4);
+    expect(stats.answered).toBe(2);
+    expect(stats.unanswered).toBe(2);
+    expect(stats.flagged).toBe(2);
+    expect(stats.groups.map((group) => group.title)).toEqual(['Part 1', 'Part 2']);
+    expect(stats.groups[0]?.range).toBe('Q1–2');
+    expect(stats.groups[0]?.questions).toHaveLength(2);
+    expect(stats.groups[1]?.questions[0]).toMatchObject({
+      questionId: '3',
+      answered: true,
+      flagged: true,
+    });
+  });
+
+  it('labels reading groups as passages', () => {
+    const stats = checkSheetForParts([examPart('p1', 'reading', [examQuestion('1', 1)])], {}, {});
+    expect(stats.groups[0]?.title).toBe('Passage 1');
+    expect(stats.unanswered).toBe(1);
+  });
+
+  it('counts writing tasks, flags, and short tasks', () => {
+    const tasks: ExamWritingTask[] = [
+      {
+        questionId: '301',
+        taskNo: 1,
+        taskKind: 'chart',
+        promptHtml: '<p>Summarise.</p>',
+        minWords: 150,
+        imageUrls: [],
+        bulletPoints: [],
+      },
+      {
+        questionId: '302',
+        taskNo: 2,
+        taskKind: 'essay',
+        promptHtml: '<p>Discuss.</p>',
+        minWords: 250,
+        imageUrls: [],
+        bulletPoints: [],
+      },
+    ];
+    const stats = checkSheetForWriting(tasks, { '301': 'word '.repeat(160) }, { '302': true });
+    expect(stats.total).toBe(2);
+    expect(stats.answered).toBe(1);
+    expect(stats.unanswered).toBe(1);
+    expect(stats.flagged).toBe(1);
+    expect(stats.short).toBe(1);
+    expect(stats.groups[0]?.title).toBe('写作任务');
+    expect(stats.groups[0]?.questions[0]?.wide).toBe(true);
+    expect(stats.groups[0]?.questions[1]).toMatchObject({
+      label: 'Task 2',
+      answered: false,
+      flagged: true,
+      short: true,
+    });
   });
 });
 

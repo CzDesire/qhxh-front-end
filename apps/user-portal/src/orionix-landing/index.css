@@ -91,6 +91,10 @@ svg {
   flex-direction: column;
   align-items: center;
   background: var(--bg);
+  /* 装饰层（ticker / 射线 / 扇形卡片）允许超出视口，但必须在页面边界裁掉：
+     否则文档横向溢出会让 mobile Safari/Chrome 扩大布局视口，整页被挤到左侧。
+     clip 不创建滚动容器，services 的 position:sticky 仍然正常。 */
+  overflow-x: clip;
 }
 
 .hero-card {
@@ -206,9 +210,10 @@ svg {
   color: var(--ink);
 }
 
-.brand svg {
+.brand img {
   width: 28px;
   height: 28px;
+  object-fit: contain;
 }
 
 .brand-name {

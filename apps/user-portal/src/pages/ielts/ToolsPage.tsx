@@ -79,6 +79,17 @@ const TOOLS: ToolItem[] = [
     cta: '定向复习',
   },
   {
+    key: 'speaking',
+    group: 'smart',
+    label: '口语模考',
+    story: 'AI 考官实时对话，Part 1–3 一次考完，出分给四项小分与证据。',
+    path: '/ielts/speaking',
+    paid: true,
+    tone: 'olive',
+    spineNo: '07',
+    cta: '进入口语',
+  },
+  {
     key: 'wrong',
     group: 'review',
     label: '错题集',

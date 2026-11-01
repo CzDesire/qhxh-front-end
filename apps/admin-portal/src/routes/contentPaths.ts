@@ -14,6 +14,7 @@ export const contentPaths = {
   homeHero: '/content/home/hero',
   homeHeroNew: '/content/home/hero/new',
   homeHeroEdit: (id: string | number) => `/content/home/hero/${id}/edit`,
+  homeConsult: '/content/home/consult',
 
   courses: '/content/courses',
   coursesAt: (collection?: string | number | null) =>

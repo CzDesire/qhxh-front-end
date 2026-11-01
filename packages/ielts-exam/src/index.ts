@@ -42,18 +42,31 @@ export type { HeartbeatRequest } from './heartbeat';
 export type { AnswerOutbox, AnswerOutboxTransport } from './useAnswerOutbox';
 export type { ExamSessionOptions, ExamSessionTransport } from './useExamSession';
 export type { ExamTopBarProps } from './ExamTopBar';
+export type { ExamFooterProps } from './ExamFooter';
 export type { SoundcheckProps } from './Soundcheck';
 export type { TransitionScreenProps } from './TransitionScreen';
 export type { AudioBlobRecord, OutboxRecord } from './outbox';
 export type { CheckPageProps } from './CheckPage';
 export type { ListeningStageProps } from './ListeningStage';
+export type { ListeningFooterProps } from './ListeningFooter';
 export type { QuestionNavProps } from './QuestionNav';
 export type { ReadingStageProps } from './ReadingStage';
 export type { WritingStageProps } from './WritingStage';
 export type { QuestionHandlers } from './widgets';
 
 export { countWords } from './wordCount';
-export { countdownVisible, formatRemain, remainMs } from './clock';
+export {
+  LISTENING_REVIEW_PAD_MS,
+  SECTION_MS,
+  TRANSITION_MS,
+  countdownVisible,
+  formatRemain,
+  remainMs,
+  sectionProgress,
+  sectionTotalMs,
+  urgentThresholdMs,
+} from './clock';
+export type { SectionProgress } from './clock';
 export { examCopyClass } from './examCopy';
 export { heartbeatBody } from './heartbeat';
 export { businessCode, isSealedConflict, isTakenOverError } from './takenOver';
@@ -93,6 +106,7 @@ export { ListeningStage } from './ListeningStage';
 export { questionDomId, scrollToQuestion, QuestionNav } from './QuestionNav';
 export { ReadingStage } from './ReadingStage';
 export { WritingStage } from './WritingStage';
+export { ExamFooter } from './ExamFooter';
 export { ExamTopBar } from './ExamTopBar';
 export { Soundcheck } from './Soundcheck';
 export { TransitionScreen } from './TransitionScreen';

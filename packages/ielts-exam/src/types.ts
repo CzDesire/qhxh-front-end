@@ -103,7 +103,10 @@ interface ExamPartBase {
 
 export interface ExamListeningPart extends ExamPartBase {
   skill: 'listening';
+  /** 卷面 HTML（表格/笔记），{{n}} 由前端换成输入框；为空时退回题组列表。 */
   passageHtml: string | null;
+  instruction?: string | null;
+  images?: string[];
 }
 
 export interface ExamReadingPart extends ExamPartBase {

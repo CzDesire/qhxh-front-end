@@ -1,4 +1,6 @@
 import {
+  useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -6,17 +8,6 @@ import {
   type DragEvent,
   type MouseEvent,
 } from 'react';
-import {
-  Button,
-  CheckboxInput,
-  RadioList,
-  RadioListItem,
-  Selector,
-  Stack,
-  Text,
-  TextArea,
-  TextInput,
-} from '@astryxdesign/core';
 import {
   assignGroupedKey,
   commitTextAnswer,
@@ -27,24 +18,48 @@ import {
   rememberExamWritingClip,
   toggleMultiSelect,
   visibleHelp,
-  writingPasteAllowed,
   writingPassageKey,
+  writingPasteAllowed,
 } from './answerEdit';
 import './exam.css';
 import { examCopyClass } from './examCopy';
+import { sanitizeExamHtml } from './examHtml';
+import {
+  BookmarkIcon,
+  BookIcon,
+  ChevronDownIcon,
+  EraserIcon,
+  HelpIcon,
+  HighlighterIcon,
+} from './icons';
 import type {
   ExamAnswerMap,
   ExamAnswerValue,
   ExamFont,
   ExamHighlight,
+  ExamOption,
   ExamQuestion,
   ExamQuestionGroup,
+  ExamQType,
 } from './types';
 
 export interface QuestionHandlers {
   onAnswer: (questionId: string, value: ExamAnswerValue) => void;
   onFlag: (questionId: string) => void;
 }
+
+const TYPE_LABEL: Record<ExamQType, string> = {
+  fill: '填空题',
+  choice: '单选题',
+  multi: '多选题',
+  matching: '匹配题',
+  tfng: '判断题',
+  ynng: '判断题',
+  map_label: '地图题',
+  word_bank: '选词填空',
+  essay: '写作',
+  writing: '写作',
+};
 
 function questionLabel(qNo: number): string {
   return `第 ${qNo} 题`;
@@ -54,38 +69,88 @@ function optionLabel(option: { key: string; label: string }): string {
   return option.label || option.key;
 }
 
+function optionBadge(key: string): string | null {
+  return /^[A-Z]$/.test(key) ? key : null;
+}
+
+function optionText(option: ExamOption): string {
+  const badge = optionBadge(option.key);
+  return badge ? `${badge}. ${optionLabel(option)}` : optionLabel(option);
+}
+
+function groupTitle(group: ExamQuestionGroup): string {
+  if (group.from === group.to) return `Questions ${group.from}`;
+  return `Questions ${group.from}–${group.to}`;
+}
+
+function isGroupedType(qType: ExamQType): boolean {
+  return qType === 'matching' || qType === 'map_label' || qType === 'word_bank';
+}
+
+function bankOptions(group: ExamQuestionGroup): ExamOption[] {
+  if (group.options.length > 0) return group.options;
+  for (const question of group.questions) {
+    if (!question.example && question.options.length > 0) return question.options;
+  }
+  return [];
+}
+
 export function ExamNotes({ notes, onNotes }: { notes: string; onNotes: (notes: string) => void }) {
-  return <TextArea label="笔记" value={notes} onChange={onNotes} rows={4} />;
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`ex-notes${open ? ' is-open' : ''}`}>
+      <button
+        type="button"
+        className="ex-notes-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <BookIcon size={15} />
+        <span className="ex-notes-title">笔记</span>
+        <span className="ex-notes-hint">（可折叠，最多4行）</span>
+        <ChevronDownIcon size={16} className="ex-notes-chevron" />
+      </button>
+      {open ? (
+        <textarea
+          className="ex-notes-input"
+          aria-label="笔记"
+          rows={4}
+          value={notes}
+          placeholder="记下阅读或听音时的想法…"
+          onChange={(event) => onNotes(event.target.value)}
+        />
+      ) : null}
+    </div>
+  );
 }
 
 function HelpBlock({ help }: { help: string }) {
   const [open, setOpen] = useState(false);
   const text = visibleHelp(help);
   return (
-    <Stack gap={2}>
-      <Button
-        label={open ? '关闭帮助' : '帮助'}
-        variant="secondary"
-        size="sm"
+    <div className="ex-help">
+      <button
+        type="button"
+        className="ex-help-btn"
+        aria-label={open ? '关闭帮助' : '帮助'}
+        aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-      />
-      {open ? <Text type="body">{text.length > 0 ? text : '没有帮助说明'}</Text> : null}
-    </Stack>
+      >
+        <HelpIcon size={16} />
+      </button>
+      {open ? <p className="ex-help-text">{text.length > 0 ? text : '没有帮助说明'}</p> : null}
+    </div>
   );
 }
 
 function ExampleBlock({ question, font }: { question: ExamQuestion; font: ExamFont }) {
   return (
-    <Stack
-      gap={2}
-      className={`exam-question ${examCopyClass(font)}`}
-      id={`exam-q-${question.questionId}`}
-    >
-      <Text type="label">示例</Text>
-      <Text type="body" className={examCopyClass(font)}>
-        {question.stem}
-      </Text>
-    </Stack>
+    <div className={`ex-qrow ex-qrow--example ${examCopyClass(font)}`}>
+      <span className="ex-qno ex-qno--example">例</span>
+      <div className="ex-qbody">
+        <p className="ex-stem">{question.stem}</p>
+      </div>
+    </div>
   );
 }
 
@@ -101,20 +166,23 @@ function FillControl({
   onAnswer: QuestionHandlers['onAnswer'];
 }) {
   return (
-    <Stack gap={2}>
-      <Text type="body" className={examCopyClass(font)}>
-        {question.stem}
-      </Text>
-      <TextInput
-        label={questionLabel(question.qNo)}
+    <div className="ex-fill-row">
+      <p className={`ex-stem ${examCopyClass(font)}`}>{question.stem}</p>
+      <input
+        type="text"
+        className="ex-fill-input"
+        aria-label={questionLabel(question.qNo)}
         value={readTextAnswer(answers[question.questionId])}
-        onChange={(value) => {
-          const next = commitTextAnswer(answers, question, value);
+        placeholder="填写答案"
+        autoComplete="off"
+        spellCheck={false}
+        onChange={(event) => {
+          const next = commitTextAnswer(answers, question, event.target.value);
           if (next === answers) return;
           onAnswer(question.questionId, next[question.questionId] ?? '');
         }}
       />
-    </Stack>
+    </div>
   );
 }
 
@@ -126,30 +194,50 @@ function ChoiceControl({
   onAnswer,
 }: {
   question: ExamQuestion;
-  options: { key: string; label: string }[];
+  options: ExamOption[];
   answers: ExamAnswerMap;
   font: ExamFont;
   onAnswer: QuestionHandlers['onAnswer'];
 }) {
   const current = readTextAnswer(answers[question.questionId]);
   return (
-    <Stack gap={2}>
-      <Text type="body" className={examCopyClass(font)}>
-        {question.stem}
-      </Text>
-      <RadioList
-        label={questionLabel(question.qNo)}
-        value={current}
-        onChange={(value) => {
-          if (question.example) return;
-          onAnswer(question.questionId, value);
-        }}
-      >
-        {options.map((option) => (
-          <RadioListItem key={option.key} value={option.key} label={optionLabel(option)} />
-        ))}
-      </RadioList>
-    </Stack>
+    <fieldset className="ex-choice">
+      <legend className="ex-visually-hidden">{questionLabel(question.qNo)}</legend>
+      <p className={`ex-stem ${examCopyClass(font)}`}>{question.stem}</p>
+      <div className="ex-options">
+        {options.map((option) => {
+          const checked = current === option.key;
+          const badge = optionBadge(option.key);
+          return (
+            <label
+              key={option.key}
+              className={`ex-option${checked ? ' is-selected' : ''}${
+                question.example ? ' is-disabled' : ''
+              }`}
+            >
+              <input
+                type="radio"
+                className="ex-option-input"
+                name={question.questionId}
+                value={option.key}
+                checked={checked}
+                disabled={question.example}
+                onChange={() => {
+                  if (question.example) return;
+                  onAnswer(question.questionId, option.key);
+                }}
+              />
+              {badge ? (
+                <span className="ex-option-key">{badge}</span>
+              ) : (
+                <span className="ex-option-key ex-option-key--blank" aria-hidden="true" />
+              )}
+              <span className="ex-option-label">{optionLabel(option)}</span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
@@ -161,33 +249,53 @@ function MultiControl({
   onAnswer,
 }: {
   question: ExamQuestion;
-  options: { key: string; label: string }[];
+  options: ExamOption[];
   answers: ExamAnswerMap;
   font: ExamFont;
   onAnswer: QuestionHandlers['onAnswer'];
 }) {
   const selected = readKeyList(answers[question.questionId]);
   return (
-    <Stack gap={2}>
-      <Text type="body" className={examCopyClass(font)}>
-        {question.stem}
-      </Text>
-      <Text type="label">{questionLabel(question.qNo)}</Text>
-      {options.map((option) => (
-        <CheckboxInput
-          key={option.key}
-          label={optionLabel(option)}
-          value={selected.includes(option.key)}
-          onChange={() => {
-            if (question.example) return;
-            onAnswer(
-              question.questionId,
-              toggleMultiSelect(selected, option.key, question.maxSelect),
-            );
-          }}
-        />
-      ))}
-    </Stack>
+    <fieldset className="ex-choice">
+      <legend className="ex-visually-hidden">{questionLabel(question.qNo)}</legend>
+      <p className={`ex-stem ${examCopyClass(font)}`}>{question.stem}</p>
+      <div className="ex-options ex-options--multi">
+        {options.map((option) => {
+          const checked = selected.includes(option.key);
+          const badge = optionBadge(option.key);
+          return (
+            <label
+              key={option.key}
+              className={`ex-option${checked ? ' is-selected' : ''}${
+                question.example ? ' is-disabled' : ''
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="ex-option-input"
+                name={`${question.questionId}-${option.key}`}
+                value={option.key}
+                checked={checked}
+                disabled={question.example}
+                onChange={() => {
+                  if (question.example) return;
+                  onAnswer(
+                    question.questionId,
+                    toggleMultiSelect(selected, option.key, question.maxSelect),
+                  );
+                }}
+              />
+              {badge ? (
+                <span className="ex-option-key">{badge}</span>
+              ) : (
+                <span className="ex-option-key ex-option-key--blank" aria-hidden="true" />
+              )}
+              <span className="ex-option-label">{optionLabel(option)}</span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
@@ -197,12 +305,14 @@ function KeyControl({
   answers,
   font,
   onAnswer,
+  onActivate,
 }: {
   question: ExamQuestion;
   group: ExamQuestionGroup;
   answers: ExamAnswerMap;
   font: ExamFont;
   onAnswer: QuestionHandlers['onAnswer'];
+  onActivate: () => void;
 }) {
   const options = optionPool(group, question);
   const selected = readKeyList(answers[question.questionId]);
@@ -217,11 +327,11 @@ function KeyControl({
     );
     if (next === answers) return;
     const value = next[question.questionId];
-    if (Array.isArray(value)) onAnswer(question.questionId, value);
+    if (value != null) onAnswer(question.questionId, value);
   };
   return (
-    <Stack
-      gap={2}
+    <div
+      className="ex-match-row"
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event: DragEvent<HTMLElement>) => {
         event.preventDefault();
@@ -229,54 +339,76 @@ function KeyControl({
         if (key) apply(key);
       }}
     >
-      <Text type="body" className={examCopyClass(font)}>
-        {question.stem}
-      </Text>
-      <Selector
-        label={questionLabel(question.qNo)}
-        hasClear
-        placeholder="选择"
-        value={current}
-        options={options.map((option) => ({
-          value: option.key,
-          label: optionLabel(option),
-          disabled: optionTakenByOther(
-            answers,
-            group.questions,
-            question.questionId,
-            option.key,
-            group.optionUseOnce,
-          ),
-        }))}
-        onChange={(value) => apply(value)}
-      />
-      <Stack direction="horizontal" gap={2} wrap="wrap">
-        {options.map((option) => {
-          const taken = optionTakenByOther(
-            answers,
-            group.questions,
-            question.questionId,
-            option.key,
-            group.optionUseOnce,
-          );
-          return (
-            <Button
-              key={option.key}
-              label={optionLabel(option)}
-              size="sm"
-              variant={current === option.key ? 'primary' : 'secondary'}
-              isDisabled={taken}
-              draggable={!taken}
-              onDragStart={(event) => {
-                event.dataTransfer.setData('text/plain', option.key);
-                event.dataTransfer.effectAllowed = 'copy';
-              }}
-              onClick={() => apply(option.key)}
-            />
-          );
-        })}
-      </Stack>
-    </Stack>
+      <p className={`ex-stem ${examCopyClass(font)}`}>{question.stem}</p>
+      <select
+        className="ex-select"
+        aria-label={questionLabel(question.qNo)}
+        value={current ?? ''}
+        onFocus={onActivate}
+        onClick={onActivate}
+        onChange={(event) => apply(event.target.value || null)}
+      >
+        <option value="">选择答案</option>
+        {options.map((option) => (
+          <option
+            key={option.key}
+            value={option.key}
+            disabled={optionTakenByOther(
+              answers,
+              group.questions,
+              question.questionId,
+              option.key,
+              group.optionUseOnce,
+            )}
+          >
+            {optionText(option)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function OptionBank({
+  options,
+  group,
+  answers,
+  onPick,
+}: {
+  options: ExamOption[];
+  group: ExamQuestionGroup;
+  answers: ExamAnswerMap;
+  onPick: (key: string) => void;
+}) {
+  if (options.length === 0) return null;
+  return (
+    <div className="ex-option-bank" aria-label="可选答案">
+      {options.map((option) => {
+        const taken = optionTakenByOther(
+          answers,
+          group.questions,
+          '',
+          option.key,
+          group.optionUseOnce,
+        );
+        return (
+          <button
+            key={option.key}
+            type="button"
+            className={`ex-bank-chip${taken ? ' is-taken' : ''}`}
+            draggable={!taken}
+            disabled={taken}
+            onDragStart={(event) => {
+              event.dataTransfer.setData('text/plain', option.key);
+              event.dataTransfer.effectAllowed = 'copy';
+            }}
+            onClick={() => onPick(option.key)}
+          >
+            {optionText(option)}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -288,13 +420,19 @@ function QuestionBlock({
   font,
   onAnswer,
   onFlag,
+  onActivate,
+  isActive,
 }: {
   question: ExamQuestion;
   group: ExamQuestionGroup;
   answers: ExamAnswerMap;
   flags: Record<string, boolean>;
   font: ExamFont;
-} & QuestionHandlers) {
+  onAnswer: QuestionHandlers['onAnswer'];
+  onFlag: QuestionHandlers['onFlag'];
+  onActivate: () => void;
+  isActive: boolean;
+}) {
   if (question.example) return <ExampleBlock question={question} font={font} />;
   const options = optionPool(group, question);
   const qType = question.qType || group.qType;
@@ -321,7 +459,7 @@ function QuestionBlock({
         onAnswer={onAnswer}
       />
     );
-  } else if (qType === 'matching' || qType === 'map_label' || qType === 'word_bank') {
+  } else if (isGroupedType(qType)) {
     control = (
       <KeyControl
         question={question}
@@ -329,20 +467,101 @@ function QuestionBlock({
         answers={answers}
         font={font}
         onAnswer={onAnswer}
+        onActivate={onActivate}
       />
     );
   }
   const flagged = flags[question.questionId] === true;
   return (
-    <Stack gap={2} id={`exam-q-${question.questionId}`} className="exam-question">
-      {control}
-      <Button
-        label={flagged ? '取消标记' : '稍后再看'}
-        variant={flagged ? 'primary' : 'secondary'}
-        size="sm"
+    <div
+      id={`exam-q-${question.questionId}`}
+      className={`ex-qrow${flagged ? ' is-flagged' : ''}${isActive ? ' is-current' : ''}`}
+    >
+      <span className="ex-qno" aria-hidden="true">
+        {question.qNo}
+      </span>
+      <div className="ex-qbody">{control}</div>
+      <button
+        type="button"
+        className={`ex-flag${flagged ? ' is-on' : ''}`}
+        aria-label={`${questionLabel(question.qNo)}${flagged ? '取消标记' : '标记'}`}
+        aria-pressed={flagged}
+        title={flagged ? '取消标记' : '标记本题'}
         onClick={() => onFlag(question.questionId)}
-      />
-    </Stack>
+      >
+        <BookmarkIcon size={18} filled={flagged} />
+      </button>
+    </div>
+  );
+}
+
+function GroupBlock({
+  group,
+  answers,
+  flags,
+  font,
+  currentId,
+  onAnswer,
+  onFlag,
+}: {
+  group: ExamQuestionGroup;
+  answers: ExamAnswerMap;
+  flags: Record<string, boolean>;
+  font: ExamFont;
+  currentId?: string | null;
+  onAnswer: QuestionHandlers['onAnswer'];
+  onFlag: QuestionHandlers['onFlag'];
+}) {
+  const first = group.questions.find((question) => !question.example);
+  const [activeId, setActiveId] = useState<string | null>(first?.questionId ?? null);
+  const qType = first?.qType || group.qType;
+  const grouped = isGroupedType(qType);
+  const options = grouped ? bankOptions(group) : [];
+
+  const pick = (key: string) => {
+    if (!activeId) return;
+    const next = assignGroupedKey(answers, group.questions, activeId, key, group.optionUseOnce);
+    if (next === answers) return;
+    const value = next[activeId];
+    if (value != null) onAnswer(activeId, value);
+  };
+
+  return (
+    <section className="ex-qgroup" aria-labelledby={`group-${group.groupKey}`}>
+      <header className="ex-qgroup-head">
+        <h3 id={`group-${group.groupKey}`} className="ex-qgroup-title">
+          {groupTitle(group)}
+        </h3>
+        <span className="ex-chip">{TYPE_LABEL[qType] ?? group.qType}</span>
+        {group.wordLimitLabel ? (
+          <span className="ex-chip ex-chip--limit">{group.wordLimitLabel}</span>
+        ) : null}
+        {grouped && group.optionUseOnce ? (
+          <span className="ex-chip ex-chip--muted">选项只能用一次</span>
+        ) : null}
+        {group.help ? <HelpBlock help={group.help} /> : null}
+      </header>
+      {group.instruction ? <p className="ex-qgroup-instruction">{group.instruction}</p> : null}
+      {grouped ? (
+        <OptionBank options={options} group={group} answers={answers} onPick={pick} />
+      ) : null}
+      <div className="ex-qlist">
+        {group.questions.map((question) => (
+          <QuestionBlock
+            key={question.questionId}
+            question={question}
+            group={group}
+            answers={answers}
+            flags={flags}
+            font={font}
+            onAnswer={onAnswer}
+            onFlag={onFlag}
+            onActivate={() => setActiveId(question.questionId)}
+            isActive={currentId === question.questionId}
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -351,6 +570,7 @@ export function QuestionGroups({
   answers,
   flags,
   font,
+  currentId,
   onAnswer,
   onFlag,
 }: {
@@ -358,38 +578,26 @@ export function QuestionGroups({
   answers: ExamAnswerMap;
   flags: Record<string, boolean>;
   font: ExamFont;
-} & QuestionHandlers) {
+  currentId?: string | null;
+  onAnswer: QuestionHandlers['onAnswer'];
+  onFlag: QuestionHandlers['onFlag'];
+}) {
   return (
-    <Stack gap={5}>
+    <div className="ex-qgroups">
       {groups.map((group) => (
-        <Stack key={group.groupKey} gap={3}>
-          {group.instruction ? <Text type="body">{group.instruction}</Text> : null}
-          {group.wordLimitLabel ? <Text type="body">{group.wordLimitLabel}</Text> : null}
-          <HelpBlock help={group.help} />
-          {group.questions.map((question) => (
-            <QuestionBlock
-              key={question.questionId}
-              question={question}
-              group={group}
-              answers={answers}
-              flags={flags}
-              font={font}
-              onAnswer={onAnswer}
-              onFlag={onFlag}
-            />
-          ))}
-        </Stack>
+        <GroupBlock
+          key={group.groupKey}
+          group={group}
+          answers={answers}
+          flags={flags}
+          font={font}
+          currentId={currentId}
+          onAnswer={onAnswer}
+          onFlag={onFlag}
+        />
       ))}
-    </Stack>
+    </div>
   );
-}
-
-function sanitizeExamHtml(html: string): string {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/javascript:/gi, '');
 }
 
 function rangeOffset(root: HTMLElement, container: Node, offset: number): number | null {
@@ -462,17 +670,22 @@ export function HighlightBlock({
   highlights,
   font,
   onHighlights,
+  paragraphLabels = false,
 }: {
   passageKey: string;
   html: string;
   highlights: ExamHighlight[];
   font: ExamFont;
   onHighlights: (highlights: ExamHighlight[]) => void;
+  /** Reading passages show A/B/C paragraph markers. Writing prompts do not. */
+  paragraphLabels?: boolean;
 }) {
-  const ref = useRef<HTMLElement | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [toolbar, setToolbar] = useState<{ left: number; top: number } | null>(null);
 
   useLayoutEffect(() => {
-    const root = ref.current;
+    const root = rootRef.current;
     if (!root) return;
     root.innerHTML = sanitizeExamHtml(html);
     applyMarks(
@@ -481,8 +694,8 @@ export function HighlightBlock({
     );
   }, [html, highlights, passageKey]);
 
-  const selectionOffsets = () => {
-    const root = ref.current;
+  const selectionOffsets = useCallback(() => {
+    const root = rootRef.current;
     const selection = typeof window === 'undefined' ? null : window.getSelection();
     if (!root || !selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
     const range = selection.getRangeAt(0);
@@ -491,53 +704,111 @@ export function HighlightBlock({
     const end = rangeOffset(root, range.endContainer, range.endOffset);
     if (start == null || end == null || end <= start) return null;
     return { start, end };
-  };
+  }, []);
+
+  const hideToolbar = useCallback(() => setToolbar(null), []);
+
+  const positionToolbar = useCallback(() => {
+    if (!selectionOffsets()) {
+      hideToolbar();
+      return;
+    }
+    const root = rootRef.current;
+    const wrap = wrapRef.current;
+    const selection = typeof window === 'undefined' ? null : window.getSelection();
+    if (!root || !wrap || !selection || selection.rangeCount === 0) {
+      hideToolbar();
+      return;
+    }
+    const range = selection.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    const wrapRect = wrap.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      hideToolbar();
+      return;
+    }
+    const left = Math.min(
+      Math.max(rect.left - wrapRect.left + rect.width / 2, 72),
+      Math.max(72, wrapRect.width - 72),
+    );
+    setToolbar({
+      left,
+      top: Math.max(8, rect.top - wrapRect.top - 10),
+    });
+  }, [hideToolbar, selectionOffsets]);
+
+  useEffect(() => {
+    const onSelectionChange = () => positionToolbar();
+    document.addEventListener('selectionchange', onSelectionChange);
+    window.addEventListener('scroll', hideToolbar, true);
+    return () => {
+      document.removeEventListener('selectionchange', onSelectionChange);
+      window.removeEventListener('scroll', hideToolbar, true);
+    };
+  }, [hideToolbar, positionToolbar]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const onMouseUp = () => positionToolbar();
+    root.addEventListener('mouseup', onMouseUp);
+    return () => root.removeEventListener('mouseup', onMouseUp);
+  }, [positionToolbar]);
 
   const keepSelection = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
   };
 
+  const applyHighlight = () => {
+    const offsets = selectionOffsets();
+    if (!offsets) return;
+    onHighlights([...highlights, { passageKey, start: offsets.start, end: offsets.end }]);
+    window.getSelection()?.removeAllRanges();
+    hideToolbar();
+  };
+
+  const clearHighlight = () => {
+    const offsets = selectionOffsets();
+    const rest = highlights.filter((item) => item.passageKey !== passageKey);
+    if (!offsets) {
+      onHighlights(rest);
+      hideToolbar();
+      return;
+    }
+    const mine = highlights.filter((item) => item.passageKey === passageKey);
+    const kept = mine.filter((item) => item.end <= offsets.start || item.start >= offsets.end);
+    onHighlights([...rest, ...kept]);
+    window.getSelection()?.removeAllRanges();
+    hideToolbar();
+  };
+
   return (
-    <Stack gap={2}>
-      <Stack direction="horizontal" gap={2} wrap="wrap">
-        <Button
-          label="高亮"
-          variant="secondary"
-          size="sm"
-          onMouseDown={keepSelection}
-          onClick={() => {
-            const offsets = selectionOffsets();
-            if (!offsets) return;
-            onHighlights([...highlights, { passageKey, start: offsets.start, end: offsets.end }]);
-          }}
-        />
-        <Button
-          label="清除高亮"
-          variant="secondary"
-          size="sm"
-          onMouseDown={keepSelection}
-          onClick={() => {
-            const offsets = selectionOffsets();
-            const rest = highlights.filter((item) => item.passageKey !== passageKey);
-            if (!offsets) {
-              onHighlights(rest);
-              return;
-            }
-            const mine = highlights.filter((item) => item.passageKey === passageKey);
-            const kept = mine.filter(
-              (item) => item.end <= offsets.start || item.start >= offsets.end,
-            );
-            onHighlights([...rest, ...kept]);
-          }}
-        />
-      </Stack>
-      <Stack
-        as="article"
-        ref={ref}
-        className={`exam-passage ${examCopyClass(font)}`}
-        style={{ minHeight: 'var(--spacing-8)' }}
+    <div className="ex-passage-wrap" ref={wrapRef}>
+      {toolbar ? (
+        <div
+          className="ex-sel-toolbar"
+          style={{ left: toolbar.left, top: toolbar.top }}
+          role="toolbar"
+          aria-label="选中文字操作"
+        >
+          <button type="button" onMouseDown={keepSelection} onClick={applyHighlight}>
+            <HighlighterIcon size={15} />
+            高亮
+          </button>
+          <span className="ex-sel-divider" aria-hidden="true" />
+          <button type="button" onMouseDown={keepSelection} onClick={clearHighlight}>
+            <EraserIcon size={15} />
+            清除
+          </button>
+        </div>
+      ) : null}
+      <article
+        ref={rootRef}
+        className={`exam-passage ex-read-text ${examCopyClass(font)}${
+          paragraphLabels ? ' ex-lettered' : ''
+        }`}
       />
-    </Stack>
+    </div>
   );
 }
 

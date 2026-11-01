@@ -25,7 +25,7 @@ import './page.css';
 gsap.registerPlugin(ScrollTrigger);
 
 export default function OrionixPage() {
-  const { heroImage, teachers } = useLandingContent();
+  const { heroImage, teachers, consult } = useLandingContent();
 
   useEffect(() => {
     const root = document.querySelector('.orionix-page');
@@ -84,7 +84,7 @@ export default function OrionixPage() {
         <Services />
         <Voices />
         <FAQ />
-        <SiteFooter />
+        <SiteFooter consult={consult} />
         <Reveals />
         <Cursor />
       </main>

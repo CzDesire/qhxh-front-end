@@ -445,6 +445,28 @@ export interface ExamSpeakingDetail {
   recordingDeleted?: boolean;
   recordingNotice?: string | null;
   recordings?: ExamSpeakingRecording[] | null;
+  /** live（契约 §8.7）。旧 recorded 场次没有这些字段。 */
+  mode?: 'live' | 'recorded' | null;
+  durationSec?: number | null;
+  turns?: Array<{
+    seq: number;
+    role: 'examiner' | 'candidate';
+    part: number | null;
+    questionId: string | null;
+    text: string | null;
+    startMs: number | null;
+    endMs: number | null;
+  }> | null;
+  recordingUrl?: string | null;
+  recordingExpiresInSec?: number | null;
+  pronunciation?: {
+    score?: number | null;
+    source?: string | null;
+    confidence?: number | null;
+  } | null;
+  confidence?: number | null;
+  aiDisclosure?: string | null;
+  link?: { state: string; attemptId: string | null; overall: number | null } | null;
 }
 
 export interface ExamReport {

@@ -14,6 +14,7 @@ import { Plus, Save, Trash2 } from 'lucide-react';
 import type { IeltsListeningQuestionAdmin, IeltsSpeakingPartAdmin } from '@qhxh/types';
 import { useIeltsSkillSection } from '../../features/content/hooks/useIeltsSkillSection';
 import { QuestionListEditor } from './QuestionListEditor';
+import { SpeakingLivePanel } from './SpeakingLivePanel';
 import { ExamDurationNote } from './examLabels';
 import {
   normalizeQuestion,
@@ -47,8 +48,14 @@ const EMPTY_DRAFT: Draft = {
   questions: [],
 };
 
-export function SpeakingPartEditor({ setId }: { setId: number }) {
-  const [part, setPart] = useState(1);
+export function SpeakingPartEditor({
+  setId,
+  initialSection,
+}: {
+  setId: number;
+  initialSection?: number;
+}) {
+  const [part, setPart] = useState(initialSection ?? 1);
   const { query, save } = useIeltsSkillSection<IeltsSpeakingPartAdmin>(setId, 'speaking', part);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [snapshot, setSnapshot] = useState('');
@@ -56,6 +63,10 @@ export function SpeakingPartEditor({ setId }: { setId: number }) {
   const [showJson, setShowJson] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPart(initialSection ?? 1);
+  }, [initialSection]);
 
   useEffect(() => {
     if (!query.data) return;
@@ -122,6 +133,7 @@ export function SpeakingPartEditor({ setId }: { setId: number }) {
 
   return (
     <Stack gap={4}>
+      <SpeakingLivePanel setId={setId} />
       <Stack
         direction="horizontal"
         gap={2}
@@ -261,6 +273,7 @@ export function SpeakingPartEditor({ setId }: { setId: number }) {
                   : '添加考官提问（Part 1 / Part 3 的问答）。'
               }
               showAnswer={false}
+              showExaminerAudio={false}
             />
           </Card>
 

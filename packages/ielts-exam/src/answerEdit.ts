@@ -127,10 +127,10 @@ export function paperSnapshot(
   };
 }
 
-export function partsForSkill(
-  parts: readonly ExamPart[],
+export function partsForSkill<T extends ExamPart>(
+  parts: readonly T[],
   skill: 'listening' | 'reading',
-): ExamPart[] {
+): T[] {
   return parts.filter((part) => part.skill === skill);
 }
 
@@ -180,6 +180,114 @@ export function shortWritingItems(
     items.push({ questionId: task.questionId, label: `Task ${task.taskNo} 未达字数` });
   }
   return items;
+}
+
+export interface CheckSheetQuestion {
+  questionId: string;
+  label: string;
+  qNo: number | null;
+  wide: boolean;
+  answered: boolean;
+  flagged: boolean;
+  short?: boolean;
+}
+
+export interface CheckSheetGroup {
+  key: string;
+  title: string;
+  range: string | null;
+  questions: CheckSheetQuestion[];
+}
+
+export interface CheckSheetStats {
+  groups: CheckSheetGroup[];
+  total: number;
+  answered: number;
+  unanswered: number;
+  flagged: number;
+}
+
+export interface CheckSheetWritingStats extends CheckSheetStats {
+  short: number;
+}
+
+/** Pre-submit answer sheet for listening and reading. Examples are excluded. */
+export function checkSheetForParts(
+  parts: readonly ExamPart[],
+  answers: ExamAnswerMap,
+  flags: Record<string, boolean>,
+): CheckSheetStats {
+  const groups: CheckSheetGroup[] = [];
+  let total = 0;
+  let answered = 0;
+  let flagged = 0;
+
+  parts.forEach((part, index) => {
+    const raw = part.groups.flatMap((group) =>
+      group.questions.filter((question) => !question.example),
+    );
+    if (raw.length === 0) return;
+    const questions = raw.map((question) => {
+      const filled = isFilled(answers[question.questionId]);
+      const marked = flags[question.questionId] === true;
+      total += 1;
+      if (filled) answered += 1;
+      if (marked) flagged += 1;
+      return {
+        questionId: question.questionId,
+        label: String(question.qNo),
+        qNo: question.qNo,
+        wide: false,
+        answered: filled,
+        flagged: marked,
+      };
+    });
+    const first = raw[0]?.qNo;
+    const last = raw[raw.length - 1]?.qNo;
+    groups.push({
+      key: part.partKey,
+      title: `${part.skill === 'reading' ? 'Passage' : 'Part'} ${index + 1}`,
+      range: first != null && last != null ? `Q${first}–${last}` : null,
+      questions,
+    });
+  });
+
+  return { groups, total, answered, unanswered: total - answered, flagged };
+}
+
+/** Pre-submit answer sheet for writing. `short` counts tasks below minWords. */
+export function checkSheetForWriting(
+  tasks: readonly ExamWritingTask[],
+  answers: ExamAnswerMap,
+  flags: Record<string, boolean>,
+): CheckSheetWritingStats {
+  let short = 0;
+  const questions = tasks.map((task) => {
+    const text = readTextAnswer(answers[task.questionId]);
+    const filled = text.trim().length > 0;
+    const marked = flags[task.questionId] === true;
+    const underLength = countWords(text) < task.minWords;
+    if (underLength) short += 1;
+    return {
+      questionId: task.questionId,
+      label: `Task ${task.taskNo}`,
+      qNo: null,
+      wide: true,
+      answered: filled,
+      flagged: marked,
+      short: underLength,
+    };
+  });
+  const answered = questions.filter((question) => question.answered).length;
+  const flagged = questions.filter((question) => question.flagged).length;
+  return {
+    groups: questions.length ? [{ key: 'writing', title: '写作任务', range: null, questions }] : [],
+    total: questions.length,
+    answered,
+    unanswered: questions.length - answered,
+    flagged,
+    short,
+  };
 }
 
 export function writingPassageKey(questionId: string): string {

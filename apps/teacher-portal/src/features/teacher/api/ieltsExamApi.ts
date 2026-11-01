@@ -8,7 +8,8 @@ import { apiGet, apiPut } from '@qhxh/api';
 
 const BASE = '/api/v1/teacher/ielts';
 
-export type TeacherInboxReason = 'new' | 'score_failed' | 'voice_invalid' | 'writing_below_6';
+export type TeacherInboxReason =
+  'new' | 'score_failed' | 'voice_invalid' | 'writing_below_6' | 'high_variance' | 'possible_proxy';
 
 export interface TeacherInboxRow {
   attemptId: string;
